@@ -75,9 +75,35 @@ def pages_depuis(depart):
     return plusieurs(liste[:MAX_PAGES]) or [accueil]
 
 
+# API du site des résultats (vérifiée le 29 novembre 2026) : Espagne entière et ses 52 provinces, Congrès (élection 2), soirée (moment 1)
+API_PROV = "https://resultados.29neleccionesgenerales.es/backend-difu/scope/data/getScopeData/00000000000000000000000b/1/2/1/1/30"
+API_PARTIS = "https://resultados.29neleccionesgenerales.es/backend-difu/nomenclator/getPartidosColorAgrup"
+
+
+def lire_api(url):
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json", "Accept-Encoding": "gzip"})
+        with OUVRIR.open(req, timeout=30) as r:
+            b = r.read()
+            if r.headers.get("Content-Encoding") == "gzip":
+                import gzip; b = gzip.decompress(b)
+            return json.loads(b.decode("utf-8"))
+    except Exception as e:
+        print("API illisible :", url, e); return None
+
+
 def main():
     if "--force" not in sys.argv and not (FENETRE[0] <= dt.datetime.now(dt.timezone.utc) <= FENETRE[1]):
         print("Hors de la période des résultats : rien à lire."); return
+    prov, cat = lire_api(API_PROV), lire_api(API_PARTIS)
+    if isinstance(prov, dict) and "mapa" in prov and isinstance(cat, dict):
+        d = {"disponible": True, "maj": dt.datetime.now(dt.timezone.utc).isoformat(), "source": DEPARTS[0], "copie": "pipeline", "pages": [], "api": {"prov": prov, "partis": cat}}
+        try: avant = json.load(open(SORTIE, encoding="utf-8"))
+        except (OSError, ValueError): avant = {}
+        if avant.get("api", {}).get("prov") == prov: print("API : aucun changement."); return
+        with open(SORTIE, "w", encoding="utf-8") as f: json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+        e = prov["scope"].get("escrutinio") or {}
+        print(f"API : {len(prov['mapa'])} provinces, {e.get('porcMesasEscrutadas', {}).get('pro')} % des bureaux : {SORTIE} mis à jour."); return
     pages = plusieurs([t.replace("{prov}", f"{p:02d}") for t in PLANTILLES for p in range(1, 53)]) if PLANTILLES else []
     if not pages:
         for d in DEPARTS:

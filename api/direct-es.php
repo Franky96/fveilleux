@@ -36,13 +36,15 @@ if (($_GET['type'] ?? 'resultats') !== 'resultats') errOut('Type inconnu', 400);
 const DEPARTS = ['https://resultados.29neleccionesgenerales.es/', 'https://29neleccionesgenerales.es/'];
 const PLANTILLES = [];            // ex. 'https://resultados.29neleccionesgenerales.es/assets/data/congreso/{prov}.json' (à remplir le soir du vote)
 const TTL = 45;
+const API_PROV = 'https://resultados.29neleccionesgenerales.es/backend-difu/scope/data/getScopeData/00000000000000000000000b/1/2/1/1/30';
+const API_PARTIS = 'https://resultados.29neleccionesgenerales.es/backend-difu/nomenclator/getPartidosColorAgrup';
 const MAX_PAGES = 12;
 const MAX_SCRIPTS = 4;
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 
-$cache = sys_get_temp_dir() . '/fv_direct_es_resultats_v1.json';
+$cache = sys_get_temp_dir() . '/fv_direct_es_resultats_v2.json';
 $age   = is_file($cache) ? time() - filemtime($cache) : PHP_INT_MAX;
 
 // hôtes du ministère pour cette élection seulement
@@ -87,6 +89,16 @@ function lirePlusieurs(array $urls): array {
   curl_multi_close($m);
   return $out;
 }
+// plusieurs adresses fixes en parallèle : [codes, corps] indexés par adresse
+function lirePlusieursBrut(array $urls): array {
+  $m = curl_multi_init(); $h = [];
+  foreach ($urls as $u) if (permis($u)) { $h[$u] = poignee($u); curl_multi_add_handle($m, $h[$u]); }
+  do { $st = curl_multi_exec($m, $actif); if ($actif) curl_multi_select($m, 1.0); } while ($actif && $st === CURLM_OK);
+  $codes = []; $corps = [];
+  foreach ($h as $u => $c) { [$codes[$u], $b] = reponse($c); if ($codes[$u] === 200) $corps[$u] = $b; curl_multi_remove_handle($m, $c); curl_close($c); }
+  curl_multi_close($m);
+  return [$codes, $corps];
+}
 function absolue(string $l, string $base): string {
   if (preg_match('~^https?://~i', $l)) return $l;
   if (str_starts_with($l, '//')) return 'https:' . $l;
@@ -99,8 +111,17 @@ function absolue(string $l, string $base): string {
 if ($age > TTL) {
   $verrou = fopen($cache . '.lock', 'c');
   if ($verrou && flock($verrou, LOCK_EX | LOCK_NB)) {
-    $pages = [];
-    if (PLANTILLES) {
+    $pages = []; $api = null;
+    // 1. API du site des résultats (vérifiée le 29 novembre 2026, 13 h 30 au Québec) : application React d'Indra qui lit
+    //    /backend-difu/scope/data/getScopeData/<ámbito>/<orden>/<elección>/<momento>/1/<nivel> : ici l'Espagne entière (scope) et
+    //    ses 52 provinces (mapa), Congrès (elección 2), momento 1 = soirée (escrutinio) ; noms des partis dans getPartidosColorAgrup
+    [$code, $corps] = lirePlusieursBrut([API_PROV, API_PARTIS]);
+    $j = json_decode($corps[API_PROV] ?? '', true); $cat = json_decode($corps[API_PARTIS] ?? '', true);
+    if (is_array($j) && isset($j['scope'], $j['mapa']) && is_array($cat)) {
+      $api = ['prov' => $j, 'partis' => $cat];
+      $pages = [['url' => API_PROV, 'type' => 'api', 'corps' => '']];
+    }
+    if (!$pages && PLANTILLES) {
       $urls = [];
       foreach (PLANTILLES as $t) for ($p = 1; $p <= 52; $p++) $urls[] = str_replace('{prov}', str_pad((string)$p, 2, '0', STR_PAD_LEFT), $t);
       $pages = lirePlusieurs($urls);
@@ -129,7 +150,8 @@ if ($age > TTL) {
       }
     }
     // disponible : au moins un fichier de données (la seule page d'accueil ne contient pas encore de résultats)
-    $d = ['disponible' => (bool)array_filter($pages, fn($p) => $p['type'] === 'json'), 'maj' => date('c'), 'source' => DEPARTS[0], 'pages' => array_values($pages)];
+    $d = $api ? ['disponible' => true, 'maj' => date('c'), 'source' => DEPARTS[0], 'pages' => [], 'api' => $api]
+              : ['disponible' => (bool)array_filter($pages, fn($p) => $p['type'] === 'json'), 'maj' => date('c'), 'source' => DEPARTS[0], 'pages' => array_values($pages)];
     if ($pages || !is_file($cache)) file_put_contents($cache, json_encode($d, JSON_UNESCAPED_UNICODE), LOCK_EX);
     $age = 0;
     flock($verrou, LOCK_UN);

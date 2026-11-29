@@ -200,8 +200,31 @@ function lireHtml(corps, out) {
     if (nombres.length) ajouterCand(out.prov[courant] ||= { partis: {}, tot: {} }, { sig: nom, v: Math.max(...nombres), e: null });
   }
 }
+/* ---------- API du site des résultats (vérifiée le 29 novembre 2026) ----------
+   getScopeData/<Espagne>/1/2/1/1/30 : « scope » = Espagne entière, « mapa » = les 52 provinces (codigo = code INE) ; dans chacune,
+   escrutinio.partidos[] = { codigo, votos.pro, cargos.pro } (pro = provisoire), plus les totaux (mesasEscrutadas, porcMesasEscrutadas,
+   votosValidos, votosBlancos, votosNulos, votosTotales). Chaque parti porte aussi ses chiffres de 2023 (partidosEnfrentamiento) : ignorés.
+   Sigles : getPartidosColorAgrup, élection 2 (Congrès), convocatoria de la province (« 11-26 »). */
+function lireApi(api, out) {
+  const cat = (api.partis?.elecciones || []).find(e => e.eleccion === 2)?.convocatoria || {};
+  const conv = Object.keys(cat).filter(k => k !== "07-23").sort().pop();
+  const val = x => x && typeof x === "object" ? (x.pro ?? x.def ?? 0) : (x || 0);
+  const remplir = (t, sc) => {
+    const e = sc.escrutinio; if (!e) return;
+    const noms = cat[sc.convocatoria || conv]?.partidos || cat[conv]?.partidos || {};
+    for (const p of e.partidos || []) {
+      const n = noms[p.codigo];
+      ajouterCand(t, { sig: n ? n.siglas : `candidature ${p.codigo}`, v: val(p.votos), e: val(p.cargos) || null });
+    }
+    Object.assign(t.tot, { valides: val(e.votosValidos), blancs: val(e.votosBlancos), nuls: val(e.votosNulos), votants: val(e.votosTotales),
+      censo: sc.censoNoche || sc.censoINE || null, pct: val(e.porcMesasEscrutadas), mesasF: val(e.mesasEscrutadas), mesasT: sc.numMesas || null });
+  };
+  for (const sc of api.prov.mapa || []) { const code = deux(+sc.codigo); if (PROV[code]) remplir(out.prov[code] ||= { partis: {}, tot: {} }, sc); }
+  if (api.prov.scope) remplir(out.nat ||= { partis: {}, tot: {} }, api.prov.scope);
+}
 function normaliser(d) {
   const out = { maj: d.maj ? new Date(d.maj) : null, prov: {}, nat: null, pages: 0 };
+  if (d.api) { try { lireApi(d.api, out); out.pages++; } catch (e) { console.error("API illisible", e); } }
   for (const pg of d.pages || []) {
     out.pages++;
     try { if (pg.type === "json" || /^\s*[[{]/.test(pg.corps)) lireJson(JSON.parse(pg.corps), out); else if (pg.type !== "js") lireHtml(pg.corps, out); } catch { /* fichier illisible */ }
