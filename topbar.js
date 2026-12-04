@@ -114,6 +114,7 @@ html.vt-theme::view-transition-old(root){z-index:1}html.vt-theme::view-transitio
         <a href="dashboard.html" role="menuitem">\u{1f3e0} Accueil</a>
         <a href="archive.html" role="menuitem" ${INVITE ? 'hidden' : ''}>\u{1f4c1} Archives</a>
         <a href="https://mail.hostinger.com/" target="_blank" rel="noopener" role="menuitem" ${ADMIN || PERMS.includes('webmail') ? '' : 'hidden'}>\u2709\ufe0f Webmail</a>
+        <button type="button" role="menuitem" data-tb="mdp" ${INVITE ? 'hidden' : ''}>\u{1f511} Changer le mot de passe</button>
         <hr>
         <button type="button" role="menuitem" data-tb="sortir">\u21a9 D\u00e9connexion</button>
       </div>
@@ -232,6 +233,15 @@ html.vt-theme::view-transition-old(root){z-index:1}html.vt-theme::view-transitio
   bm.title = INVITE ? 'Invit\u00e9' : `${nom}${ADMIN ? ' \u00b7 administrateur' : ''}`;
   bm.addEventListener('click', e => { e.stopPropagation(); menu.hidden = !menu.hidden; bm.setAttribute('aria-expanded', !menu.hidden); });
   D.addEventListener('click', e => { if (!e.target.closest('.tb2-zone')) { menu.hidden = true; bm.setAttribute('aria-expanded', 'false'); } });
+  // changer le mot de passe : la fen\u00eatre (motdepasse.js) est charg\u00e9e au premier clic seulement
+  bar.querySelector('[data-tb="mdp"]').addEventListener('click', () => {
+    menu.hidden = true; bm.setAttribute('aria-expanded', 'false');
+    if (window.ouvrirMotDePasse) return window.ouvrirMotDePasse();
+    const sc = D.createElement('script');
+    sc.src = '/motdepasse.js';
+    sc.onload = () => window.ouvrirMotDePasse && window.ouvrirMotDePasse();
+    D.head.appendChild(sc);
+  });
   bar.querySelector('[data-tb="sortir"]').addEventListener('click', async () => {
     await fetch('/api/login.php', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }).catch(() => {});
     sessionStorage.clear();

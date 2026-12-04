@@ -114,6 +114,44 @@ switch ($action) {
     setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $p['path'], 'secure' => $p['secure'], 'httponly' => true, 'samesite' => $p['samesite'] ?: 'Lax']);
     jsonOut(['ok' => true]);
 
+  /* ── Changer son propre mot de passe (menu du compte, 4 décembre 2026) ──
+     Le mot de passe actuel est exigé ; ses échecs comptent dans la même limite d'essais que la connexion. */
+  case 'mot_de_passe':
+    $s = requireLogin(true);   // la session reste ouverte : son identifiant est renouvelé après le changement
+    if (($s['role'] ?? '') === 'guest' || ($s['uid'] ?? '') === 'guest') errOut('Le compte invité n\'a pas de mot de passe.', 403);
+    $actuel  = (string)($input['actuel'] ?? '');
+    $nouveau = (string)($input['nouveau'] ?? '');
+    if ($actuel === '' || $nouveau === '') errOut('Champs manquants');
+    if (mb_strlen($nouveau) < 8)   errOut('Le nouveau mot de passe doit contenir au moins 8 caractères.');
+    if (strlen($nouveau) > 200)    errOut('Le nouveau mot de passe est trop long (200 caractères au plus).');
+    if ($nouveau === $actuel)      errOut('Le nouveau mot de passe doit être différent de l\'actuel.');
+    if (count(echecsRecents()) >= MAX_ECHECS) errOut('Trop de tentatives. Réessayez dans 15 minutes.', 429);
+
+    $pdo  = getPDO();
+    $stmt = $pdo->prepare('SELECT password_hash FROM users WHERE id = ?');
+    $stmt->execute([$s['uid']]);
+    $user = $stmt->fetch();
+    if (!$user) errOut('Compte introuvable', 404);
+    if (!password_verify($actuel, $user['password_hash'])) {
+      noterEchec();
+      errOut('Mot de passe actuel incorrect', 401);
+    }
+    @unlink(essaisFichier());
+
+    $pdo->prepare('UPDATE users SET password_hash=? WHERE id=?')
+        ->execute([password_hash($nouveau, PASSWORD_BCRYPT), $s['uid']]);
+    // copie lisible par l'admin (coffre, avec 2FA), comme à la connexion et dans admin
+    $avert = null;
+    try { require_once __DIR__ . '/coffre.php'; coffreEnregistrer($pdo, $s['uid'], $nouveau); }
+    catch (Throwable $e) {
+      // l'ancienne copie ne doit pas rester comme si c'était le mot de passe actuel : elle reviendra à la prochaine connexion
+      error_log('fveilleux: coffre — ' . $e->getMessage()); $avert = 'coffre';
+      try { coffreSupprimer($pdo, $s['uid']); } catch (Throwable $e2) {}
+    }
+    session_regenerate_id(true);
+    session_write_close();
+    jsonOut(['ok' => true] + ($avert ? ['avertissement' => $avert] : []));
+
   /* ── Session courante ── */
   case 'me':
     $s = getSession();
