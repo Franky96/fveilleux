@@ -135,7 +135,7 @@ function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge) {
     if (t) { const taille = h * 0.74; g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, Math.min(l * 0.96, 0.46 * h / m) / g.measureText(t).width);
       couche(g, r, (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.fillStyle = col; c.fillText(t, 0, 0); fin(); }, COUL.blanc, 85, 8); } }
   // numéros : sergé sur une couche qui déborde (le contour), cousus au zigzag ; couleurs assorties au logo (dos, manches, casque)
-  numero(g, r, ZONES.num, String(num ?? ''), -0.018, 0.345, coulNum);          // dos : 34,5 cm de haut, jusqu'à 1 cm du bas de la bande, chiffres rapprochés de 1,8 cm
+  numero(g, r, ZONES.num, String(num ?? ''), -0.03, 0.345, coulNum);   // dos : 34,5 cm, le haut du trou du 6 sur le haut de la blanche ; chiffres rapprochés de 3 cm
   numero(g, r, ZONES.numM, String(num ?? ''), 0, 0, coulNum);               // manches
   // CH des épaules : écusson brodé
   { const [x, y, l] = ZONES.ch; if (img.ch) imageDans(g, r, img.ch, x, y, l, l, 120, 0.06, 0, 13); }
@@ -151,7 +151,10 @@ function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge) {
   // (avec le logo vert au devant, il n'est plus dans la rangée du dos)
   img.anciens.filter(im => !(logoVert && im === img.vert)).map(im => im === img.vert ? vertImg : im).forEach((im, i) => { const [x, y, l, h] = ZONES['v' + i]; imageDans(g, r, im, x, y, l, h, 120, 0.05, 7, 14, im === vertImg ? bordVert : COUL.blanc); });
 }
-const Y_NUM = 0.5325;                                            // centre du numéro du dos : de 0,36 (1 cm au-dessus du bas de la bande, 0,35 à 0,50) à 0,705
+// numéro du dos : 34,5 cm avec son contour ; placé pour que le haut du trou du 6 (vu, contour compris) tombe
+// sur le haut de la blanche de la bande. Le trou du 6 de Graduate monte à 42,4 % du chiffre (mesuré au canevas).
+const H_CHIFFRE = 0.345 * (1 - 0.085), TROU_6 = 0.424;
+const yNumPour = blancHaut => blancHaut - TROU_6 * H_CHIFFRE + H_CHIFFRE / 2;   // bande d'origine : 0,474 (de 0,30 à 0,65)
 function numero(g, r, Z, t, ecart, hautM, coul = { fond: '#030304', bord: COUL.rouge }) {
   const [x, y, l, h, m] = Z;
   if (!t) return;
@@ -178,7 +181,7 @@ uniform sampler2D tAtlas, tRelief;
 uniform vec4 rDevant, rNom, rNum, rNumM, rLnh, rCH, rTag, rV0, rV1, rV2, rV3, rV4;
 uniform float yDevant, brodeDevant, kBande, bandeVisible, manchesVisible;
 uniform vec2 sDevant, sNom, sNum, sNumM, sCH, sTag, sV, sLnh;
-uniform float yLogos, pasLogos;
+uniform float yLogos, pasLogos, yNum;
 uniform float nV;
 varying vec3 vPosO; varying vec3 vNorO; varying float vAO;
 const vec3 cNoir = ${lin(COUL.noir)}, cBleu = ${lin(COUL.bleu)}, cBlanc = ${lin(COUL.blanc)}, cRouge = ${lin(COUL.rouge)}, cDedans = ${lin('#0a0b0c')};
@@ -316,7 +319,7 @@ vec3 chandail(vec3 p, vec3 n) {
       decal(col, vec2((p.x - 0.19) / sTag.x + 0.5, (p.y - 0.062) / sTag.y + 0.5), rTag, sTag, 0.0);
     } else {
       decal(col, vec2(-p.x / sNom.x + 0.5, (p.y - 0.758) / sNom.y + 0.5), rNom, sNom, 0.0);
-      decal(col, vec2(-p.x / sNum.x + 0.5, (p.y - ${f4(Y_NUM)}) / sNum.y + 0.5), rNum, sNum, 0.0);
+      decal(col, vec2(-p.x / sNum.x + 0.5, (p.y - yNum) / sNum.y + 0.5), rNum, sNum, 0.0);
       // anciens logos en rangée sous le numéro, du plus vieux (à gauche, vu de dos) au plus récent
       float v = (p.y - yLogos) / sV.y + 0.5, x0 = -p.x + (nV - 1.0) / 2.0 * pasLogos;
       decal(col, vec2(x0 / sV.x + 0.5, v), rV0, sV, 1.0);
@@ -404,7 +407,7 @@ const U = {
   tAtlas: { value: atlas }, tRelief: { value: relief }, nV: { value: 0 },
   rDevant: { value: rectUV('habs') }, yDevant: { value: (BANDE.bas + BANDE.haut) / 2 }, brodeDevant: { value: 0 }, kBande: { value: 1 / 3 }, bandeVisible: { value: 1 }, manchesVisible: { value: 1 }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
   rV0: { value: rectUV('v0') }, rV1: { value: rectUV('v1') }, rV2: { value: rectUV('v2') }, rV3: { value: rectUV('v3') }, rV4: { value: rectUV('v4') },
-  sDevant: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('numM') }, sLnh: { value: tailleM('lnh', 0.03) }, yLogos: { value: 0.255 }, pasLogos: { value: 0.097 },
+  sDevant: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('numM') }, sLnh: { value: tailleM('lnh', 0.03) }, yLogos: { value: 0.196 }, yNum: { value: yNumPour(BANDE.haut - (BANDE.haut - BANDE.bas) / 3) }, pasLogos: { value: 0.097 },
   sCH: { value: tailleM('ch') }, sTag: { value: tailleM('tag') }, sV: { value: tailleM('v0') },
   sCHp: { value: tailleM('ch', 0.072) }, sNumC: { value: tailleM('num', 0.046) }, sLnhC: { value: tailleM('lnh', 0.026) },
 };
@@ -742,6 +745,8 @@ const redessiner = () => {
   const vert = perso.devant === 'vert' && !!IMG.vert, k = vert ? 'vert' : 'habs';
   dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir ? 'noir' : perso.bleuRouge ? 'bleu' : 'vert', !!perso.cRouge); atlas.needsUpdate = relief.needsUpdate = true;
   U.kBande.value = perso.bandeLarge ? 0.15 : perso.bandeMoyenne ? 0.24 : 1 / 3;   // blanc large : bleu et rouge de 2,25 cm ; moyen : de 3,6 cm
+  // le numéro suit le haut de la blanche (sans bande : place de la bande d'origine)
+  U.yNum.value = yNumPour(BANDE.haut - (BANDE.haut - BANDE.bas) * (perso.sansBande ? 1 / 3 : U.kBande.value));
   U.bandeVisible.value = perso.sansBande ? 0 : 1;                  // sans bande : ni à la poitrine, ni aux coudes, ni aux bas, ni aux gants
   U.manchesVisible.value = perso.sansManches ? 0 : 1;              // manches sans bande : seulement les coudes
   // devant : HABS en sergé dans la bande, ou le logo vert brodé, centré sur la bande comme le CH du chandail d'origine
