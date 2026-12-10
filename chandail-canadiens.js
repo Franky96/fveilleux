@@ -772,6 +772,35 @@ function majLettrage() {
 }
 ['nom', 'numero'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(attente); attente = setTimeout(majLettrage, 120); }));
 
+/* ---------- plein écran ----------
+   La scène passe en plein écran (API Fullscreen, ou position fixe là où elle manque, comme sur iPhone).
+   Le panneau Personnaliser y est déplacé tel quel (ses écouteurs restent) et devient un tiroir
+   qu'on montre ou cache avec « Réglages » ; il retourne à sa place en sortant. */
+{
+  const scene = document.querySelector('.scene'), panneau = $('perso'), btnP = $('btnPlein'), btnO = $('btnOptions');
+  const place = { parent: panneau.parentNode, suivant: panneau.nextSibling };
+  const fsOk = !!(scene.requestFullscreen && document.fullscreenEnabled);
+  const options = ouvert => { scene.classList.toggle('options', ouvert); btnO.setAttribute('aria-expanded', String(ouvert)); };
+  const marquer = plein => {
+    scene.classList.toggle('plein', plein); document.documentElement.classList.toggle('sans-defil', plein && !fsOk);
+    btnP.setAttribute('aria-pressed', String(plein)); btnP.title = plein ? 'Quitter le plein écran' : 'Plein écran';
+    btnP.querySelector('.etiq').textContent = plein ? 'Quitter' : 'Plein écran';
+    btnP.querySelector('.ouvrir').style.display = plein ? 'none' : ''; btnP.querySelector('.fermer').style.display = plein ? '' : 'none';
+    if (plein) { scene.appendChild(panneau); options(!TEL); }
+    else { place.parent.insertBefore(panneau, place.suivant); options(false); }
+  };
+  const entrer = () => { marquer(true); if (fsOk) scene.requestFullscreen().catch(() => {}); };
+  const sortir = () => { if (fsOk && document.fullscreenElement) document.exitFullscreen().catch(() => {}); marquer(false); };
+  btnP.addEventListener('click', () => scene.classList.contains('plein') ? sortir() : entrer());
+  btnO.addEventListener('click', () => options(!scene.classList.contains('options')));
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && scene.classList.contains('plein')) marquer(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !scene.classList.contains('plein')) return;
+    if (scene.classList.contains('options') && panneau.contains(document.activeElement)) { options(false); btnO.focus(); }
+    else if (!fsOk) sortir();
+  });
+}
+
 /* ---------- taille et boucle ---------- */
 const calculRecul = () => Math.max(1, MODES[mode].large / Math.max(cam.aspect, 0.4)) * (cam.aspect < 1 ? 0.92 : 1);   // écran étroit : on recule
 function taille() {

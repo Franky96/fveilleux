@@ -63,6 +63,25 @@ a{color:var(--accent)}
 .tenue button:hover{background:var(--panel2)}
 .tenue button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
 
+/* plein écran : la scène prend tout l'écran, les réglages dans un tiroir qu'on ouvre ou ferme */
+.coin{position:absolute;top:10px;right:12px;display:flex;gap:6px}
+.coin button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 11px;border-radius:999px;cursor:pointer;font-weight:500;font-size:13px;white-space:nowrap;
+  background:color-mix(in srgb,var(--panel) 82%,transparent);border:1px solid var(--line);backdrop-filter:blur(8px)}
+.coin button:hover{background:var(--panel2)}
+.coin button[aria-expanded="true"]{background:var(--accent);color:var(--bg);border-color:transparent}
+.coin svg{width:16px;height:16px;flex:none}
+#btnOptions{display:none}
+.tenue{right:auto;left:50%;transform:translateX(-50%)}
+.scene.plein{position:fixed;inset:0;z-index:1000;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0}
+.scene:fullscreen{height:100vh;border:0;border-radius:0}
+.scene.plein #btnOptions{display:inline-flex}
+.scene.plein .panneau{position:absolute;top:56px;right:12px;bottom:72px;width:min(340px,calc(100% - 24px));overflow:auto;overscroll-behavior:contain;
+  background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.35);
+  transition:opacity .2s,transform .2s}
+.scene.plein:not(.options) .panneau{opacity:0;transform:translateX(16px);pointer-events:none;visibility:hidden}
+@media (prefers-reduced-motion: reduce){.scene.plein .panneau{transition:none}}
+.sans-defil{overflow:hidden}
+
 /* panneaux */
 .grille{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px;margin-top:16px}
 .panneau{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
@@ -101,7 +120,12 @@ ul.elements li{margin:4px 0}
   .scene{height:62vh;min-height:360px}
   .vues button{padding:7px 10px}
   .aide{display:none}
-  .tenue{right:auto;left:10px}
+  .tenue{left:10px;transform:none}
+  .coin{right:10px}
+  .coin .etiq{display:none}
+  .scene.plein .panneau{top:calc(46% + 4px);right:10px;left:10px;width:auto;bottom:66px}
+  .scene.plein.options canvas{height:46%}
+  .scene.plein:not(.options) .panneau{transform:translateY(16px)}
 }
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=40bed6c7">
@@ -122,6 +146,14 @@ ul.elements li{margin:4px 0}
       <button type="button" data-mode="complet" aria-pressed="true">Uniforme</button>
       <button type="button" data-mode="chandail" aria-pressed="false">Chandail</button>
     </div>
+    <div class="coin">
+      <button type="button" id="btnOptions" aria-expanded="false" aria-controls="perso" title="Afficher ou cacher les réglages">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span class="etiq">Réglages</span>
+      </button>
+      <button type="button" id="btnPlein" aria-pressed="false" title="Plein écran">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="ouvrir" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="fermer" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" style="display:none"/></svg><span class="etiq">Plein écran</span>
+      </button>
+    </div>
     <div class="vues" role="group" aria-label="Vue">
       <button type="button" data-vue="face" aria-pressed="false">Face</button>
       <button type="button" data-vue="dos" aria-pressed="false">Dos</button>
@@ -132,7 +164,7 @@ ul.elements li{margin:4px 0}
   </section>
 
   <div class="grille">
-    <section class="panneau" aria-labelledby="t-perso">
+    <section class="panneau" id="perso" aria-labelledby="t-perso">
       <h2 id="t-perso">Personnaliser</h2>
       <label class="champ">Nom dans le dos<input id="nom" maxlength="14" autocomplete="off" spellcheck="false"></label>
       <label class="champ">Numéro<input id="numero" inputmode="numeric" maxlength="2" autocomplete="off"></label>
@@ -208,6 +240,6 @@ ul.elements li{margin:4px 0}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js" integrity="sha384-NG9Vjao8FDKsRPhzsQGvMRSCrkgzJlysZlYZ69P52mH1tEpkurCHq0M8jbSP7/gl" crossorigin="anonymous"></script>
 <script src="chandail-forme.js?v=4"></script>
-<script src="chandail-canadiens.js?v=20"></script>
+<script src="chandail-canadiens.js?v=21"></script>
 </body>
 </html>
