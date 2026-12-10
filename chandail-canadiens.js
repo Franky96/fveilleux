@@ -27,6 +27,7 @@ const charger = src => new Promise(ok => { const i = new Image(); i.onload = () 
 const AT = 2048;
 const ZONES = {   // [x, y, l, h] en pixels, et hauteur réelle en m
   habs: [0, 0, 2048, 512, 0.15],
+  vert: [0, 0, 512, 512, 0.27],      // logo vert de 1910-1911 au devant, à la place de HABS (même place de l'atlas)
   nom: [0, 512, 2048, 256, 0.095],
   num: [0, 768, 1024, 768, 0.40],
   numM: [1024, 1280, 512, 256, 0.085],
@@ -73,12 +74,14 @@ function imageDans(g, r, img, x, y, l, h, haut, marge = 0.06, contour = 0) {
   g.imageSmoothingQuality = 'high'; g.drawImage(img, px, py, w, hh);
   r.save(); r.globalCompositeOperation = 'lighten'; r.drawImage(forme, px, py); r.restore();
 }
-function dessinerAtlas(cv, rv, nom, num, img) {
+function dessinerAtlas(cv, rv, nom, num, img, devant) {
+  const logoVert = devant === 'vert' && img.vert;
   const g = cv.getContext('2d'), r = rv.getContext('2d');
   g.clearRect(0, 0, AT, AT); r.fillStyle = '#000'; r.fillRect(0, 0, AT, AT);
   // HABS : grosses lettres de sergé noir (trait épaissi de 8 % de la taille), 12,5 cm de haut dans la bande de 15,
   // cousues au point zigzag, avec leur ombre sur la bande
-  { const [x, y, l, h, m] = ZONES.habs, cap = 0.142 / m * h, EP = 0.08;
+  if (logoVert) { const [x, y, l, h] = ZONES.vert; imageDans(g, r, img.vert, x, y, l, h, 120, 0.03, 9); }
+  else { const [x, y, l, h, m] = ZONES.habs, cap = 0.142 / m * h, EP = 0.08;
     for (const c of [g, r]) { c.save(); c.beginPath(); c.rect(x, y, l, h); c.clip(); }
     g.font = `400px ${ATHL}`; const me = g.measureText('HABS'), hc = (me.actualBoundingBoxAscent + me.actualBoundingBoxDescent) || 290;
     const taille = cap / (hc / 400 + EP);
@@ -103,7 +106,8 @@ function dessinerAtlas(cv, rv, nom, num, img) {
   // écusson de la LNH, au bas du V du col
   { const [x, y, l, h] = ZONES.lnh; if (img.lnh) imageDans(g, r, img.lnh, x, y, l, h, 110, 0.02); }
   // anciens logos : écussons brodés
-  img.anciens.forEach((im, i) => { const [x, y, l, h] = ZONES['v' + i]; imageDans(g, r, im, x, y, l, h, 120, 0.05, 7); });
+  // (avec le logo vert au devant, il n'est plus dans la rangée du dos)
+  img.anciens.filter(im => !(logoVert && im === img.vert)).forEach((im, i) => { const [x, y, l, h] = ZONES['v' + i]; imageDans(g, r, im, x, y, l, h, 120, 0.05, 7); });
 }
 const Y_NUM = 0.5325;                                            // centre du numéro du dos : de 0,36 (1 cm au-dessus du bas de la bande, 0,35 à 0,50) à 0,705
 function numero(g, r, Z, t, ecart, hautM) {
@@ -129,8 +133,9 @@ const lin = h => { const c = new THREE.Color(h).convertSRGBToLinear(); return `v
 const f4 = x => (+x).toFixed(4);
 const GLSL = () => `
 uniform sampler2D tAtlas, tRelief;
-uniform vec4 rHabs, rNom, rNum, rNumM, rLnh, rCH, rTag, rV0, rV1, rV2, rV3, rV4;
-uniform vec2 sHabs, sNom, sNum, sNumM, sCH, sTag, sV, sLnh;
+uniform vec4 rDevant, rNom, rNum, rNumM, rLnh, rCH, rTag, rV0, rV1, rV2, rV3, rV4;
+uniform float yDevant, brodeDevant;
+uniform vec2 sDevant, sNom, sNum, sNumM, sCH, sTag, sV, sLnh;
 uniform float yLogos, pasLogos;
 uniform float nV;
 varying vec3 vPosO; varying vec3 vNorO; varying float vAO;
@@ -243,7 +248,7 @@ vec3 chandail(vec3 p, vec3 n) {
       decal(col, vec2(p.x / sLnh.x + 0.5, (p.y - ${f4(COL.yV - 0.0165)}) / sLnh.y + 0.5), rLnh, sLnh, 1.0);
     }
     if (p.z > 0.0) {
-      decal(col, vec2(p.x / sHabs.x + 0.5, (p.y - ${f4((BANDE.bas + BANDE.haut) / 2)}) / sHabs.y + 0.5), rHabs, sHabs, 0.0);
+      decal(col, vec2(p.x / sDevant.x + 0.5, (p.y - yDevant) / sDevant.y + 0.5), rDevant, sDevant, brodeDevant);   // HABS ou logo vert
       decal(col, vec2((p.x - 0.19) / sTag.x + 0.5, (p.y - 0.062) / sTag.y + 0.5), rTag, sTag, 0.0);
     } else {
       decal(col, vec2(-p.x / sNom.x + 0.5, (p.y - 0.758) / sNom.y + 0.5), rNom, sNom, 0.0);
@@ -330,9 +335,9 @@ const atlas = new THREE.CanvasTexture(atlasCv), relief = new THREE.CanvasTexture
 atlas.anisotropy = relief.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy());
 const U = {
   tAtlas: { value: atlas }, tRelief: { value: relief }, nV: { value: 0 },
-  rHabs: { value: rectUV('habs') }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
+  rDevant: { value: rectUV('habs') }, yDevant: { value: (BANDE.bas + BANDE.haut) / 2 }, brodeDevant: { value: 0 }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
   rV0: { value: rectUV('v0') }, rV1: { value: rectUV('v1') }, rV2: { value: rectUV('v2') }, rV3: { value: rectUV('v3') }, rV4: { value: rectUV('v4') },
-  sHabs: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('numM') }, sLnh: { value: tailleM('lnh', 0.03) }, yLogos: { value: 0.255 }, pasLogos: { value: 0.097 },
+  sDevant: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('numM') }, sLnh: { value: tailleM('lnh', 0.03) }, yLogos: { value: 0.255 }, pasLogos: { value: 0.097 },
   sCH: { value: tailleM('ch') }, sTag: { value: tailleM('tag') }, sV: { value: tailleM('v0') },
   sCHp: { value: tailleM('ch', 0.072) }, sNumC: { value: tailleM('num', 0.046) }, sLnhC: { value: tailleM('lnh', 0.026) },
 };
@@ -665,8 +670,17 @@ try { perso = { ...perso, ...JSON.parse(localStorage.getItem(PREF) || '{}') }; }
 $('nom').value = perso.nom; $('numero').value = perso.num;
 let attente = 0;
 const redessiner = () => {
-  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG); atlas.needsUpdate = relief.needsUpdate = true;
+  const vert = perso.devant === 'vert' && !!IMG.vert, k = vert ? 'vert' : 'habs';
+  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant); atlas.needsUpdate = relief.needsUpdate = true;
+  // devant : HABS en sergé dans la bande, ou le logo vert brodé, centré sur la bande comme le CH du chandail d'origine
+  U.rDevant.value = rectUV(k); U.sDevant.value = tailleM(k); U.brodeDevant.value = vert ? 1 : 0;
+  U.nV.value = IMG.anciens.length - (vert && IMG.anciens.includes(IMG.vert) ? 1 : 0);
+  document.querySelectorAll('.devant button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.devant === (perso.devant === 'vert' ? 'vert' : 'habs'))));
 };
+document.querySelectorAll('.devant button').forEach(b => b.addEventListener('click', () => {
+  perso.devant = b.dataset.devant; try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
+  redessiner();
+}));
 function majLettrage() {
   perso.nom = $('nom').value.replace(/[^\p{L} .'-]/gu, '').toUpperCase().slice(0, 14);
   perso.num = $('numero').value.replace(/\D/g, '').slice(0, 2);
@@ -715,9 +729,8 @@ async function construire() {
   const imgs = await Promise.all([charger(LOGOS.ch), charger(LOGOS.lnh), ...LOGOS.anciens.map(l => charger(l.src))]);
   const [ch, lnh, ...anciens] = imgs;
   try { await Promise.race([document.fonts.load(`400px ${ATHL}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-  IMG = { ch, lnh, anciens: anciens.filter(Boolean) };
+  IMG = { ch, lnh, vert: anciens[1], anciens: anciens.filter(Boolean) };
   dessinerRuban(ch);
-  U.nV.value = IMG.anciens.length;
   redessiner();
   $('logos').innerHTML = LOGOS.anciens.map((l, i) => anciens[i] ? `<figure><img src="${l.src}" alt="Logo ${l.an}"><figcaption><b>${l.an}</b>${l.nom}</figcaption></figure>` : '').join('');
   const { m, b, ms } = await calcul;

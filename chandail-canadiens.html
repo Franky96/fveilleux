@@ -69,6 +69,10 @@ a{color:var(--accent)}
 .panneau h2{font-size:19px;margin-bottom:10px}
 .champ{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;font-size:13px;color:var(--muted);font-weight:500}
 .champ input{padding:9px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--panel2);font-size:15px;text-transform:uppercase;letter-spacing:.05em}
+.devant{display:flex;gap:4px;padding:4px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2)}
+.devant button{flex:1;border:0;background:none;padding:7px 10px;border-radius:7px;cursor:pointer;font-weight:500;font-size:14px;color:var(--text)}
+.devant button:hover{background:var(--panel)}
+.devant button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
 .couleurs{display:flex;gap:8px;margin-top:6px}
 .couleurs span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .couleurs i{width:16px;height:16px;border-radius:4px;border:1px solid var(--line2)}
@@ -119,6 +123,12 @@ ul.elements li{margin:4px 0}
       <h2 id="t-perso">Personnaliser</h2>
       <label class="champ">Nom dans le dos<input id="nom" maxlength="14" autocomplete="off" spellcheck="false"></label>
       <label class="champ">Numéro<input id="numero" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+      <div class="champ">Devant
+        <div class="devant" role="group" aria-label="Devant du chandail">
+          <button type="button" data-devant="habs" aria-pressed="true">HABS</button>
+          <button type="button" data-devant="vert" aria-pressed="false">Logo vert</button>
+        </div>
+      </div>
       <div class="couleurs" aria-label="Couleurs">
         <span><i style="background:#121316"></i>Noir</span>
         <span><i style="background:var(--bleu)"></i>Bleu</span>
@@ -131,7 +141,7 @@ ul.elements li{margin:4px 0}
       <h2 id="t-concept">Le concept</h2>
       <ul class="elements">
         <li><b>Corps noir</b>, avec la bande de poitrine du chandail d'origine, divisée en trois lignes : bleu, blanc, rouge. Elle fait le tour du corps et revient aux coudes.</li>
-        <li><b>« HABS »</b> en noir dans la bande, un peu moins haut qu'elle, pour qu'on voie les trois couleurs autour.</li>
+        <li><b>« HABS »</b> en noir dans la bande, un peu moins haut qu'elle, pour qu'on voie les trois couleurs autour. Variante (bouton « Logo vert ») : le logo vert de 1910-1911 en écusson principal au devant, centré sur la bande ; il quitte alors la rangée du dos.</li>
         <li><b>Le CH</b> sur chaque épaule.</li>
         <li><b>Dans le dos</b> : le nom, puis le numéro noir bordé de rouge, grand (34,5 cm), qui passe par-dessus la bande et descend jusqu'à 1 cm de son bas ; sous le numéro, les cinq anciens logos du club, brodés, en rangée, du plus vieux (1909) au plus récent (1917).</li>
         <li><b>Le reste de l'uniforme</b>, dans le même thème : culottes noires avec une bande bleu-blanc-rouge sur le côté de chaque jambe et le CH brodé sur la cuisse gauche ; bas noirs avec la bande à trois lignes au mollet ; gants noirs avec la bande sur la manchette et la paume en suède ; casque noir lustré avec visière, numéros sur les côtés et derrière, écusson de la LNH ; patins noirs à lacets blancs, lames d'acier.</li>
@@ -147,6 +157,6 @@ ul.elements li{margin:4px 0}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js" integrity="sha384-NG9Vjao8FDKsRPhzsQGvMRSCrkgzJlysZlYZ69P52mH1tEpkurCHq0M8jbSP7/gl" crossorigin="anonymous"></script>
 <script src="chandail-forme.js?v=4"></script>
-<script src="chandail-canadiens.js?v=10"></script>
+<script src="chandail-canadiens.js?v=11"></script>
 </body>
 </html>
