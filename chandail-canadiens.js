@@ -737,7 +737,7 @@ let attente = 0;
 const redessiner = () => {
   const vert = perso.devant === 'vert' && !!IMG.vert, k = vert ? 'vert' : 'habs';
   dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir ? 'noir' : perso.bleuRouge ? 'bleu' : 'vert', !!perso.cRouge); atlas.needsUpdate = relief.needsUpdate = true;
-  U.kBande.value = perso.bandeLarge ? 0.15 : 1 / 3;               // bande blanche large : bleu et rouge de 2,25 cm
+  U.kBande.value = perso.bandeLarge ? 0.15 : perso.bandeMoyenne ? 0.24 : 1 / 3;   // blanc large : bleu et rouge de 2,25 cm ; moyen : de 3,6 cm
   U.bandeVisible.value = perso.sansBande ? 0 : 1;                  // sans bande : ni à la poitrine, ni aux coudes, ni aux bas, ni aux gants
   U.manchesVisible.value = perso.sansManches ? 0 : 1;              // manches sans bande : seulement les coudes
   // devant : HABS en sergé dans la bande, ou le logo vert brodé, centré sur la bande comme le CH du chandail d'origine
@@ -746,17 +746,19 @@ const redessiner = () => {
   majBascules();
 };
 // bascules : logo vert au devant (sinon HABS), feuille d'érable en noir, bande blanche large, sans bande
-const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bleuRouge: () => !!perso.bleuRouge, cRouge: () => !!perso.cRouge, bande: () => !!perso.bandeLarge, sansBande: () => !!perso.sansBande, sansManches: () => !!perso.sansManches || !!perso.sansBande };
+const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bleuRouge: () => !!perso.bleuRouge, cRouge: () => !!perso.cRouge, bande: () => !!perso.bandeLarge, bandeMoyenne: () => !!perso.bandeMoyenne, sansBande: () => !!perso.sansBande, sansManches: () => !!perso.sansManches || !!perso.sansBande };
 const majBascules = () => {
   Object.keys(BASCULES).forEach(id => $(id).setAttribute('aria-checked', String(BASCULES[id]())));
-  $('bande').disabled = $('sansManches').disabled = !!perso.sansBande;   // ces deux-là n'ont de sens qu'avec la bande
-  $('bande-note').textContent = perso.sansBande ? '(sans effet : bande retirée)' : '(fines bandes bleue et rouge)';
+  $('bande').disabled = $('bandeMoyenne').disabled = $('sansManches').disabled = !!perso.sansBande;   // ces deux-là n'ont de sens qu'avec la bande
+  $('largeur-note').textContent = perso.sansBande ? '(sans effet : bande retirée)' : '(un seul choix)';
   $('manches-note').textContent = perso.sansBande ? '(déjà retirées avec la bande)' : '(la bande de poitrine reste)';
 };
 const basculer = { devant: () => { perso.devant = perso.devant === 'vert' ? 'habs' : 'vert'; }, noir: () => { perso.noir = !perso.noir; if (perso.noir) perso.bleuRouge = false; },
   bleuRouge: () => { perso.bleuRouge = !perso.bleuRouge; if (perso.bleuRouge) perso.noir = false; },   // les deux couleurs de feuille s'excluent
   cRouge: () => { perso.cRouge = !perso.cRouge; },
-  bande: () => { perso.bandeLarge = !perso.bandeLarge; }, sansBande: () => { perso.sansBande = !perso.sansBande; }, sansManches: () => { perso.sansManches = !perso.sansManches; } };
+  bande: () => { perso.bandeLarge = !perso.bandeLarge; if (perso.bandeLarge) perso.bandeMoyenne = false; },
+  bandeMoyenne: () => { perso.bandeMoyenne = !perso.bandeMoyenne; if (perso.bandeMoyenne) perso.bandeLarge = false; },   // les deux largeurs s'excluent
+  sansBande: () => { perso.sansBande = !perso.sansBande; }, sansManches: () => { perso.sansManches = !perso.sansManches; } };
 Object.keys(BASCULES).forEach(id => $(id).addEventListener('click', () => {
   basculer[id](); try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
   redessiner();
