@@ -109,10 +109,11 @@ function bordsBroderie(g, r, x, y, W, H, D) {
   for (let k = 0; k < N; k++) rd[k * 4 + 1] = dedans(k) ? Math.round(255 * Math.max(0, 1 - d[k] / 3 / D)) : 0;
   r.putImageData(ri, x, y);
 }
-function dessinerAtlas(cv, rv, nom, num, img, devant, feuille) {
-  // feuille verte, noire, ou bleue bordée de rouge
-  const logoVert = devant === 'vert' && img.vert, vertImg = (feuille === 'noir' && img.vertNoir) || (feuille === 'bleu' && img.vertBleu) || img.vert;
-  const bordVert = feuille === 'bleu' && img.vertBleu ? COUL.rouge : COUL.blanc;
+function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge) {
+  // feuille verte, noire, ou bleue bordée de rouge ; C blanc, ou rouge bordé de blanc
+  const variante = img.vertV && img.vertV[feuille + (cRouge ? '|c' : '')];
+  const logoVert = devant === 'vert' && img.vert, vertImg = variante || img.vert;
+  const bordVert = feuille === 'bleu' && variante ? COUL.rouge : COUL.blanc;
   const g = cv.getContext('2d'), r = rv.getContext('2d');
   g.clearRect(0, 0, AT, AT); r.fillStyle = '#000'; r.fillRect(0, 0, AT, AT);
   // HABS : grosses lettres de sergé noir (trait épaissi de 8 % de la taille), 12,5 cm de haut dans la bande de 15,
@@ -171,7 +172,7 @@ const f4 = x => (+x).toFixed(4);
 const GLSL = () => `
 uniform sampler2D tAtlas, tRelief;
 uniform vec4 rDevant, rNom, rNum, rNumM, rLnh, rCH, rTag, rV0, rV1, rV2, rV3, rV4;
-uniform float yDevant, brodeDevant, kBande, bandeVisible;
+uniform float yDevant, brodeDevant, kBande, bandeVisible, manchesVisible;
 uniform vec2 sDevant, sNom, sNum, sNumM, sCH, sTag, sV, sLnh;
 uniform float yLogos, pasLogos;
 uniform float nV;
@@ -322,7 +323,7 @@ vec3 chandail(vec3 p, vec3 n) {
     }
   } else {
     float wt = max(fwidth(t), 1e-4) * 0.75, ang = atan(q.z, dot(q, nOut)) * 0.09;
-    if (bandeVisible > 0.5) {                                     // sans bande : les manches aussi
+    if (bandeVisible * manchesVisible > 0.5) {                    // sans bande, ou manches sans bande : manches toutes noires
     col = mix(col, tricoloreK(-t, -${f4(BANDE_MANCHE.a)}, -${f4(BANDE_MANCHE.de)}, wt, kBande), bandes(t, ${f4(BANDE_MANCHE.de)}, ${f4(BANDE_MANCHE.a)}, wt));
     float e = ${f4(BANDE_MANCHE.a - BANDE_MANCHE.de)} * kBande;
     couture(col, t - ${f4(BANDE_MANCHE.de)}, ang, 0.0); couture(col, t - ${f4(BANDE_MANCHE.de)} - e, ang, 0.0);
@@ -397,7 +398,7 @@ const atlas = new THREE.CanvasTexture(atlasCv), relief = new THREE.CanvasTexture
 atlas.anisotropy = relief.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy());
 const U = {
   tAtlas: { value: atlas }, tRelief: { value: relief }, nV: { value: 0 },
-  rDevant: { value: rectUV('habs') }, yDevant: { value: (BANDE.bas + BANDE.haut) / 2 }, brodeDevant: { value: 0 }, kBande: { value: 1 / 3 }, bandeVisible: { value: 1 }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
+  rDevant: { value: rectUV('habs') }, yDevant: { value: (BANDE.bas + BANDE.haut) / 2 }, brodeDevant: { value: 0 }, kBande: { value: 1 / 3 }, bandeVisible: { value: 1 }, manchesVisible: { value: 1 }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
   rV0: { value: rectUV('v0') }, rV1: { value: rectUV('v1') }, rV2: { value: rectUV('v2') }, rV3: { value: rectUV('v3') }, rV4: { value: rectUV('v4') },
   sDevant: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('numM') }, sLnh: { value: tailleM('lnh', 0.03) }, yLogos: { value: 0.255 }, pasLogos: { value: 0.097 },
   sCH: { value: tailleM('ch') }, sTag: { value: tailleM('tag') }, sV: { value: tailleM('v0') },
@@ -735,24 +736,27 @@ $('nom').value = perso.nom; $('numero').value = perso.num;
 let attente = 0;
 const redessiner = () => {
   const vert = perso.devant === 'vert' && !!IMG.vert, k = vert ? 'vert' : 'habs';
-  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir ? 'noir' : perso.bleuRouge ? 'bleu' : 'vert'); atlas.needsUpdate = relief.needsUpdate = true;
+  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir ? 'noir' : perso.bleuRouge ? 'bleu' : 'vert', !!perso.cRouge); atlas.needsUpdate = relief.needsUpdate = true;
   U.kBande.value = perso.bandeLarge ? 0.15 : 1 / 3;               // bande blanche large : bleu et rouge de 2,25 cm
   U.bandeVisible.value = perso.sansBande ? 0 : 1;                  // sans bande : ni à la poitrine, ni aux coudes, ni aux bas, ni aux gants
+  U.manchesVisible.value = perso.sansManches ? 0 : 1;              // manches sans bande : seulement les coudes
   // devant : HABS en sergé dans la bande, ou le logo vert brodé, centré sur la bande comme le CH du chandail d'origine
   U.rDevant.value = rectUV(k); U.sDevant.value = tailleM(k); U.brodeDevant.value = vert ? 1 : 0;
   U.nV.value = IMG.anciens.length - (vert && IMG.anciens.includes(IMG.vert) ? 1 : 0);
   majBascules();
 };
 // bascules : logo vert au devant (sinon HABS), feuille d'érable en noir, bande blanche large, sans bande
-const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bleuRouge: () => !!perso.bleuRouge, bande: () => !!perso.bandeLarge, sansBande: () => !!perso.sansBande };
+const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bleuRouge: () => !!perso.bleuRouge, cRouge: () => !!perso.cRouge, bande: () => !!perso.bandeLarge, sansBande: () => !!perso.sansBande, sansManches: () => !!perso.sansManches || !!perso.sansBande };
 const majBascules = () => {
   Object.keys(BASCULES).forEach(id => $(id).setAttribute('aria-checked', String(BASCULES[id]())));
-  $('bande').disabled = !!perso.sansBande;   // la bande blanche large n'a de sens qu'avec la bande
+  $('bande').disabled = $('sansManches').disabled = !!perso.sansBande;   // ces deux-là n'ont de sens qu'avec la bande
   $('bande-note').textContent = perso.sansBande ? '(sans effet : bande retirée)' : '(fines bandes bleue et rouge)';
+  $('manches-note').textContent = perso.sansBande ? '(déjà retirées avec la bande)' : '(la bande de poitrine reste)';
 };
 const basculer = { devant: () => { perso.devant = perso.devant === 'vert' ? 'habs' : 'vert'; }, noir: () => { perso.noir = !perso.noir; if (perso.noir) perso.bleuRouge = false; },
   bleuRouge: () => { perso.bleuRouge = !perso.bleuRouge; if (perso.bleuRouge) perso.noir = false; },   // les deux couleurs de feuille s'excluent
-  bande: () => { perso.bandeLarge = !perso.bandeLarge; }, sansBande: () => { perso.sansBande = !perso.sansBande; } };
+  cRouge: () => { perso.cRouge = !perso.cRouge; },
+  bande: () => { perso.bandeLarge = !perso.bandeLarge; }, sansBande: () => { perso.sansBande = !perso.sansBande; }, sansManches: () => { perso.sansManches = !perso.sansManches; } };
 Object.keys(BASCULES).forEach(id => $(id).addEventListener('click', () => {
   basculer[id](); try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
   redessiner();
@@ -808,9 +812,18 @@ async function construire() {
   try { await Promise.race([document.fonts.load(`400px ${ATHL}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
   // feuille recolorée : le vert #14904d du SVG de 1910-1911 devient noir, ou bleu (bordé de rouge à l'atlas)
   const svgVert = await fetch(LOGOS.anciens[1].src).then(r => r.ok ? r.text() : '').catch(() => '');
-  const recolorer = c => svgVert.includes('#14904d') ? charger(URL.createObjectURL(new Blob([svgVert.replaceAll('#14904d', c)], { type: 'image/svg+xml' }))) : null;
-  const [vertNoir, vertBleu] = await Promise.all([recolorer('#0d0e10'), recolorer(COUL.bleu)]);
-  IMG = { ch, lnh, vert: anciens[1], vertNoir, vertBleu, anciens: anciens.filter(Boolean) };
+  // variantes : feuille (vert #14904d → noir ou bleu) × C (blanc #fcfdfb → rouge bordé de blanc, le contour peint sous le C)
+  const C_ROUGE = /(\.cls-1\s*\{\s*fill:\s*)#fcfdfb;/;
+  const variante = (feuille, cRouge) => {
+    if (!svgVert.includes('#14904d') || (cRouge && !C_ROUGE.test(svgVert))) return null;
+    let t = feuille ? svgVert.replaceAll('#14904d', feuille) : svgVert;
+    if (cRouge) t = t.replace(C_ROUGE, `$1${COUL.rouge}; stroke: #fcfdfb; stroke-width: 0.75; stroke-linejoin: round; paint-order: stroke;`);
+    return charger(URL.createObjectURL(new Blob([t], { type: 'image/svg+xml' })));
+  };
+  const cles = [['noir', '#0d0e10', 0], ['bleu', COUL.bleu, 0], ['vert|c', null, 1], ['noir|c', '#0d0e10', 1], ['bleu|c', COUL.bleu, 1]];
+  const varImgs = await Promise.all(cles.map(([, c, r]) => variante(c, r)));
+  const vertV = {}; cles.forEach(([k], i) => { if (varImgs[i]) vertV[k] = varImgs[i]; });
+  IMG = { ch, lnh, vert: anciens[1], vertV, anciens: anciens.filter(Boolean) };
   dessinerRuban(ch);
   redessiner();
   $('logos').innerHTML = LOGOS.anciens.map((l, i) => anciens[i] ? `<figure><img src="${l.src}" alt="Logo ${l.an}"><figcaption><b>${l.an}</b>${l.nom}</figcaption></figure>` : '').join('');
