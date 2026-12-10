@@ -675,12 +675,13 @@ const redessiner = () => {
   // devant : HABS en sergé dans la bande, ou le logo vert brodé, centré sur la bande comme le CH du chandail d'origine
   U.rDevant.value = rectUV(k); U.sDevant.value = tailleM(k); U.brodeDevant.value = vert ? 1 : 0;
   U.nV.value = IMG.anciens.length - (vert && IMG.anciens.includes(IMG.vert) ? 1 : 0);
-  document.querySelectorAll('.devant button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.devant === (perso.devant === 'vert' ? 'vert' : 'habs'))));
+  $('devant').setAttribute('aria-checked', String(perso.devant === 'vert'));
 };
-document.querySelectorAll('.devant button').forEach(b => b.addEventListener('click', () => {
-  perso.devant = b.dataset.devant; try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
+$('devant').setAttribute('aria-checked', String(perso.devant === 'vert'));
+$('devant').addEventListener('click', () => {                    // bascule : logo vert au devant, ou HABS
+  perso.devant = perso.devant === 'vert' ? 'habs' : 'vert'; try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
   redessiner();
-}));
+});
 function majLettrage() {
   perso.nom = $('nom').value.replace(/[^\p{L} .'-]/gu, '').toUpperCase().slice(0, 14);
   perso.num = $('numero').value.replace(/\D/g, '').slice(0, 2);
