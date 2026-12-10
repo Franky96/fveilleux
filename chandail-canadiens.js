@@ -745,7 +745,11 @@ const redessiner = () => {
 };
 // bascules : logo vert au devant (sinon HABS), feuille d'érable en noir, bande blanche large, sans bande
 const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bleuRouge: () => !!perso.bleuRouge, bande: () => !!perso.bandeLarge, sansBande: () => !!perso.sansBande };
-const majBascules = () => Object.keys(BASCULES).forEach(id => $(id).setAttribute('aria-checked', String(BASCULES[id]())));
+const majBascules = () => {
+  Object.keys(BASCULES).forEach(id => $(id).setAttribute('aria-checked', String(BASCULES[id]())));
+  $('bande').disabled = !!perso.sansBande;   // la bande blanche large n'a de sens qu'avec la bande
+  $('bande-note').textContent = perso.sansBande ? '(sans effet : bande retirée)' : '(fines bandes bleue et rouge)';
+};
 const basculer = { devant: () => { perso.devant = perso.devant === 'vert' ? 'habs' : 'vert'; }, noir: () => { perso.noir = !perso.noir; if (perso.noir) perso.bleuRouge = false; },
   bleuRouge: () => { perso.bleuRouge = !perso.bleuRouge; if (perso.bleuRouge) perso.noir = false; },   // les deux couleurs de feuille s'excluent
   bande: () => { perso.bandeLarge = !perso.bandeLarge; }, sansBande: () => { perso.sansBande = !perso.sansBande; } };

@@ -78,6 +78,12 @@ a{color:var(--accent)}
 #bleuRouge[aria-checked="true"] .piste{background:var(--bleu);box-shadow:inset 0 0 0 2px var(--rouge)}
 #bande[aria-checked="true"] .piste,#sansBande[aria-checked="true"] .piste{background:var(--accent)}
 .bascule[aria-checked="true"] .pouce{transform:translateX(18px)}
+.groupe{margin:4px 0 14px;padding:10px 12px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.groupe-titre{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.groupe .bascule{margin-bottom:12px}
+.sous{margin:-2px 0 12px 20px;padding-left:12px;border-left:2px solid var(--line2)}
+.sous-titre{margin:0 0 8px;font-size:12px;color:var(--muted)}
+.bascule:disabled{opacity:.45;cursor:not-allowed}
 @media (prefers-reduced-motion: reduce){.bascule .piste,.bascule .pouce{transition:none}}
 .couleurs{display:flex;gap:8px;margin-top:6px}
 .couleurs span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
@@ -129,26 +135,37 @@ ul.elements li{margin:4px 0}
       <h2 id="t-perso">Personnaliser</h2>
       <label class="champ">Nom dans le dos<input id="nom" maxlength="14" autocomplete="off" spellcheck="false"></label>
       <label class="champ">Numéro<input id="numero" inputmode="numeric" maxlength="2" autocomplete="off"></label>
-      <button type="button" class="bascule" id="devant" role="switch" aria-checked="false">
-        <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
-        <span>Logo vert au devant <small>(à la place de HABS)</small></span>
-      </button>
-      <button type="button" class="bascule" id="noir" role="switch" aria-checked="false">
-        <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
-        <span>Feuille d'érable en noir <small>(logo de 1910-1911)</small></span>
-      </button>
-      <button type="button" class="bascule" id="bleuRouge" role="switch" aria-checked="false">
-        <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
-        <span>Feuille bleue bordée de rouge <small>(logo de 1910-1911)</small></span>
-      </button>
-      <button type="button" class="bascule" id="bande" role="switch" aria-checked="false">
-        <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
-        <span>Bande blanche large <small>(fines bandes bleue et rouge)</small></span>
-      </button>
-      <button type="button" class="bascule" id="sansBande" role="switch" aria-checked="false">
-        <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
-        <span>Sans bande <small>(chandail, bas et gants tout noirs)</small></span>
-      </button>
+      <div class="groupe" role="group" aria-labelledby="g-vert">
+        <p class="groupe-titre" id="g-vert">Logo vert de 1910-1911</p>
+        <button type="button" class="bascule" id="devant" role="switch" aria-checked="false">
+          <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
+          <span>Au devant <small>(à la place de HABS)</small></span>
+        </button>
+        <div class="sous" role="group" aria-labelledby="g-feuille">
+          <p class="sous-titre" id="g-feuille">Couleur de la feuille <small>(un seul choix)</small></p>
+          <button type="button" class="bascule" id="noir" role="switch" aria-checked="false">
+            <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
+            <span>Noire</span>
+          </button>
+          <button type="button" class="bascule" id="bleuRouge" role="switch" aria-checked="false">
+            <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
+            <span>Bleue bordée de rouge</span>
+          </button>
+        </div>
+      </div>
+      <div class="groupe" role="group" aria-labelledby="g-bande">
+        <p class="groupe-titre" id="g-bande">Bande tricolore</p>
+        <button type="button" class="bascule" id="sansBande" role="switch" aria-checked="false">
+          <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
+          <span>Sans bande <small>(chandail, bas et gants tout noirs)</small></span>
+        </button>
+        <div class="sous">
+          <button type="button" class="bascule" id="bande" role="switch" aria-checked="false">
+            <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
+            <span>Bande blanche large <small id="bande-note">(fines bandes bleue et rouge)</small></span>
+          </button>
+        </div>
+      </div>
       <div class="couleurs" aria-label="Couleurs">
         <span><i style="background:#121316"></i>Noir</span>
         <span><i style="background:var(--bleu)"></i>Bleu</span>
@@ -177,6 +194,6 @@ ul.elements li{margin:4px 0}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js" integrity="sha384-NG9Vjao8FDKsRPhzsQGvMRSCrkgzJlysZlYZ69P52mH1tEpkurCHq0M8jbSP7/gl" crossorigin="anonymous"></script>
 <script src="chandail-forme.js?v=4"></script>
-<script src="chandail-canadiens.js?v=17"></script>
+<script src="chandail-canadiens.js?v=18"></script>
 </body>
 </html>
