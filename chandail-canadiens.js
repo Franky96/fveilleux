@@ -443,9 +443,11 @@ vec3 piece(vec3 p, vec3 n) {
   gAA = max(length(fwidth(p)), 2e-5);
   vec3 col = cNoir;
   float w = max(fwidth(p.y), 1e-4) * 0.75, cx = 0.100 + 0.008 * smoothstep(-0.55, -0.10, p.y), ax = abs(p.x) - cx;
-  col = mix(col, tricolore(p.y, ${f4(BAS.bande[0])}, ${f4(BAS.bande[1])}, w), bandes(p.y, ${f4(BAS.bande[0])}, ${f4(BAS.bande[1])}, w));
-  float e = ${f4((BAS.bande[1] - BAS.bande[0]) / 3)};
-  for (int i = 0; i < 4; i++) couture(col, p.y - (${f4(BAS.bande[0])} + float(i) * e), atan(p.z, ax) * 0.07, 0.0);
+  if (bandeVisible > 0.5) {                                                         // sans bande : bas tout noirs
+    col = mix(col, tricolore(p.y, ${f4(BAS.bande[0])}, ${f4(BAS.bande[1])}, w), bandes(p.y, ${f4(BAS.bande[0])}, ${f4(BAS.bande[1])}, w));
+    float e = ${f4((BAS.bande[1] - BAS.bande[0]) / 3)};
+    for (int i = 0; i < 4; i++) couture(col, p.y - (${f4(BAS.bande[0])} + float(i) * e), atan(p.z, ax) * 0.07, 0.0);
+  }
   if (p.z < 0.0) couture(col, ax, p.y, 0.0);                                       // couture derrière le mollet
   return col;
 }
@@ -507,10 +509,10 @@ vec3 piece(vec3 p, vec3 n) {
   vec3 A = vec3(${MANCHE.ax}, ${MANCHE.ay}, 0.0), d = vec3(${MANCHE.cos}, -${MANCHE.sin}, 0.0), o = vec3(${MANCHE.sin}, ${MANCHE.cos}, 0.0);
   float u = dot(p - A, d), w = dot(p - A, o), v = p.z, nw = dot(n, o), wu = max(fwidth(u), 1e-4) * 0.75;
   vec3 col = ${lin('#0a0b0d')};
-  if (u < ${GANT.poignet}) {                                                       // manchette : bande tricolore, bleu vers l'épaule
+  if (u < ${GANT.poignet}) { if (bandeVisible > 0.5) {                             // manchette : bande tricolore, bleu vers l'épaule (sauf sans bande)
     col = mix(col, tricolore(-u, -0.80, -0.745, wu), bandes(u, 0.745, 0.80, wu));
     for (int i = 0; i < 4; i++) couture(col, u - (0.745 + float(i) * 0.018333), atan(v, w) * 0.06, 0.0);
-  } else {
+  } } else {
     if (nw < -0.3 && u > 0.84) { col = ${lin('#3a3b3f')}; gRugo = 0.95; gH += sergeFin(p * 0.6) * 0.00008; }   // paume en suède
     else {
       if (u > ${GANT.main} && w > -0.006) { couture(col, v, u, 0.0); couture(col, abs(v) - 0.029, u, 0.0); }
@@ -733,7 +735,7 @@ const redessiner = () => {
   const vert = perso.devant === 'vert' && !!IMG.vert, k = vert ? 'vert' : 'habs';
   dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir); atlas.needsUpdate = relief.needsUpdate = true;
   U.kBande.value = perso.bandeLarge ? 0.15 : 1 / 3;               // bande blanche large : bleu et rouge de 2,25 cm
-  U.bandeVisible.value = perso.sansBande ? 0 : 1;                  // sans bande : ni à la poitrine ni aux coudes
+  U.bandeVisible.value = perso.sansBande ? 0 : 1;                  // sans bande : ni à la poitrine, ni aux coudes, ni aux bas, ni aux gants
   // devant : HABS en sergé dans la bande, ou le logo vert brodé, centré sur la bande comme le CH du chandail d'origine
   U.rDevant.value = rectUV(k); U.sDevant.value = tailleM(k); U.brodeDevant.value = vert ? 1 : 0;
   U.nV.value = IMG.anciens.length - (vert && IMG.anciens.includes(IMG.vert) ? 1 : 0);
