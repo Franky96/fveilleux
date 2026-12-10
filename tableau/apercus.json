@@ -30,6 +30,12 @@
    "tableau/cadeaux.webm"
   ]
  },
+ "chandail-canadiens.html": {
+  "img": "tableau/chandail-canadiens.jpg",
+  "video": [
+   "tableau/chandail-canadiens.webm"
+  ]
+ },
  "chips.html": {
   "img": "tableau/chips.jpg",
   "video": [

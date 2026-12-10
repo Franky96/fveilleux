@@ -65,6 +65,7 @@ const REGLAGES = {
   'triphase.html': { avant: async pg => pg.evaluate(() => document.getElementById('cv').scrollIntoView({ block: 'center' })), attente: 1200, cadre: ['#cv'], defile: 0 },
   'aec-avionique.html': { ...categorie, cadre: ['.tete', '.etape'] },
   'moteurs.html': categorie,'informatique.html': categorie, 'avionique.html': categorie, 'jeuxdesociete.html': categorie, 'chips.html': categorie,
+  'chandail-canadiens.html': { avant: async pg => pg.waitForFunction(() => document.documentElement.dataset.chandail === 'pret', null, { timeout: 60000 }).catch(() => {}), attente: 300, cadre: ['.scene'], defile: 0 },
   'o320.html': { avant: async pg => { await clic(pg, '#menu-toggle'); await clic(pg, 'button:has-text("Démarrage auto")'); }, attente: 3500, cadre: ['canvas'], defile: 0, pendant: orbite },
   'turboreacteur.html': { avant: async pg => { await pg.check('#toggle-autorotate').catch(() => {}); await clic(pg, 'button:has-text("Décollage")'); }, attente: 2000, cadre: ['#engine-canvas'], defile: 0 },
   'pw1500g.html': { capture: 'ecran', stockage: { 'pw1500g.menus': '0' }, attente: 3000, cadre: ['#engine-canvas'], defile: 0, pendant: orbite },   // menus de la vue fermés (choix mémorisé)
@@ -151,7 +152,9 @@ function cadre16x9(r, haut) {
   const pages = args.includes('--manquantes') ? pagesDuTableau().filter(p => !liste[p]) : args.filter(a => a.endsWith('.html'));
   if (!pages.length) { console.log('Rien à faire. Usage : node outils/apercus.js page.html … | --manquantes [--url …]'); return; }
   const srv = urlTest ? null : await serveur(), base = urlTest || `http://127.0.0.1:${srv.address().port}`;
-  const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  // derrière un mandataire HTTPS (session infonuagique) : les bibliothèques des CDN passent par lui, pas le serveur local
+  const mand = process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } } : {};
+  const nav = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...mand });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'apercus-'));
   for (const p of pages) {
     const r = { attente: 1800, defile: 0, capture: 'video', ...(REGLAGES[p] || {}) };

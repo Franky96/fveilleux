@@ -51,6 +51,7 @@ const SECTIONS_ARCHIVABLES = [
   { key: 'monde',        icon: '🗺️', label: 'Information Monde' },
   { key: 'heure',        icon: '🕰️', label: "Heure d'été ou d'hiver" },
   { key: 'cadeaux',      icon: '🎁', label: 'Listes de cadeaux' },
+  { key: 'chandail',     icon: '👕', label: 'Chandail des Canadiens' },
   { key: 'distant',      icon: '🖥️', label: 'Connexion à distance' },
   { key: 'aec-avionique', icon: '📚', label: 'Documentation AEC Avionique' },
   { key: 'votes-quebec', icon: '🗳️', label: 'Intentions de vote et simulations' },
@@ -82,6 +83,7 @@ const SECTIONS_INVITABLES = [
   { key: 'monde',         icon: '🗺️', label: 'Information Monde' },
   { key: 'heure',         icon: '🕰️', label: "Heure d'été ou d'hiver" },
   { key: 'cadeaux',       icon: '🎁', label: 'Listes de cadeaux' },
+  { key: 'chandail',      icon: '👕', label: 'Chandail des Canadiens' },
   { key: 'votes-quebec',  icon: '🗳️', label: 'Intentions de vote et simulations' },
 ];
 
@@ -379,6 +381,7 @@ const PERMS_STRUCTURE = [
   { key: 'monde',     label: 'Information Monde' },
   { key: 'heure',     label: "Heure d'été ou d'hiver" },
   { key: 'cadeaux',   label: 'Listes de cadeaux' },
+  { key: 'chandail',  label: 'Chandail des Canadiens' },
   { key: 'distant',   label: 'Connexion à distance' },
   { key: 'aec-avionique', label: 'Documentation AEC Avionique' },
   { key: 'votes-quebec', label: 'Intentions de vote et simulations' },

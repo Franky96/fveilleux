@@ -68,6 +68,7 @@ const PAGES = [
   'compteurgeneral.html'  => ['compteurgeneral', 'jeuxdesociete'],
   // Loisirs, travail
   'cadeaux.html'          => ['cadeaux'],
+  'chandail-canadiens.html' => ['chandail'],
   'films.html'            => ['films'],
   'hockey.html'           => ['hockey'],
   'bieres.html'           => ['bieres'],

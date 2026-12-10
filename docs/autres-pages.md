@@ -88,6 +88,15 @@ Archive des cours de l'AEC en avionique de Frank (ÉNA, Cégep Édouard-Montpeti
 - **Jeux** : 7 Wonders, Qwirkle, Ticket to Ride (et version RS), Flip 7, La Dame de Pique, Compteur général (`cg-tournoi.js`).
 - **Hors ligne** : mis en cache par le service worker `sw.js`. Changer `CACHE_NAME` après une modification.
 
+## Chandail des Canadiens (`chandail-canadiens.html`, `chandail-canadiens.js`, permission `chandail`)
+
+Concept de chandail alternatif en 3D (10 décembre 2026, demande de l'utilisateur), dans Loisirs.
+- **Demande** : chandail noir ; la bande de poitrine du chandail d'origine, divisée en trois lignes bleu, blanc, rouge (bleu en haut) ; « HABS » en noir dans la bande, un peu moins haut qu'elle (lettres de 12,5 cm dans une bande de 15) ; le CH sur les épaules ; dans le dos, le long de la colonne et sous le numéro, les anciens logos du club. Ajouts : la même bande aux coudes (comme l'original), nom et numéro modifiables (`localStorage.chandailHabs`, par défaut VEILLEUX 96).
+- **Modèle** : aucun fichier 3D. Forme calculée par un champ de distance signée (`champ()` : corps elliptique un peu évasé en bas, épaules en pente, manches coniques à 35° fondues dans le corps par un minimum lisse, plis du tissu) et maillée par « surface nets » (`mailler()`, grille de 6 mm, 7,5 mm sur téléphone ; environ 0,8 s ; normales = gradient du champ). Ouvertures (bas, poignets, col rond + V) découpées dans le nuanceur (`ouvert()`), bordées d'un bourrelet (tubes le long des bords, `bordures()`). Intérieur gris foncé (faces arrière).
+- **Décor** : peint par le nuanceur (`onBeforeCompile` de `MeshPhysicalMaterial`, tissu avec reflet de velours et maille en relief procédurale) ; bande et bandes des manches calculées selon la hauteur ou la position le long de la manche ; lettrage et logos lus dans un atlas de 2048 px dessiné au canevas (`ZONES`, `dessinerAtlas()`), projetés devant (HABS), derrière (nom, numéro, anciens logos, à l'envers en x pour se lire de dos) et sur le dessus des épaules (CH). Polices Google : Graduate (lettrage athlétique), UnifrakturMaguntia (C gothique). Dimensions dans `MANCHE`, `BANDE`, `BANDE_MANCHE`, `COL`, positions du dos dans `chandail()` du nuanceur.
+- **Logos** : tous redessinés au canevas, approximatifs (concept de partisan, non officiel) : CH actuel (C rouge, H blanc bordé de bleu) ; anciens, de haut en bas : C bleu (1909-1910), C gothique vert (1910-1911), feuille d'érable CAC (1912-1913), premier CH (1917-1918), d'après SportsLogos.net et The Hockey News. Vignettes sous « Le concept » (`ANCIENS`).
+- **Vues** : Face, Dos, Profil (trajet sur une sphère), Rotation (par défaut, sauf mouvement réduit) ; écran en hauteur : la caméra recule (`recul`). Rendu suspendu hors écran. `<html data-chandail="pret">` une fois le chandail construit (aperçu, essais).
+
 ## Autres sections
 
 - **Divers** : ÉNA (`ena`), Aviation (`aviation`, avec Aéronefs), Bières, Sci-Fi, Hockey, Liens utiles, Films & Séries, OSINT Map, Connexion à distance (`distant`, `api/distant.php`), page de tests (`pageTest`).

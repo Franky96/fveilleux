@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<style>@view-transition{navigation:auto}@media (prefers-reduced-motion: reduce){@view-transition{navigation:none}}</style>
+<script>try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light')}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chandail des Canadiens — Outils de Frank</title>
+<script>
+  const _pE = JSON.parse(sessionStorage.getItem('userPermissions') || '[]');
+  if (!sessionStorage.getItem('loggedIn') ||
+      (!_pE.includes('chandail') && sessionStorage.getItem('userRole') !== 'admin')) {
+    window.location.href = 'dashboard.html';
+  }
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Graduate&family=IBM+Plex+Sans:wght@400;500;600&family=UnifrakturMaguntia&display=swap">
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#0a0e11; --panel:#131a1f; --panel2:#18222a; --line:#24313b; --line2:#2f3f4b;
+  --text:#dde4e9; --muted:#8797a3; --accent:#7cc4e4;
+  --bleu:#192168; --rouge:#af1e2d;
+  --studio1:#2b323a; --studio2:#0b0e11;
+  --f-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+html.light{
+  color-scheme: light;
+  --bg:#eef2f5; --panel:#ffffff; --panel2:#f4f7f9; --line:#d3dce3; --line2:#b9c6d0;
+  --text:#15202a; --muted:#52626f; --accent:#1d6f99;
+  --studio1:#ffffff; --studio2:#cfd7de;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--text)}
+body{margin:0;font:15px/1.55 var(--f-body);padding-inline:16px;padding-block:0 40px;overflow-x:hidden}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);font-weight:600;letter-spacing:.02em;text-wrap:balance;margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+.back{display:inline-flex;margin-top:14px;color:var(--accent);text-decoration:none}
+
+.intro{margin:14px 0 14px;color:var(--muted);max-width:70ch}
+
+/* scène 3D */
+.scene{position:relative;height:min(74vh,700px);min-height:420px;border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 30%,var(--studio1),var(--studio2))}
+.scene canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.scene canvas:active{cursor:grabbing}
+.charge{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-family:var(--f-display);letter-spacing:.08em;text-transform:uppercase;font-size:15px;pointer-events:none;transition:opacity .4s}
+.charge.fini{opacity:0}
+.vues{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;padding:5px;border-radius:999px;
+  background:color-mix(in srgb,var(--panel) 82%,transparent);border:1px solid var(--line);backdrop-filter:blur(8px)}
+.vues button{border:0;background:none;padding:7px 14px;border-radius:999px;cursor:pointer;font-weight:500;font-size:14px;white-space:nowrap}
+.vues button:hover{background:var(--panel2)}
+.vues button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+.aide{position:absolute;top:12px;left:14px;font-size:12.5px;color:var(--muted);pointer-events:none}
+
+/* panneaux */
+.grille{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px;margin-top:16px}
+.panneau{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.panneau h2{font-size:19px;margin-bottom:10px}
+.champ{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;font-size:13px;color:var(--muted);font-weight:500}
+.champ input{padding:9px 11px;border-radius:9px;border:1px solid var(--line2);background:var(--panel2);font-size:15px;text-transform:uppercase;letter-spacing:.05em}
+.couleurs{display:flex;gap:8px;margin-top:6px}
+.couleurs span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+.couleurs i{width:16px;height:16px;border-radius:4px;border:1px solid var(--line2)}
+ul.elements{margin:0;padding-left:18px}
+ul.elements li{margin:4px 0}
+.logos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.logos figure{margin:0;text-align:center;font-size:12.5px;color:var(--muted)}
+.logos canvas{width:100%;max-width:96px;aspect-ratio:1;background:#121316;border-radius:12px;border:1px solid var(--line)}
+.logos b{display:block;color:var(--text);font-weight:600}
+.note{margin-top:12px;font-size:12.5px;color:var(--muted)}
+@media (max-width:760px){
+  .grille{grid-template-columns:1fr}
+  .scene{height:62vh;min-height:360px}
+  .vues button{padding:7px 10px}
+  .aide{display:none}
+  .logos{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=40bed6c7">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=239eda2e">
+<script src="version.js"></script>
+<script src="topbar.js" defer></script>
+</head>
+<body data-retour="dashboard.html" data-retour-nom="Accueil">
+<div data-topbar><h1>Chandail des Canadiens</h1></div>
+<div class="wrap">
+  <p class="intro">Concept de chandail alternatif : noir, avec la bande du chandail d'origine divisée en trois lignes bleu, blanc, rouge, « HABS » en noir dans la bande, le CH sur les épaules, et les anciens logos du club le long de la colonne, sous le numéro.</p>
+
+  <section class="scene" aria-label="Chandail en 3D : glisser pour tourner, pincer ou molette pour zoomer">
+    <canvas id="vue3d"></canvas>
+    <div class="charge" id="charge">Couture du chandail…</div>
+    <div class="aide">Glisser pour tourner · molette ou pincer pour zoomer</div>
+    <div class="vues" role="group" aria-label="Vue">
+      <button type="button" data-vue="face" aria-pressed="false">Face</button>
+      <button type="button" data-vue="dos" aria-pressed="false">Dos</button>
+      <button type="button" data-vue="profil" aria-pressed="false">Profil</button>
+      <button type="button" data-vue="tourne" aria-pressed="true">Rotation</button>
+    </div>
+  </section>
+
+  <div class="grille">
+    <section class="panneau" aria-labelledby="t-perso">
+      <h2 id="t-perso">Personnaliser</h2>
+      <label class="champ">Nom dans le dos<input id="nom" maxlength="14" autocomplete="off" spellcheck="false"></label>
+      <label class="champ">Numéro<input id="numero" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+      <div class="couleurs" aria-label="Couleurs">
+        <span><i style="background:#121316"></i>Noir</span>
+        <span><i style="background:var(--bleu)"></i>Bleu</span>
+        <span><i style="background:#f2f2ee"></i>Blanc</span>
+        <span><i style="background:var(--rouge)"></i>Rouge</span>
+      </div>
+    </section>
+
+    <section class="panneau" aria-labelledby="t-concept">
+      <h2 id="t-concept">Le concept</h2>
+      <ul class="elements">
+        <li><b>Corps noir</b>, avec la bande de poitrine du chandail d'origine, divisée en trois lignes : bleu, blanc, rouge. Elle fait le tour du corps et revient aux coudes.</li>
+        <li><b>« HABS »</b> en noir dans la bande, un peu moins haut qu'elle, pour qu'on voie les trois couleurs autour.</li>
+        <li><b>Le CH</b> sur chaque épaule.</li>
+        <li><b>Dans le dos</b> : le nom, le numéro, puis les anciens logos du club le long de la colonne, du plus vieux au plus récent en descendant.</li>
+      </ul>
+      <div class="logos" id="logos"></div>
+      <p class="note">Concept de partisan, non officiel. Les anciens logos sont redessinés d'après les écussons d'époque, de façon approximative.</p>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" integrity="sha384-vV17nr/rMaJqmeZkFUzXLpHdQ+ME5QHKdydaqqN+3Ga39RJlNrTatJxHwGV4ml2C" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js" integrity="sha384-NG9Vjao8FDKsRPhzsQGvMRSCrkgzJlysZlYZ69P52mH1tEpkurCHq0M8jbSP7/gl" crossorigin="anonymous"></script>
+<script src="chandail-canadiens.js"></script>
+</body>
+</html>

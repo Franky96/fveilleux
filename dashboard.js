@@ -47,6 +47,7 @@ const GROUPES = [
       ['Jeux', [['7wonders.html', '7 Wonders', '7wonders'], ['ladamepique.html', 'Dame de pique', 'ladamepique'], ['flip7.html', 'Flip 7', 'flip7'], ['qwirkle.html', 'Qwirkle', 'qwirkle'], ['tickettoride.html', 'Ticket to Ride', 'tickettoride']]],
       ['Outils', [['compteurgeneral.html', 'Compteur général', 'compteurgeneral']]]]],
     ['cadeaux.html', '🎁', 'Listes de cadeaux', 'Les idées de cadeaux de chacun', 'cadeaux'],
+    ['chandail-canadiens.html', '👕', 'Chandail des Canadiens', 'Concept de chandail alternatif en 3D', 'chandail'],
     ['films.html', '🎬', 'Films et séries', 'Ma liste de visionnement', 'films'],
     ['hockey.html', '🏒', 'Hockey', 'Statistiques LNH', 'hockey'],
     ['bieres.html', '🍺', 'Bières', 'Vive la zythologie', 'bieres'],
