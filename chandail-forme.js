@@ -8,8 +8,8 @@ const F = {};
 F.MANCHE = { ax: 0.22, ay: 0.73, cos: 0.819, sin: 0.574, r0: 0.106, r1: 0.082, poignet: 0.72, fin: 0.75 };
 F.BANDE = { bas: 0.35, haut: 0.50 };
 F.BANDE_MANCHE = { de: 0.40, a: 0.52 };
-F.COL = { a: 0.086, b: 0.068, z0: -0.004, yV: 0.745, pente: 0.5, creux: 0.008 };
-F.OEILLETS = [0.772, 0.802, 0.832];
+// col croisé en V des chandails actuels : pointe du V (haut de la pièce de menton) à yV, bande de wV le long du V
+F.COL = { a: 0.086, b: 0.068, z0: -0.004, yV: 0.772, pente: 0.5, wV: 0.028, menton: 0.034 };
 F.basY = z => -0.024 + 0.024 * Math.tanh(z / 0.07);        // bas arrondi : devant à 0, dos 4,8 cm plus bas
 
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -43,10 +43,7 @@ function corps(x, y, z) {
   let d = ellipse(x, z - dz, W, D);
   const yHaut = 0.868 - 0.46 * douxPlus(Math.abs(x) - 0.075, 0.025);
   d = smax(d, (y - yHaut) * 0.9, 0.04);
-  d = smax(d, -(y + 0.1), 0.01);
-  // creux du col lacé : un prisme en V enfoncé de 8 mm dans le devant
-  const C = F.COL, a = (Math.abs(x) - (y - C.yV) * C.pente) * 0.9, b = C.yV - y, c = (D + dz - C.creux) - z;
-  return smax(d, -Math.max(a, b, c), 0.002);
+  return smax(d, -(y + 0.1), 0.01);
 }
 let mT = 0, mQx = 0, mQy = 0, mS = 1, mDessous = 0;           // sorties de manche(), sans allocation
 function manche(x, y, z) {
@@ -135,7 +132,7 @@ F.mailler = function (pas) {
   return { pos: P, nor, ao, tri: new Uint32Array(tri) };
 };
 
-/* ---------- bordures, œillets et lacets ---------- */
+/* ---------- bordures : col et ourlets ---------- */
 function rayon(cx, cy, cz, dx, dy, dz, rMax) {
   let a = 0, b = rMax;
   for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (champ(cx + dx * m, cy + dy * m, cz + dz * m) < 0) a = m; else b = m; }
@@ -172,9 +169,9 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-F.EP_COL = 0.0034;                                              // épaisseur de la bande du col (côte repliée)
+F.EP_COL = 0.0036;                                              // épaisseur de la bande du col (deux plis)
 F.bordures = function () {
-  const out = { bandes: [], lacets: [], oeillets: [] };
+  const out = { bandes: [] };
   // bas arrondi (dos plus long) : ourlet replié vers l'intérieur
   const bas = [];
   for (let i = 0; i < 220; i++) {
@@ -184,7 +181,7 @@ F.bordures = function () {
     bas.push([dx * r, y, dz * r]);
   }
   out.bandes.push({ type: 'ourlet', ferme: true, larg: bas.map(() => 0.026), ...cadre(bas, true, () => [0, 1, 0]) });
-  // poignets : même ourlet
+  // poignets : bande repliée de 4,5 cm cousue au bout de la manche
   for (const s of [1, -1]) {
     const M = F.MANCHE, d = [s * M.cos, -M.sin, 0], c = [s * M.ax + d[0] * M.poignet, M.ay + d[1] * M.poignet, 0];
     const e2 = norm([d[1], -d[0], 0]), pts = [];
@@ -193,37 +190,39 @@ F.bordures = function () {
       const r = rayon(c[0], c[1], c[2], dir[0], dir[1], dir[2], 0.3);
       pts.push([c[0] + dir[0] * r, c[1] + dir[1] * r, c[2] + dir[2] * r]);
     }
-    out.bandes.push({ type: 'ourlet', ferme: true, larg: pts.map(() => 0.026), ...cadre(pts, true, () => d.map(v => -v)) });
+    out.bandes.push({ type: 'poignet', ferme: true, larg: pts.map(() => 0.045), ...cadre(pts, true, () => d.map(v => -v)) });
   }
-  // col : bande côtelée du bas du V gauche, autour du cou par l'arrière, jusqu'au bas du V droit
-  const C = F.COL, bordV = y => (y - C.yV) * C.pente;
+  // col : couture d'encolure, du bas du V gauche, autour du cou par l'arrière, au bas du V droit.
+  // La bande part de cette couture vers l'ouverture : à plat le long du V, relevée derrière le cou.
+  const C = F.COL, bordV = y => (y - C.yV) * C.pente + C.wV;
   const ell = f => { const x = C.a * Math.cos(f), z = C.z0 + C.b * Math.sin(f); return [x, surY(x, z), z]; };
   let delta = 0;
   for (let i = 0; i < 400; i++) { delta = i * 0.005; const p = ell(Math.PI / 2 + delta); if (!(p[2] > 0.02 && Math.abs(p[0]) < bordV(p[1]) + 0.004)) break; }
   const arc = [];
-  for (let i = 0; i <= 140; i++) arc.push(ell(Math.PI / 2 + delta + (2 * Math.PI - 2 * delta) * i / 140));
-  const yG = arc[0][1], yD = arc[arc.length - 1][1], yBas = C.yV + 0.004;
-  const bordPt = (y, s) => { const x = s * (bordV(y) + 0.003); return [x, y, surZ(x + s * 0.004, y) - 0.0008]; };
+  for (let i = 0; i <= 150; i++) arc.push(ell(Math.PI / 2 + delta + (2 * Math.PI - 2 * delta) * i / 150));
+  const yG = arc[0][1], yD = arc[arc.length - 1][1];
+  const bordPt = (y, s) => { const x = s * bordV(y); return [x, y, surZ(x, y)]; };
   const vG = [], vD = [];
-  for (let i = 0; i < 26; i++) vG.push(bordPt(yBas + (yG - yBas) * i / 26, -1));
-  for (let i = 1; i <= 26; i++) vD.push(bordPt(yD - (yD - yBas) * i / 26, 1));
-  const col = [...vG, ...arc, ...vD], nV = vG.length, nA = arc.length;
-  const dehors = p => p[1] > C.yV && p[2] > 0.02 && Math.abs(p[0]) < bordV(p[1]) + 0.01 ? [Math.sign(p[0]), 0, 0] : norm([p[0], 0, p[2] - C.z0]);
-  const larg = col.map((p, i) => { const k = i < nV ? i / nV : i >= nV + nA ? 1 - (i - nV - nA) / nV : 1; return 0.021 + 0.007 * Math.min(1, Math.max(0, (k - 0.6) / 0.4)); });
-  out.bandes.push({ type: 'col', ferme: false, larg, ...cadre(col, false, dehors) });
-  // œillets sur la bande du V, puis le laçage croisé et les deux bouts qui pendent
-  const h = F.EP_COL + 0.0004;
-  const oe = F.OEILLETS.map(y => [-1, 1].map(s => { const x = s * (bordV(y) + 0.0135); return [x, y, surZ(x, y) + h]; }));
-  for (const paire of oe) for (const p of paire) out.oeillets.push(p);
-  const leve = (a, b, hh) => { const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, Math.max(a[2], b[2]) + hh]; return [[a[0], a[1], a[2] + 0.0015], m, [b[0], b[1], b[2] + 0.0015]]; };
-  out.lacets.push(leve(oe[0][0], oe[0][1], 0.001));
-  for (let i = 0; i < oe.length - 1; i++) { out.lacets.push(leve(oe[i][0], oe[i + 1][1], 0.002)); out.lacets.push(leve(oe[i][1], oe[i + 1][0], 0.0035)); }
-  for (const s of [0, 1]) {                                                  // bouts libres : sortent de l'œillet du haut et pendent
-    const p = oe[oe.length - 1][s], sg = s ? 1 : -1, pts = [[p[0], p[1], p[2] + 0.0015]];
-    const pas = [[0.006, 0.006], [0.012, -0.012], [0.016, -0.04], [0.02, -0.07], [0.019 + 0.006 * sg, -0.1], [0.022, -0.125]];
-    for (const [dx, dy] of pas) { const x = p[0] + sg * dx, y = p[1] + dy; pts.push([x, y, surZ(x, y) + 0.0045]); }
-    out.lacets.push(pts);
+  // les deux bandes descendent 1,2 cm sous la pointe du V et se croisent sur la pièce de menton, la droite par-dessus
+  const yBas = C.yV - 0.012;
+  for (let i = 0; i < 30; i++) vG.push(bordPt(yBas + (yG - yBas) * i / 30, -1));
+  for (let i = 1; i <= 30; i++) vD.push(bordPt(yD - (yD - yBas) * i / 30, 1));
+  const col = [...vG, ...arc, ...vD], nV = vG.length;
+  const dehors = p => p[2] > 0.02 && Math.abs(p[0]) < bordV(p[1]) + 0.01 ? [Math.sign(p[0]), 0, 0] : norm([p[0], 0, p[2] - C.z0]);
+  // relevé de la bande (0 = à plat, 1 = debout) et largeur : à plat sur le V, debout derrière le cou
+  const derriere = col.map((p, i) => i < nV || i >= nV + arc.length ? 0 : Math.min(1, Math.max(0, (1 - (p[2] - C.z0) / C.b) / 2)));
+  const cc = cadre(col, false, dehors), dir = [], ext = [];
+  for (let i = 0; i < col.length; i++) {
+    const k = derriere[i] * derriere[i] * (3 - 2 * derriere[i]), N = cc.nor[i], O = cc.out[i];
+    const plat = norm([-O[0] * 0.99 + N[0] * 0.12, -O[1] * 0.99 + N[1] * 0.12, -O[2] * 0.99 + N[2] * 0.12]);   // vers l'ouverture, à peine relevée
+    const r = norm([col[i][0], 0, col[i][2] - C.z0]), debout = norm([-r[0] * 0.22, 1, -r[2] * 0.22]);     // vers le haut, contre le cou
+    const D = norm(plat.map((v, c) => v * (1 - k) + debout[c] * k));
+    const a = Math.max(0, i - 1), bb = Math.min(col.length - 1, i + 1), T = norm(sub(col[bb], col[a]));
+    let E = norm(cross(T, D)); if (dot(E, N.map((v, c) => v + O[c] * k * 1.5)) < 0) E = E.map(v => -v);
+    dir.push(D); ext.push(E);
   }
+  const hausse = col.map((p, i) => i >= nV + arc.length ? F.EP_COL * 1.1 * (1 - Math.min(1, Math.max(0, (p[1] - C.yV) / 0.03))) : 0);
+  out.bandes.push({ type: 'col', ferme: false, larg: derriere.map(k => C.wV + 0.007 * k), hausse, ...cc, dir, ext });
   return out;
 };
 
