@@ -58,11 +58,21 @@ function silhouette(img, w, h, couleur) {
   tg.globalCompositeOperation = 'source-in'; tg.fillStyle = couleur; tg.fillRect(0, 0, w, h);
   return t;
 }
-// logo brodé : l'image ajustée dans sa zone, et sa forme en gris dans le relief ; contour = bordure brodée blanche (px)
-function imageDans(g, r, img, x, y, l, h, haut, marge = 0.06, contour = 0) {
+// logo brodé : l'image ajustée dans sa zone, et sa forme en gris dans le relief ; contour = bordure brodée blanche (px).
+// satin (px) : largeur du point plat le long des bords de chaque couleur (canal vert du relief, voir bordsBroderie) ;
+// avec un contour, la pièce projette une ombre douce sur le chandail.
+function imageDans(g, r, img, x, y, l, h, haut, marge = 0.06, contour = 0, satin = 0) {
   const k = Math.min(l * (1 - 2 * marge) / img.naturalWidth, h * (1 - 2 * marge) / img.naturalHeight);
   const w = img.naturalWidth * k, hh = img.naturalHeight * k, px = x + (l - w) / 2, py = y + (h - hh) / 2;
   const forme = silhouette(img, w, hh, `rgb(${haut},${haut},${haut})`);
+  if (contour && satin) {
+    const o = Math.max(3, contour * 0.8);
+    g.save(); g.beginPath(); g.rect(x, y, l, h); g.clip();
+    g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = o * 1.6; g.shadowOffsetY = o * 0.5;
+    const noir = silhouette(img, w, hh, 'rgba(0,0,0,0.6)');
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.drawImage(noir, px + Math.cos(a) * contour, py + Math.sin(a) * contour); }
+    g.restore();
+  }
   if (contour) {
     const blanc = silhouette(img, w, hh, COUL.blanc), gris = silhouette(img, w, hh, `rgb(${haut * 0.75},${haut * 0.75},${haut * 0.75})`);
     for (let i = 0; i < 24; i++) {
@@ -73,14 +83,39 @@ function imageDans(g, r, img, x, y, l, h, haut, marge = 0.06, contour = 0) {
   }
   g.imageSmoothingQuality = 'high'; g.drawImage(img, px, py, w, hh);
   r.save(); r.globalCompositeOperation = 'lighten'; r.drawImage(forme, px, py); r.restore();
+  if (satin) bordsBroderie(g, r, Math.round(x), Math.round(y), Math.round(l), Math.round(h), satin);
 }
-function dessinerAtlas(cv, rv, nom, num, img, devant) {
-  const logoVert = devant === 'vert' && img.vert;
+/* distance de chaque point brodé au bord le plus proche (bord de la pièce ou changement de couleur), en px, par chanfrein
+   3-4 ; écrite dans le canal vert du relief : 255 au bord, 0 à « satin » px vers l'intérieur. Le nuanceur y coud le point
+   plat (fils en travers du bord) et remplit le reste au point « tatami ». */
+function bordsBroderie(g, r, x, y, W, H, D) {
+  const ci = g.getImageData(x, y, W, H).data, ri = r.getImageData(x, y, W, H), rd = ri.data, N = W * H, d = new Float32Array(N);
+  const dedans = k => rd[k * 4] > 20, ecart = (a, b) => Math.abs(ci[a] - ci[b]) + Math.abs(ci[a + 1] - ci[b + 1]) + Math.abs(ci[a + 2] - ci[b + 2]);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const k = j * W + i;
+    if (!dedans(k)) { d[k] = 0; continue; }
+    let bord = i === 0 || j === 0 || i === W - 1 || j === H - 1;
+    if (!bord) for (const v of [k - 1, k + 1, k - W, k + W]) if (!dedans(v) || ecart(k * 4, v * 4) > 70) { bord = true; break; }
+    d[k] = bord ? 0.5 : 1e6;
+  }
+  for (let j = 1; j < H - 1; j++) for (let i = 1; i < W - 1; i++) {
+    const k = j * W + i; if (d[k] === 0) continue;
+    d[k] = Math.min(d[k], d[k - 1] + 3, d[k - W] + 3, d[k - W - 1] + 4, d[k - W + 1] + 4);
+  }
+  for (let j = H - 2; j > 0; j--) for (let i = W - 2; i > 0; i--) {
+    const k = j * W + i; if (d[k] === 0) continue;
+    d[k] = Math.min(d[k], d[k + 1] + 3, d[k + W] + 3, d[k + W + 1] + 4, d[k + W - 1] + 4);
+  }
+  for (let k = 0; k < N; k++) rd[k * 4 + 1] = dedans(k) ? Math.round(255 * Math.max(0, 1 - d[k] / 3 / D)) : 0;
+  r.putImageData(ri, x, y);
+}
+function dessinerAtlas(cv, rv, nom, num, img, devant, noir) {
+  const logoVert = devant === 'vert' && img.vert, vertImg = noir && img.vertNoir ? img.vertNoir : img.vert;   // feuille verte ou noire
   const g = cv.getContext('2d'), r = rv.getContext('2d');
   g.clearRect(0, 0, AT, AT); r.fillStyle = '#000'; r.fillRect(0, 0, AT, AT);
   // HABS : grosses lettres de sergé noir (trait épaissi de 8 % de la taille), 12,5 cm de haut dans la bande de 15,
   // cousues au point zigzag, avec leur ombre sur la bande
-  if (logoVert) { const [x, y, l, h] = ZONES.vert; imageDans(g, r, img.vert, x, y, l, h, 120, 0.03, 9); }
+  if (logoVert) { const [x, y, l, h] = ZONES.vert; imageDans(g, r, vertImg, x, y, l, h, 120, 0.03, 9, 9.5); }
   else { const [x, y, l, h, m] = ZONES.habs, cap = 0.142 / m * h, EP = 0.08;
     for (const c of [g, r]) { c.save(); c.beginPath(); c.rect(x, y, l, h); c.clip(); }
     g.font = `400px ${ATHL}`; const me = g.measureText('HABS'), hc = (me.actualBoundingBoxAscent + me.actualBoundingBoxDescent) || 290;
@@ -96,7 +131,7 @@ function dessinerAtlas(cv, rv, nom, num, img, devant) {
   numero(g, r, ZONES.num, String(num ?? ''), -0.018, 0.345);           // dos : 34,5 cm de haut, jusqu'à 1 cm du bas de la bande, chiffres rapprochés de 1,8 cm
   numero(g, r, ZONES.numM, String(num ?? ''), 0);                 // manches
   // CH des épaules : écusson brodé
-  { const [x, y, l] = ZONES.ch; if (img.ch) imageDans(g, r, img.ch, x, y, l, l, 120); }
+  { const [x, y, l] = ZONES.ch; if (img.ch) imageDans(g, r, img.ch, x, y, l, l, 120, 0.06, 0, 13); }
   // étiquette tissée du bas : petit CH et la taille, 54
   { const [x, y, l, h] = ZONES.tag, m = 14;
     couche(g, r, (c, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x + m, y + m, l - 2 * m, h - 2 * m, 16); c.fill(); }, '#1c1d21', 45);
@@ -104,10 +139,10 @@ function dessinerAtlas(cv, rv, nom, num, img, devant) {
     if (img.ch) imageDans(g, r, img.ch, x + 44, y + 44, h - 88, h - 88, 30, 0);
     g.fillStyle = COUL.blanc; g.font = `${h * 0.4}px ${ATHL}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('54', x + l * 0.7, y + h * 0.53); }
   // écusson de la LNH, au bas du V du col
-  { const [x, y, l, h] = ZONES.lnh; if (img.lnh) imageDans(g, r, img.lnh, x, y, l, h, 110, 0.02); }
+  { const [x, y, l, h] = ZONES.lnh; if (img.lnh) imageDans(g, r, img.lnh, x, y, l, h, 110, 0.02, 0, 6); }
   // anciens logos : écussons brodés
   // (avec le logo vert au devant, il n'est plus dans la rangée du dos)
-  img.anciens.filter(im => !(logoVert && im === img.vert)).forEach((im, i) => { const [x, y, l, h] = ZONES['v' + i]; imageDans(g, r, im, x, y, l, h, 120, 0.05, 7); });
+  img.anciens.filter(im => !(logoVert && im === img.vert)).map(im => im === img.vert ? vertImg : im).forEach((im, i) => { const [x, y, l, h] = ZONES['v' + i]; imageDans(g, r, im, x, y, l, h, 120, 0.05, 7, 14); });
 }
 const Y_NUM = 0.5325;                                            // centre du numéro du dos : de 0,36 (1 cm au-dessus du bas de la bande, 0,35 à 0,50) à 0,705
 function numero(g, r, Z, t, ecart, hautM) {
@@ -134,14 +169,14 @@ const f4 = x => (+x).toFixed(4);
 const GLSL = () => `
 uniform sampler2D tAtlas, tRelief;
 uniform vec4 rDevant, rNom, rNum, rNumM, rLnh, rCH, rTag, rV0, rV1, rV2, rV3, rV4;
-uniform float yDevant, brodeDevant;
+uniform float yDevant, brodeDevant, kBande;
 uniform vec2 sDevant, sNom, sNum, sNumM, sCH, sTag, sV, sLnh;
 uniform float yLogos, pasLogos;
 uniform float nV;
 varying vec3 vPosO; varying vec3 vNorO; varying float vAO;
 const vec3 cNoir = ${lin(COUL.noir)}, cBleu = ${lin(COUL.bleu)}, cBlanc = ${lin(COUL.blanc)}, cRouge = ${lin(COUL.rouge)}, cDedans = ${lin('#0a0b0c')};
 const float PI = 3.14159265;
-float gH = 0.0, gBrille = 0.0, gAA = 1e-4;
+float gH = 0.0, gBrille = 0.0, gAA = 1e-4, gCouvre = 0.0;
 float th(float x) { float e = exp(2.0 * clamp(x, -9.0, 9.0)); return (e - 1.0) / (e + 1.0); }
 float basY(float z) { return -0.024 + 0.024 * th(z / 0.07); }
 float mancheT(vec3 p, float s) { return dot(p - vec3(s * ${MANCHE.ax}, ${MANCHE.ay}, 0.0), vec3(s * ${MANCHE.cos}, -${MANCHE.sin}, 0.0)); }
@@ -178,13 +213,31 @@ void decal(inout vec3 col, vec2 uv, vec4 r, vec2 tm, float brode) {
   col = mix(col, c.rgb, c.a);
   if (brode > 1.5) {                                            // autocollant de vinyle (casque) : à plat, lustré
     gH += h * 0.00025; gBrille = max(gBrille, c.a * 0.7);
-  } else if (brode > 0.5) {                                            // broderie au point plat : fils parallèles et brillants
-    float satin = 0.5 + 0.5 * sin((m.x * 0.55 + m.y) * 2.0 * PI / 0.0009);
-    col *= mix(1.0, 0.84 + 0.28 * satin, c.a);
-    gH += c.a * 0.0007 + c.a * satin * 0.00012;
-    gBrille = max(gBrille, c.a);
+  } else if (brode > 0.5) {
+    /* broderie (d'après des écussons brodés) : point plat serré le long des bords de chaque couleur, fils en travers
+       du bord, gonflé et brillant ; remplissage au point « tatami » (rangs de points de 3 mm décalés) ; la broderie
+       cache le tricot et les coutures du chandail ; l'ombre portée vient de l'atlas (hors de la forme) */
+    float dedans = smoothstep(0.03, 0.09, h);
+    vec4 rl = texture2D(tRelief, a);
+    vec2 gd = vec2(texture2D(tRelief, a + e.xy * 1.5).g - texture2D(tRelief, a - e.xy * 1.5).g, texture2D(tRelief, a + e.yx * 1.5).g - texture2D(tRelief, a - e.yx * 1.5).g);
+    float gl2 = length(gd);
+    vec2 tgS = gl2 > 1e-4 ? vec2(-gd.y, gd.x) / gl2 : vec2(1.0, 0.0);
+    float satinZ = smoothstep(0.03, 0.18, rl.g) * dedans;
+    float ps = dot(m, tgS) / 0.00055, fS = 1.0 - smoothstep(0.45, 1.1, fwidth(ps));
+    float qS = abs(fract(ps) - 0.5) * 2.0, filS = sqrt(max(0.0, 1.0 - qS * qS));
+    vec2 dr = vec2(0.819, 0.574), pr = vec2(-0.574, 0.819);
+    float rang = dot(m, pr) / 0.00058, le = dot(m, dr) / 0.0032 + floor(rang) * 0.37, fT = 1.0 - smoothstep(0.45, 1.1, fwidth(rang));
+    float qT = abs(fract(rang) - 0.5) * 2.0, filT = sqrt(max(0.0, 1.0 - qT * qT)) * (1.0 - 0.55 * smoothstep(0.86, 1.0, abs(fract(le) - 0.5) * 2.0));
+    float fil = mix(mix(0.72, filT, fT), mix(0.72, filS, fS), satinZ);
+    col = mix(col, col * (0.42 + 0.62 * fil) * mix(0.92, 1.08, satinZ), dedans);
+    col = mix(col, col * 0.55, dedans * smoothstep(0.85, 1.0, rl.g));              // creux du bord, entre deux couleurs
+    gH = mix(gH, 0.0, dedans);
+    gH += dedans * (0.0008 + 0.00045 * sqrt(satinZ) + 0.00014 * fil);
+    gBrille = max(gBrille, dedans * mix(0.3, 0.85, satinZ));
+    gCouvre = max(gCouvre, dedans);
     col = mix(col, col * 0.72, bord * 0.5);                     // bourdon du contour
   } else {                                                      // sergé : couches de 1 mm, bord arrondi, cousues au point zigzag
+    float cache = smoothstep(0.02, 0.06, h); gH = mix(gH, 0.0, cache); gCouvre = max(gCouvre, cache);
     gH += h * 0.003;
     vec2 gr = vec2(gx, gy); float gl = length(gr) + 1e-5;
     vec2 tg = vec2(-gr.y, gr.x) / gl, nr = gr / gl;              // le long du bord, et en travers
@@ -209,11 +262,12 @@ void couture(inout vec3 col, float d, float along, float deux) {
   gH += l * 0.00012;
 }
 float bandes(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) - smoothstep(b - w, b + w, x); }
-vec3 tricolore(float h, float bas, float haut, float w) {
-  float e = (haut - bas) / 3.0;
+vec3 tricoloreK(float h, float bas, float haut, float w, float k) {   // k : part de la bande rouge (en bas) et de la bleue (en haut)
+  float e = (haut - bas) * k;
   vec3 c = mix(cRouge, cBlanc, smoothstep(bas + e - w, bas + e + w, h));
-  return mix(c, cBleu, smoothstep(bas + 2.0 * e - w, bas + 2.0 * e + w, h));
+  return mix(c, cBleu, smoothstep(haut - e - w, haut - e + w, h));
 }
+vec3 tricolore(float h, float bas, float haut, float w) { return tricoloreK(h, bas, haut, w, 1.0 / 3.0); }
 vec3 chandail(vec3 p, vec3 n) {
   gAA = max(length(fwidth(p)), 2e-5);
   vec3 col = cNoir;
@@ -225,9 +279,10 @@ vec3 chandail(vec3 p, vec3 n) {
   vec3 q = p - A - d * t;                                        // position autour de l'axe de la manche
   if (!manche) {
     // bande de poitrine : trois panneaux cousus
-    col = mix(col, tricolore(p.y, ${f4(BANDE.bas)}, ${f4(BANDE.haut)}, w), bandes(p.y, ${f4(BANDE.bas)}, ${f4(BANDE.haut)}, w));
-    float e = ${f4((BANDE.haut - BANDE.bas) / 3)};
-    for (int i = 0; i < 4; i++) couture(col, p.y - (${f4(BANDE.bas)} + float(i) * e), autour, 0.0);
+    col = mix(col, tricoloreK(p.y, ${f4(BANDE.bas)}, ${f4(BANDE.haut)}, w, kBande), bandes(p.y, ${f4(BANDE.bas)}, ${f4(BANDE.haut)}, w));
+    float e = ${f4(BANDE.haut - BANDE.bas)} * kBande;
+    couture(col, p.y - ${f4(BANDE.bas)}, autour, 0.0); couture(col, p.y - ${f4(BANDE.bas)} - e, autour, 0.0);
+    couture(col, p.y - ${f4(BANDE.haut)} + e, autour, 0.0); couture(col, p.y - ${f4(BANDE.haut)}, autour, 0.0);
     // bas arrondi : ourlet à double aiguille, 2,2 cm du bord
     couture(col, p.y - basY(p.z) - 0.022, autour, 1.0);
     // coutures de côté et d'épaule
@@ -263,9 +318,10 @@ vec3 chandail(vec3 p, vec3 n) {
     }
   } else {
     float wt = max(fwidth(t), 1e-4) * 0.75, ang = atan(q.z, dot(q, nOut)) * 0.09;
-    col = mix(col, tricolore(-t, -${f4(BANDE_MANCHE.a)}, -${f4(BANDE_MANCHE.de)}, wt), bandes(t, ${f4(BANDE_MANCHE.de)}, ${f4(BANDE_MANCHE.a)}, wt));
-    float e = ${f4((BANDE_MANCHE.a - BANDE_MANCHE.de) / 3)};
-    for (int i = 0; i < 4; i++) couture(col, t - (${f4(BANDE_MANCHE.de)} + float(i) * e), ang, 0.0);
+    col = mix(col, tricoloreK(-t, -${f4(BANDE_MANCHE.a)}, -${f4(BANDE_MANCHE.de)}, wt, kBande), bandes(t, ${f4(BANDE_MANCHE.de)}, ${f4(BANDE_MANCHE.a)}, wt));
+    float e = ${f4(BANDE_MANCHE.a - BANDE_MANCHE.de)} * kBande;
+    couture(col, t - ${f4(BANDE_MANCHE.de)}, ang, 0.0); couture(col, t - ${f4(BANDE_MANCHE.de)} - e, ang, 0.0);
+    couture(col, t - ${f4(BANDE_MANCHE.a)} + e, ang, 0.0); couture(col, t - ${f4(BANDE_MANCHE.a)}, ang, 0.0);
     if (dot(q, nOut) < 0.0) couture(col, q.z, t, 0.0);                          // couture sous la manche
   }
   // emmanchure, là où la manche rejoint le corps
@@ -335,7 +391,7 @@ const atlas = new THREE.CanvasTexture(atlasCv), relief = new THREE.CanvasTexture
 atlas.anisotropy = relief.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy());
 const U = {
   tAtlas: { value: atlas }, tRelief: { value: relief }, nV: { value: 0 },
-  rDevant: { value: rectUV('habs') }, yDevant: { value: (BANDE.bas + BANDE.haut) / 2 }, brodeDevant: { value: 0 }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
+  rDevant: { value: rectUV('habs') }, yDevant: { value: (BANDE.bas + BANDE.haut) / 2 }, brodeDevant: { value: 0 }, kBande: { value: 1 / 3 }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
   rV0: { value: rectUV('v0') }, rV1: { value: rectUV('v1') }, rV2: { value: rectUV('v2') }, rV3: { value: rectUV('v3') }, rV4: { value: rectUV('v4') },
   sDevant: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('numM') }, sLnh: { value: tailleM('lnh', 0.03) }, yLogos: { value: 0.255 }, pasLogos: { value: 0.097 },
   sCH: { value: tailleM('ch') }, sTag: { value: tailleM('tag') }, sV: { value: tailleM('v0') },
@@ -350,7 +406,7 @@ tissu.onBeforeCompile = sh => {
     .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (ouvert(vPosO)) discard;')
     .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = gl_FrontFacing ? chandail(vPosO, normalize(vNorO)) : cDedans;')
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.42, gBrille);')
-    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float hm = maille(vPosO) * 0.00042 + gH; normal = bosseNormale(-vViewPosition, normal, vec2(dFdx(hm), dFdy(hm)), faceDirection); }')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float hm = maille(vPosO) * 0.00042 * (1.0 - gCouvre) + gH; normal = bosseNormale(-vViewPosition, normal, vec2(dFdx(hm), dFdy(hm)), faceDirection); }')
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float o = gl_FrontFacing ? vAO : vAO * 0.6; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o; reflectedLight.directDiffuse *= mix(1.0, o, 0.55); reflectedLight.directSpecular *= o; }');
 };
 /* ---------- uniforme complet : nuanceurs des pièces (même thème : noir, bandes bleu-blanc-rouge) ---------- */
@@ -671,17 +727,22 @@ $('nom').value = perso.nom; $('numero').value = perso.num;
 let attente = 0;
 const redessiner = () => {
   const vert = perso.devant === 'vert' && !!IMG.vert, k = vert ? 'vert' : 'habs';
-  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant); atlas.needsUpdate = relief.needsUpdate = true;
+  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir); atlas.needsUpdate = relief.needsUpdate = true;
+  U.kBande.value = perso.bandeLarge ? 0.15 : 1 / 3;               // bande blanche large : bleu et rouge de 2,25 cm
   // devant : HABS en sergé dans la bande, ou le logo vert brodé, centré sur la bande comme le CH du chandail d'origine
   U.rDevant.value = rectUV(k); U.sDevant.value = tailleM(k); U.brodeDevant.value = vert ? 1 : 0;
   U.nV.value = IMG.anciens.length - (vert && IMG.anciens.includes(IMG.vert) ? 1 : 0);
-  $('devant').setAttribute('aria-checked', String(perso.devant === 'vert'));
+  majBascules();
 };
-$('devant').setAttribute('aria-checked', String(perso.devant === 'vert'));
-$('devant').addEventListener('click', () => {                    // bascule : logo vert au devant, ou HABS
-  perso.devant = perso.devant === 'vert' ? 'habs' : 'vert'; try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
+// bascules : logo vert au devant (sinon HABS), feuille d'érable en noir, bande blanche large
+const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bande: () => !!perso.bandeLarge };
+const majBascules = () => Object.keys(BASCULES).forEach(id => $(id).setAttribute('aria-checked', String(BASCULES[id]())));
+const basculer = { devant: () => { perso.devant = perso.devant === 'vert' ? 'habs' : 'vert'; }, noir: () => { perso.noir = !perso.noir; }, bande: () => { perso.bandeLarge = !perso.bandeLarge; } };
+Object.keys(BASCULES).forEach(id => $(id).addEventListener('click', () => {
+  basculer[id](); try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
   redessiner();
-});
+}));
+majBascules();
 function majLettrage() {
   perso.nom = $('nom').value.replace(/[^\p{L} .'-]/gu, '').toUpperCase().slice(0, 14);
   perso.num = $('numero').value.replace(/\D/g, '').slice(0, 2);
@@ -730,7 +791,8 @@ async function construire() {
   const imgs = await Promise.all([charger(LOGOS.ch), charger(LOGOS.lnh), ...LOGOS.anciens.map(l => charger(l.src))]);
   const [ch, lnh, ...anciens] = imgs;
   try { await Promise.race([document.fonts.load(`400px ${ATHL}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-  IMG = { ch, lnh, vert: anciens[1], anciens: anciens.filter(Boolean) };
+  const vertNoir = await fetch(LOGOS.anciens[1].src).then(r => r.ok ? r.text() : '').then(t => t.includes('#14904d') ? charger(URL.createObjectURL(new Blob([t.replaceAll('#14904d', '#0d0e10')], { type: 'image/svg+xml' }))) : null).catch(() => null);
+  IMG = { ch, lnh, vert: anciens[1], vertNoir, anciens: anciens.filter(Boolean) };
   dessinerRuban(ch);
   redessiner();
   $('logos').innerHTML = LOGOS.anciens.map((l, i) => anciens[i] ? `<figure><img src="${l.src}" alt="Logo ${l.an}"><figcaption><b>${l.an}</b>${l.nom}</figcaption></figure>` : '').join('');
