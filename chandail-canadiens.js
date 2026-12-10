@@ -61,7 +61,7 @@ function silhouette(img, w, h, couleur) {
 // logo brodé : l'image ajustée dans sa zone, et sa forme en gris dans le relief ; contour = bordure brodée blanche (px).
 // satin (px) : largeur du point plat le long des bords de chaque couleur (canal vert du relief, voir bordsBroderie) ;
 // avec un contour, la pièce projette une ombre douce sur le chandail.
-function imageDans(g, r, img, x, y, l, h, haut, marge = 0.06, contour = 0, satin = 0) {
+function imageDans(g, r, img, x, y, l, h, haut, marge = 0.06, contour = 0, satin = 0, couleurContour = COUL.blanc) {
   const k = Math.min(l * (1 - 2 * marge) / img.naturalWidth, h * (1 - 2 * marge) / img.naturalHeight);
   const w = img.naturalWidth * k, hh = img.naturalHeight * k, px = x + (l - w) / 2, py = y + (h - hh) / 2;
   const forme = silhouette(img, w, hh, `rgb(${haut},${haut},${haut})`);
@@ -74,7 +74,7 @@ function imageDans(g, r, img, x, y, l, h, haut, marge = 0.06, contour = 0, satin
     g.restore();
   }
   if (contour) {
-    const blanc = silhouette(img, w, hh, COUL.blanc), gris = silhouette(img, w, hh, `rgb(${haut * 0.75},${haut * 0.75},${haut * 0.75})`);
+    const blanc = silhouette(img, w, hh, couleurContour), gris = silhouette(img, w, hh, `rgb(${haut * 0.75},${haut * 0.75},${haut * 0.75})`);
     for (let i = 0; i < 24; i++) {
       const a = i / 24 * Math.PI * 2, dx = Math.cos(a) * contour, dy = Math.sin(a) * contour;
       g.drawImage(blanc, px + dx, py + dy);
@@ -109,13 +109,15 @@ function bordsBroderie(g, r, x, y, W, H, D) {
   for (let k = 0; k < N; k++) rd[k * 4 + 1] = dedans(k) ? Math.round(255 * Math.max(0, 1 - d[k] / 3 / D)) : 0;
   r.putImageData(ri, x, y);
 }
-function dessinerAtlas(cv, rv, nom, num, img, devant, noir) {
-  const logoVert = devant === 'vert' && img.vert, vertImg = noir && img.vertNoir ? img.vertNoir : img.vert;   // feuille verte ou noire
+function dessinerAtlas(cv, rv, nom, num, img, devant, feuille) {
+  // feuille verte, noire, ou bleue bordée de rouge
+  const logoVert = devant === 'vert' && img.vert, vertImg = (feuille === 'noir' && img.vertNoir) || (feuille === 'bleu' && img.vertBleu) || img.vert;
+  const bordVert = feuille === 'bleu' && img.vertBleu ? COUL.rouge : COUL.blanc;
   const g = cv.getContext('2d'), r = rv.getContext('2d');
   g.clearRect(0, 0, AT, AT); r.fillStyle = '#000'; r.fillRect(0, 0, AT, AT);
   // HABS : grosses lettres de sergé noir (trait épaissi de 8 % de la taille), 12,5 cm de haut dans la bande de 15,
   // cousues au point zigzag, avec leur ombre sur la bande
-  if (logoVert) { const [x, y, l, h] = ZONES.vert; imageDans(g, r, vertImg, x, y, l, h, 120, 0.03, 9, 9.5); }
+  if (logoVert) { const [x, y, l, h] = ZONES.vert; imageDans(g, r, vertImg, x, y, l, h, 120, 0.03, 9, 9.5, bordVert); }
   else { const [x, y, l, h, m] = ZONES.habs, cap = 0.142 / m * h, EP = 0.08;
     for (const c of [g, r]) { c.save(); c.beginPath(); c.rect(x, y, l, h); c.clip(); }
     g.font = `400px ${ATHL}`; const me = g.measureText('HABS'), hc = (me.actualBoundingBoxAscent + me.actualBoundingBoxDescent) || 290;
@@ -142,7 +144,7 @@ function dessinerAtlas(cv, rv, nom, num, img, devant, noir) {
   { const [x, y, l, h] = ZONES.lnh; if (img.lnh) imageDans(g, r, img.lnh, x, y, l, h, 110, 0.02, 0, 6); }
   // anciens logos : écussons brodés
   // (avec le logo vert au devant, il n'est plus dans la rangée du dos)
-  img.anciens.filter(im => !(logoVert && im === img.vert)).map(im => im === img.vert ? vertImg : im).forEach((im, i) => { const [x, y, l, h] = ZONES['v' + i]; imageDans(g, r, im, x, y, l, h, 120, 0.05, 7, 14); });
+  img.anciens.filter(im => !(logoVert && im === img.vert)).map(im => im === img.vert ? vertImg : im).forEach((im, i) => { const [x, y, l, h] = ZONES['v' + i]; imageDans(g, r, im, x, y, l, h, 120, 0.05, 7, 14, im === vertImg ? bordVert : COUL.blanc); });
 }
 const Y_NUM = 0.5325;                                            // centre du numéro du dos : de 0,36 (1 cm au-dessus du bas de la bande, 0,35 à 0,50) à 0,705
 function numero(g, r, Z, t, ecart, hautM) {
@@ -733,7 +735,7 @@ $('nom').value = perso.nom; $('numero').value = perso.num;
 let attente = 0;
 const redessiner = () => {
   const vert = perso.devant === 'vert' && !!IMG.vert, k = vert ? 'vert' : 'habs';
-  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir); atlas.needsUpdate = relief.needsUpdate = true;
+  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir ? 'noir' : perso.bleuRouge ? 'bleu' : 'vert'); atlas.needsUpdate = relief.needsUpdate = true;
   U.kBande.value = perso.bandeLarge ? 0.15 : 1 / 3;               // bande blanche large : bleu et rouge de 2,25 cm
   U.bandeVisible.value = perso.sansBande ? 0 : 1;                  // sans bande : ni à la poitrine, ni aux coudes, ni aux bas, ni aux gants
   // devant : HABS en sergé dans la bande, ou le logo vert brodé, centré sur la bande comme le CH du chandail d'origine
@@ -742,9 +744,11 @@ const redessiner = () => {
   majBascules();
 };
 // bascules : logo vert au devant (sinon HABS), feuille d'érable en noir, bande blanche large, sans bande
-const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bande: () => !!perso.bandeLarge, sansBande: () => !!perso.sansBande };
+const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bleuRouge: () => !!perso.bleuRouge, bande: () => !!perso.bandeLarge, sansBande: () => !!perso.sansBande };
 const majBascules = () => Object.keys(BASCULES).forEach(id => $(id).setAttribute('aria-checked', String(BASCULES[id]())));
-const basculer = { devant: () => { perso.devant = perso.devant === 'vert' ? 'habs' : 'vert'; }, noir: () => { perso.noir = !perso.noir; }, bande: () => { perso.bandeLarge = !perso.bandeLarge; }, sansBande: () => { perso.sansBande = !perso.sansBande; } };
+const basculer = { devant: () => { perso.devant = perso.devant === 'vert' ? 'habs' : 'vert'; }, noir: () => { perso.noir = !perso.noir; if (perso.noir) perso.bleuRouge = false; },
+  bleuRouge: () => { perso.bleuRouge = !perso.bleuRouge; if (perso.bleuRouge) perso.noir = false; },   // les deux couleurs de feuille s'excluent
+  bande: () => { perso.bandeLarge = !perso.bandeLarge; }, sansBande: () => { perso.sansBande = !perso.sansBande; } };
 Object.keys(BASCULES).forEach(id => $(id).addEventListener('click', () => {
   basculer[id](); try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
   redessiner();
@@ -798,8 +802,11 @@ async function construire() {
   const imgs = await Promise.all([charger(LOGOS.ch), charger(LOGOS.lnh), ...LOGOS.anciens.map(l => charger(l.src))]);
   const [ch, lnh, ...anciens] = imgs;
   try { await Promise.race([document.fonts.load(`400px ${ATHL}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-  const vertNoir = await fetch(LOGOS.anciens[1].src).then(r => r.ok ? r.text() : '').then(t => t.includes('#14904d') ? charger(URL.createObjectURL(new Blob([t.replaceAll('#14904d', '#0d0e10')], { type: 'image/svg+xml' }))) : null).catch(() => null);
-  IMG = { ch, lnh, vert: anciens[1], vertNoir, anciens: anciens.filter(Boolean) };
+  // feuille recolorée : le vert #14904d du SVG de 1910-1911 devient noir, ou bleu (bordé de rouge à l'atlas)
+  const svgVert = await fetch(LOGOS.anciens[1].src).then(r => r.ok ? r.text() : '').catch(() => '');
+  const recolorer = c => svgVert.includes('#14904d') ? charger(URL.createObjectURL(new Blob([svgVert.replaceAll('#14904d', c)], { type: 'image/svg+xml' }))) : null;
+  const [vertNoir, vertBleu] = await Promise.all([recolorer('#0d0e10'), recolorer(COUL.bleu)]);
+  IMG = { ch, lnh, vert: anciens[1], vertNoir, vertBleu, anciens: anciens.filter(Boolean) };
   dessinerRuban(ch);
   redessiner();
   $('logos').innerHTML = LOGOS.anciens.map((l, i) => anciens[i] ? `<figure><img src="${l.src}" alt="Logo ${l.an}"><figcaption><b>${l.an}</b>${l.nom}</figcaption></figure>` : '').join('');

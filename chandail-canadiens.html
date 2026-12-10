@@ -75,6 +75,7 @@ a{color:var(--accent)}
 .bascule .pouce{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
 .bascule[aria-checked="true"] .piste{background:#14904d}
 #noir[aria-checked="true"] .piste{background:#3a3d44}
+#bleuRouge[aria-checked="true"] .piste{background:var(--bleu);box-shadow:inset 0 0 0 2px var(--rouge)}
 #bande[aria-checked="true"] .piste,#sansBande[aria-checked="true"] .piste{background:var(--accent)}
 .bascule[aria-checked="true"] .pouce{transform:translateX(18px)}
 @media (prefers-reduced-motion: reduce){.bascule .piste,.bascule .pouce{transition:none}}
@@ -136,6 +137,10 @@ ul.elements li{margin:4px 0}
         <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
         <span>Feuille d'érable en noir <small>(logo de 1910-1911)</small></span>
       </button>
+      <button type="button" class="bascule" id="bleuRouge" role="switch" aria-checked="false">
+        <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
+        <span>Feuille bleue bordée de rouge <small>(logo de 1910-1911)</small></span>
+      </button>
       <button type="button" class="bascule" id="bande" role="switch" aria-checked="false">
         <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
         <span>Bande blanche large <small>(fines bandes bleue et rouge)</small></span>
@@ -172,6 +177,6 @@ ul.elements li{margin:4px 0}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js" integrity="sha384-NG9Vjao8FDKsRPhzsQGvMRSCrkgzJlysZlYZ69P52mH1tEpkurCHq0M8jbSP7/gl" crossorigin="anonymous"></script>
 <script src="chandail-forme.js?v=4"></script>
-<script src="chandail-canadiens.js?v=16"></script>
+<script src="chandail-canadiens.js?v=17"></script>
 </body>
 </html>
