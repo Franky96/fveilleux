@@ -1,251 +1,119 @@
-/* Chandail des Canadiens — concept alternatif en 3D (10 décembre 2026, demande de l'utilisateur).
-   Le chandail est une forme lisse calculée (champ de distance signée : corps elliptique, épaules en pente, manches coniques
-   fondues dans le corps, plis du tissu), maillée par « surface nets ». Les ouvertures (bas, poignets, col en V) sont
-   découpées dans le nuanceur et bordées d'un bourrelet. Bande, lettrage et logos sont peints par le nuanceur à partir
-   d'une image (atlas) dessinée au canevas : rien n'est téléchargé. Unités : mètres, bas du chandail à y = 0. */
+/* Chandail des Canadiens — concept alternatif en 3D (10 décembre 2026, demande de l'utilisateur ; réalisme et vrais
+   logos le même jour). La forme vient de chandail-forme.js (champ de distance, surface nets, occlusion, bordures, laçage),
+   calculée dans un Web Worker. Ici : la scène, l'atlas (lettrage, vrais logos du club dans chandail/), et le nuanceur
+   qui peint la bande, les coutures, le sergé cousu en couches avec son point zigzag, les broderies, le filet et la maille. */
 'use strict';
 (function () {
 const $ = id => document.getElementById(id);
 const DOUX = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const F = window.CHANDAIL_FORME, { MANCHE, BANDE, BANDE_MANCHE, COL } = F;
+const TEL = matchMedia('(max-width: 760px)').matches;
 
-/* ---------- dimensions ---------- */
-const MANCHE = { ax: 0.22, ay: 0.73, cos: 0.819, sin: 0.574, r0: 0.106, r1: 0.082, poignet: 0.72, fin: 0.75 };
-const BANDE = { bas: 0.35, haut: 0.50 };                 // bleu en haut, blanc, rouge en bas (5 cm chacune)
-const BANDE_MANCHE = { de: 0.40, a: 0.52 };              // le long de la manche, depuis l'emmanchure
-const COL = { a: 0.086, b: 0.068, z0: -0.004, yV: 0.745, pente: 0.5 };
+/* ---------- vrais logos (Wikimedia Commons, voir chandail/SOURCES.md) ---------- */
+const LOGOS = {
+  ch: 'chandail/ch.svg',
+  anciens: [
+    { src: 'chandail/1909-1910.svg', an: '1909-1910', nom: 'Le C de la première saison' },
+    { src: 'chandail/1910-1911.svg', an: '1910-1911', nom: 'C gothique dans la feuille d’érable' },
+    { src: 'chandail/1912-1913.svg', an: '1912-1913', nom: 'Feuille d’érable « CAC »' },
+    { src: 'chandail/1913-1917.svg', an: '1913-1917', nom: '« CA », Club athlétique' },
+    { src: 'chandail/1917-1918.svg', an: '1917-1918', nom: 'Premier « CH »' },
+  ],
+};
+const charger = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i.naturalWidth ? i : null); i.onerror = () => ok(null); i.src = src; });
 
-const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
-const smax = (a, b, k) => -smin(-a, -b, k);
-const douxPlus = (x, k) => k * Math.log(1 + Math.exp(x / k));
-function ellipse(x, z, a, b) {                          // distance approchée à une ellipse (négative dedans)
-  const u = x / a, w = z / b, u2 = x / (a * a), w2 = z / (b * b), k0 = Math.sqrt(u * u + w * w), k1 = Math.sqrt(u2 * u2 + w2 * w2);
-  return k1 < 1e-9 ? -Math.min(a, b) : k0 * (k0 - 1) / k1;
-}
-
-/* ---------- forme du chandail : distance signée ---------- */
-function corps(x, y, z) {
-  const W = 0.30 + 0.016 * (1 - sstep(0, 0.45, y));
-  const D = 0.148 - 0.062 * sstep(0.6, 0.88, y) + 0.012 * Math.exp(-(((y - 0.56) / 0.13) ** 2));
-  let d = ellipse(x, z - 0.004 * sstep(0.5, 0.8, y), W, D);
-  const yHaut = 0.868 - 0.46 * douxPlus(Math.abs(x) - 0.075, 0.025);
-  d = smax(d, (y - yHaut) * 0.9, 0.04);
-  return smax(d, -(y + 0.03), 0.01);
-}
-function manche(x, y, z) {                              // retourne [distance, t le long de la manche]
-  const s = x >= 0 ? 1 : -1, M = MANCHE;
-  const px = x - s * M.ax, py = y - M.ay, dx = s * M.cos, dy = -M.sin;
-  const t = px * dx + py * dy, tc = Math.min(Math.max(t, 0), M.fin);
-  const r = M.r0 + (M.r1 - M.r0) * tc / M.fin - 0.012 * sstep(0.62, 0.71, tc);
-  const qx = px - dx * tc, qy = py - dy * tc;
-  return [Math.sqrt(qx * qx + qy * qy + z * z) - r, t, qx, qy, s];
-}
-function champ(x, y, z) {
-  const b = corps(x, y, z), [m, t, qx, qy, s] = manche(x, y, z);
-  let d = smin(b, m, 0.06);
-  // plis : tombé vertical vers le bas, ondulations douces, plis de compression au coude et sous le bras
-  const bas = 1 - sstep(0, 0.3, y);
-  d += 0.0045 * bas * Math.sin(23 * x + 1.7 * Math.sin(9 * y + 2 * z) + (z > 0 ? 0 : 1.3));
-  d += 0.0022 * Math.sin(11 * x + 3.1) * Math.sin(9 * y + 1.3) * Math.cos(7 * z + 0.5);
-  // plis en biais qui partent des aisselles vers le centre (le tissu tiré par les manches)
-  const ax = Math.abs(x) - 0.25, ay = y - 0.55, aisselle = Math.exp(-(ax * ax + ay * ay) / 0.012);
-  d += 0.0032 * aisselle * Math.sin(36 * (Math.abs(x) * 0.6 + y * 0.8) + (x > 0 ? 0.7 : 0) + 4 * z);
-  if (t > 0.05 && t < M_FIN) {
-    const poids = Math.min(1, Math.max(0, (b - m) / 0.05));
-    const dessous = 0.5 - 0.5 * ((-qx * s * MANCHE.sin - qy * MANCHE.cos) / (Math.sqrt(qx * qx + qy * qy + z * z) + 1e-6)); // 1 sous le bras
-    d += poids * 0.0016 * (Math.sin(t * 46 + 3 * z + s) + 0.6 * Math.sin(t * 83 - 5 * z + 2 * s)) * sstep(0.12, 0.3, t) * (1 - sstep(0.58, 0.7, t)) * (0.45 + 0.55 * dessous);
-  }
-  return d;
-}
-const M_FIN = MANCHE.fin;
-
-/* ---------- maillage : surface nets sur une grille de 6 mm ---------- */
-function mailler(pas) {
-  const x0 = -0.92, y0 = -0.06, z0 = -0.21, x1 = 0.92, y1 = 0.92, z1 = 0.23;
-  const nx = Math.ceil((x1 - x0) / pas) + 1, ny = Math.ceil((y1 - y0) / pas) + 1, nz = Math.ceil((z1 - z0) / pas) + 1;
-  const N = nx * ny * nz, v = new Float32Array(N), sxy = nx * ny;
-  // passe grossière par blocs de 4 : un bloc loin de la surface est rempli sans calcul
-  const B = 4, marge = B * pas * 1.9;
-  for (let k = 0; k < nz; k += B) for (let j = 0; j < ny; j += B) for (let i = 0; i < nx; i += B) {
-    const cx = x0 + (i + B / 2) * pas, cy = y0 + (j + B / 2) * pas, cz = z0 + (k + B / 2) * pas;
-    const c = champ(cx, cy, cz), loin = Math.abs(c) > marge;
-    for (let kk = k; kk < Math.min(k + B, nz); kk++) for (let jj = j; jj < Math.min(j + B, ny); jj++) {
-      let o = kk * sxy + jj * nx + i;
-      for (let ii = i; ii < Math.min(i + B, nx); ii++, o++)
-        v[o] = loin ? c : champ(x0 + ii * pas, y0 + jj * pas, z0 + kk * pas);
-    }
-  }
-  // un sommet par cellule traversée : moyenne des points de passage sur ses arêtes
-  const idx = new Int32Array(N).fill(-1), pos = [], AR = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
-  const co = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], val = new Float32Array(8);
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    const o = k * sxy + j * nx + i;
-    let m = 0;
-    for (let c = 0; c < 8; c++) { val[c] = v[o + co[c][0] + co[c][1] * nx + co[c][2] * sxy]; if (val[c] < 0) m |= 1 << c; }
-    if (m === 0 || m === 255) continue;
-    let sx = 0, sy = 0, sz = 0, n = 0;
-    for (const [a, b] of AR) {
-      if ((val[a] < 0) === (val[b] < 0)) continue;
-      const t = val[a] / (val[a] - val[b]);
-      sx += co[a][0] + t * (co[b][0] - co[a][0]); sy += co[a][1] + t * (co[b][1] - co[a][1]); sz += co[a][2] + t * (co[b][2] - co[a][2]); n++;
-    }
-    idx[o] = pos.length / 3;
-    pos.push(x0 + (i + sx / n) * pas, y0 + (j + sy / n) * pas, z0 + (k + sz / n) * pas);
-  }
-  // faces : un quadrilatère par arête de la grille qui change de signe
-  const tri = [];
-  const quad = (a, b, c, d, inv) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (inv) tri.push(a, d, c, a, c, b); else tri.push(a, b, c, a, c, d); };
-  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-    const o = k * sxy + j * nx + i, dedans = v[o] < 0;
-    if (dedans !== (v[o + 1] < 0))   // arête en x : cellules autour dans le plan (y, z)
-      quad(idx[o - nx - sxy], idx[o - sxy], idx[o], idx[o - nx], !dedans);
-    if (dedans !== (v[o + nx] < 0))  // arête en y : plan (z, x)
-      quad(idx[o - sxy - 1], idx[o - 1], idx[o], idx[o - sxy], !dedans);
-    if (dedans !== (v[o + sxy] < 0)) // arête en z : plan (x, y)
-      quad(idx[o - 1 - nx], idx[o - nx], idx[o], idx[o - 1], !dedans);
-  }
-  // normales lisses : gradient du champ
-  const nor = new Float32Array(pos.length), e = 0.0025;
-  for (let p = 0; p < pos.length; p += 3) {
-    const x = pos[p], y = pos[p + 1], z = pos[p + 2];
-    let gx = champ(x + e, y, z) - champ(x - e, y, z), gy = champ(x, y + e, z) - champ(x, y - e, z), gz = champ(x, y, z + e) - champ(x, y, z - e);
-    const l = Math.hypot(gx, gy, gz) || 1; nor[p] = gx / l; nor[p + 1] = gy / l; nor[p + 2] = gz / l;
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  g.setIndex(tri);
-  return g;
-}
-
-/* ---------- bordures : bas, poignets et col ---------- */
-function rayonSurface(cx, cy, cz, dx, dy, dz, rMax) {   // premier passage dedans → dehors le long d'un rayon
-  let a = 0, b = rMax;
-  for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (champ(cx + dx * m, cy + dy * m, cz + dz * m) < 0) a = m; else b = m; }
-  return (a + b) / 2;
-}
-function bordures() {
-  const anneaux = [];
-  // bas du chandail
-  const bas = [];
-  for (let i = 0; i < 180; i++) {
-    const f = i / 180 * Math.PI * 2, dx = Math.cos(f), dz = Math.sin(f), r = rayonSurface(0, 0.002, 0, dx, 0, dz, 0.5);
-    bas.push(new THREE.Vector3(dx * r, 0.002, dz * r));
-  }
-  anneaux.push([bas, 0.0055]);
-  // poignets
-  for (const s of [1, -1]) {
-    const M = MANCHE, d = new THREE.Vector3(s * M.cos, -M.sin, 0), c = new THREE.Vector3(s * M.ax, M.ay, 0).addScaledVector(d, M.poignet - 0.003);
-    const e1 = new THREE.Vector3(0, 0, 1), e2 = new THREE.Vector3().crossVectors(d, e1).normalize(), pts = [];
-    for (let i = 0; i < 96; i++) {
-      const f = i / 96 * Math.PI * 2, dir = e1.clone().multiplyScalar(Math.cos(f)).addScaledVector(e2, Math.sin(f));
-      const r = rayonSurface(c.x, c.y, c.z, dir.x, dir.y, dir.z, 0.3);
-      pts.push(c.clone().addScaledVector(dir, r));
-    }
-    anneaux.push([pts, 0.006]);
-  }
-  // col : ellipse sur le dessus des épaules, puis le V devant
-  const C = COL, dansV = (x, y, z) => z > 0.03 && y > C.yV && Math.abs(x) < (y - C.yV) * C.pente;
-  const surY = (x, z) => { let a = 0.6, b = 1.0; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (champ(x, m, z) < 0) a = m; else b = m; } return (a + b) / 2; };
-  const surZ = (x, y) => { let a = 0.0, b = 0.3; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (champ(x, y, m) < 0) a = m; else b = m; } return (a + b) / 2; };
-  const ell = f => { const x = C.a * Math.cos(f), z = C.z0 + C.b * Math.sin(f); return new THREE.Vector3(x, surY(x, z), z); };
-  let delta = 0;
-  for (let i = 0; i < 400; i++) { delta = i * 0.005; const p = ell(Math.PI / 2 + delta); if (!dansV(p.x, p.y, p.z)) break; }
-  const col = [];
-  for (let i = 0; i <= 120; i++) col.push(ell(Math.PI / 2 + delta + (2 * Math.PI - 2 * delta) * i / 120));
-  const yJ = col[col.length - 1].y;
-  for (let i = 1; i <= 24; i++) { const y = yJ - (yJ - C.yV) * i / 24, x = (y - C.yV) * C.pente; col.push(new THREE.Vector3(x, y, surZ(x, y))); }
-  for (let i = 23; i >= 1; i--) { const y = yJ - (yJ - C.yV) * i / 24, x = -(y - C.yV) * C.pente; col.push(new THREE.Vector3(x, y, surZ(x, y))); }
-  anneaux.push([col, 0.0085]);
-  return anneaux;
-}
-
-/* ---------- atlas : lettrage et logos dessinés au canevas ---------- */
+/* ---------- atlas : couleurs (tAtlas) et relief (tRelief : gris = hauteur, une couche de sergé = 85) ---------- */
 const AT = 2048;
-const ZONES = {   // [x, y, l, h] en pixels, et taille réelle (hauteur, en m)
+const ZONES = {   // [x, y, l, h] en pixels, et hauteur réelle en m
   habs: [0, 0, 2048, 512, 0.135],
   nom: [0, 512, 2048, 256, 0.06],
   num: [0, 768, 1024, 768, 0.20],
-  ch: [1024, 768, 512, 512, 0.088],
-  v0: [0, 1536, 512, 512, 0.07], v1: [512, 1536, 512, 512, 0.07], v2: [1024, 1536, 512, 512, 0.07], v3: [1536, 1536, 512, 512, 0.07],
+  ch: [1024, 768, 512, 512, 0.10],
+  tag: [1536, 768, 512, 256, 0.035],
+  v0: [0, 1536, 512, 384, 0.066], v1: [512, 1536, 512, 384, 0.066], v2: [1024, 1536, 512, 384, 0.066], v3: [1536, 1536, 512, 384, 0.066], v4: [1536, 1024, 512, 384, 0.066],
 };
-const COUL = { noir: '#0f1012', bleu: '#192168', blanc: '#f2f2ee', rouge: '#af1e2d', vert: '#1d6a3c' };
-const FEUILLE = [[50, 2], [42, 18], [34, 14], [38, 36], [26, 26], [24, 32], [12, 30], [16, 42], [8, 46], [30, 62], [26, 70], [48, 66], [48, 86], [52, 86], [52, 66], [74, 70], [70, 62], [92, 46], [84, 42], [88, 30], [76, 32], [74, 26], [62, 36], [66, 14], [58, 18]];
+const COUL = { noir: '#0f1012', bleu: '#192168', blanc: '#f2f2ee', rouge: '#af1e2d' };
+const ATHL = 'Graduate, "Arial Black", sans-serif';
 
-function dessinerCH(g, cx, cy, R) {                      // logo actuel, redessiné : C rouge, H blanc bordé de bleu
-  const r = R * 0.52, a0 = 0.27 * Math.PI, a1 = 1.73 * Math.PI;
-  const C = () => { g.beginPath(); g.arc(cx, cy, R, a0, a1, false); g.arc(cx, cy, r, a1, a0, true); g.closePath(); };
-  g.lineJoin = 'miter';
-  C(); g.lineWidth = R * 0.16; g.strokeStyle = COUL.blanc; g.stroke();
-  C(); g.lineWidth = R * 0.07; g.strokeStyle = COUL.bleu; g.stroke();
-  C(); g.fillStyle = COUL.rouge; g.fill();
-  const h = R * 0.86, sw = R * 0.22, xg = cx - R * 0.36, xd = cx + R * 0.42, bh = R * 0.2;
-  const H = () => { g.beginPath(); g.rect(xg, cy - h / 2, sw, h); g.rect(xd, cy - h / 2, sw, h); g.rect(xg, cy - bh / 2, xd - xg + sw, bh); };
-  H(); g.lineWidth = R * 0.11; g.strokeStyle = COUL.bleu; g.stroke();
-  // le H est fait de trois rectangles : on remplit sans le trait intérieur
-  g.fillStyle = COUL.blanc; g.fillRect(xg, cy - h / 2, sw, h); g.fillRect(xd, cy - h / 2, sw, h); g.fillRect(xg, cy - bh / 2, xd - xg + sw, bh);
+function texte(g, txt, taille, cx, cy, sx) {
+  g.font = `${taille}px ${ATHL}`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round';
+  const m = g.measureText(txt), dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+  g.save(); g.translate(cx, cy + dy); g.scale(sx, 1);
+  return () => g.restore();
 }
-function lettre(g, txt, police, cx, cy, taille, fond, trait, epais) {
-  const m = /^(\d{3}) (.*)$/.exec(police);                // « 700 Georgia… » : la graisse va avant la taille
-  g.font = m ? `${m[1]} ${taille}px ${m[2]}` : `${taille}px ${police}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  if (trait) { g.lineWidth = epais; g.strokeStyle = trait; g.strokeText(txt, cx, cy); }
-  g.fillStyle = fond; g.fillText(txt, cx, cy);
+// une couche de sergé : dessinée en couleur dans l'atlas, et en gris ajouté dans le relief
+function couche(g, r, dessin, couleur, haut = 85) {
+  g.save(); dessin(g, couleur); g.restore();
+  r.save(); r.globalCompositeOperation = 'lighter'; dessin(r, `rgb(${haut},${haut},${haut})`); r.restore();
 }
-const ANCIENS = [
-  { an: '1909-1910', nom: 'C du Club athlétique', f: (g, c, R) => lettre(g, 'C', '700 Georgia, "Times New Roman", serif', c, c + R * 0.07, R * 2.1, COUL.bleu, COUL.blanc, R * 0.1) },
-  { an: '1910-1911', nom: 'C gothique', f: (g, c, R) => lettre(g, 'C', '"UnifrakturMaguntia", "Old English Text MT", serif', c, c + R * 0.1, R * 2.0, COUL.vert, COUL.blanc, R * 0.1) },
-  { an: '1912-1913', nom: "Feuille d'érable, CAC", f: (g, c, R) => {
-    g.beginPath(); FEUILLE.forEach(([x, y], i) => { const px = c + (x - 50) / 50 * R * 1.02, py = c + (y - 46) / 50 * R * 1.02; i ? g.lineTo(px, py) : g.moveTo(px, py); });
-    g.closePath(); g.lineJoin = 'round'; g.lineWidth = R * 0.07; g.strokeStyle = COUL.rouge; g.fillStyle = COUL.blanc; g.fill(); g.stroke();
-    lettre(g, 'CAC', '700 Georgia, "Times New Roman", serif', c, c - R * 0.1, R * 0.52, COUL.rouge);
-  } },
-  { an: '1917-1918', nom: 'Premier CH', f: (g, c, R) => {
-    lettre(g, 'C', '700 Georgia, "Times New Roman", serif', c, c + R * 0.07, R * 2.15, COUL.rouge, COUL.blanc, R * 0.09);
-    lettre(g, 'H', '700 Georgia, "Times New Roman", serif', c + R * 0.08, c + R * 0.04, R * 0.82, COUL.blanc, COUL.bleu, R * 0.07);
-  } },
-];
-function dessinerAtlas(cv, nom, num) {
-  const g = cv.getContext('2d');
-  g.clearRect(0, 0, AT, AT);
-  // HABS : noir, un peu moins haut que la bande (lettres de 12,5 cm dans une bande de 15)
-  { const [x, y, l, h, m] = ZONES.habs, haut = 0.125 / m * h;   // hauteur de capitale voulue, en pixels
-    g.font = '400px Graduate, "Arial Black", sans-serif';
-    const me = g.measureText('HABS'), cap = (me.actualBoundingBoxAscent + me.actualBoundingBoxDescent) || 290;
-    const taille = 400 * haut / cap; g.font = `${taille}px Graduate, "Arial Black", sans-serif`;
-    const larg = g.measureText('HABS').width, sx = Math.min(1, (l * 0.94) / larg);
-    g.save(); g.translate(x + l / 2, y + h / 2); g.scale(sx, 1); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    const m2 = g.measureText('HABS'); g.fillStyle = '#0d0e10';
-    g.fillText('HABS', 0, (m2.actualBoundingBoxAscent - m2.actualBoundingBoxDescent) / 2); g.restore(); }
-  // nom
+// silhouette d'une image, d'une seule couleur
+function silhouette(img, w, h, couleur) {
+  const t = document.createElement('canvas'); t.width = Math.ceil(w); t.height = Math.ceil(h);
+  const tg = t.getContext('2d'); tg.imageSmoothingQuality = 'high'; tg.drawImage(img, 0, 0, w, h);
+  tg.globalCompositeOperation = 'source-in'; tg.fillStyle = couleur; tg.fillRect(0, 0, w, h);
+  return t;
+}
+// logo brodé : l'image ajustée dans sa zone, et sa forme en gris dans le relief ; contour = bordure brodée blanche (px)
+function imageDans(g, r, img, x, y, l, h, haut, marge = 0.06, contour = 0) {
+  const k = Math.min(l * (1 - 2 * marge) / img.naturalWidth, h * (1 - 2 * marge) / img.naturalHeight);
+  const w = img.naturalWidth * k, hh = img.naturalHeight * k, px = x + (l - w) / 2, py = y + (h - hh) / 2;
+  const forme = silhouette(img, w, hh, `rgb(${haut},${haut},${haut})`);
+  if (contour) {
+    const blanc = silhouette(img, w, hh, COUL.blanc), gris = silhouette(img, w, hh, `rgb(${haut * 0.75},${haut * 0.75},${haut * 0.75})`);
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * Math.PI * 2, dx = Math.cos(a) * contour, dy = Math.sin(a) * contour;
+      g.drawImage(blanc, px + dx, py + dy);
+      r.save(); r.globalCompositeOperation = 'lighten'; r.drawImage(gris, px + dx, py + dy); r.restore();
+    }
+  }
+  g.imageSmoothingQuality = 'high'; g.drawImage(img, px, py, w, hh);
+  r.save(); r.globalCompositeOperation = 'lighten'; r.drawImage(forme, px, py); r.restore();
+}
+function dessinerAtlas(cv, rv, nom, num, img) {
+  const g = cv.getContext('2d'), r = rv.getContext('2d');
+  g.clearRect(0, 0, AT, AT); r.fillStyle = '#000'; r.fillRect(0, 0, AT, AT);
+  // HABS : sergé noir, lettres de 12,5 cm dans la bande de 15
+  { const [x, y, l, h, m] = ZONES.habs, cap = 0.125 / m * h;
+    g.font = `400px ${ATHL}`; const me = g.measureText('HABS'), hc = (me.actualBoundingBoxAscent + me.actualBoundingBoxDescent) || 290, taille = 400 * cap / hc;
+    g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.94 / g.measureText('HABS').width);
+    couche(g, r, (c, col) => { const fin = texte(c, 'HABS', taille, x + l / 2, y + h / 2, sx); c.fillStyle = col; c.fillText('HABS', 0, 0); fin(); }, '#0b0c0e'); }
+  // nom : sergé blanc
   { const [x, y, l, h] = ZONES.nom, t = (nom || '').toUpperCase();
-    if (t) { g.font = `${h * 0.78}px Graduate, "Arial Black", sans-serif`; const sx = Math.min(1, l * 0.96 / g.measureText(t).width);
-      g.save(); g.translate(x + l / 2, y + h / 2); g.scale(sx, 1); lettre(g, t, 'Graduate, "Arial Black", sans-serif', 0, h * 0.04, h * 0.78, COUL.blanc); g.restore(); } }
-  // numéro : blanc, liseré rouge puis bleu
+    if (t) { const taille = h * 0.74; g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.96 / g.measureText(t).width);
+      couche(g, r, (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.fillStyle = col; c.fillText(t, 0, 0); fin(); }, COUL.blanc); } }
+  // numéro : trois couches cousues, bleu dessous, rouge, blanc dessus
   { const [x, y, l, h] = ZONES.num, t = String(num ?? '');
-    if (t) { g.font = `${h * 0.9}px Graduate, "Arial Black", sans-serif`; const sx = Math.min(1, l * 0.9 / g.measureText(t).width);
-      g.save(); g.translate(x + l / 2, y + h / 2); g.scale(sx, 1);
-      lettre(g, t, 'Graduate, "Arial Black", sans-serif', 0, h * 0.06, h * 0.9, COUL.blanc, COUL.bleu, h * 0.12);
-      lettre(g, t, 'Graduate, "Arial Black", sans-serif', 0, h * 0.06, h * 0.9, COUL.blanc, COUL.rouge, h * 0.06);
-      g.restore(); } }
-  { const [x, y, l] = ZONES.ch; dessinerCH(g, x + l / 2, y + l / 2, l * 0.42); }
-  ANCIENS.forEach((a, i) => { const [x, y, l] = ZONES['v' + i]; g.save(); g.beginPath(); g.rect(x, y, l, l); g.clip(); g.translate(x, y); a.f(g, l / 2, l * 0.4); g.restore(); });
+    if (t) { const taille = h * 0.76; g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.8 / g.measureText(t).width);
+      const lettre = ep => (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.lineJoin = 'round'; if (ep) { c.lineWidth = ep; c.strokeStyle = col; c.strokeText(t, 0, 0); } c.fillStyle = col; c.fillText(t, 0, 0); fin(); };
+      couche(g, r, lettre(h * 0.12), COUL.bleu); couche(g, r, lettre(h * 0.06), COUL.rouge); couche(g, r, lettre(0), COUL.blanc); } }
+  // CH des épaules : écusson brodé
+  { const [x, y, l] = ZONES.ch; if (img.ch) imageDans(g, r, img.ch, x, y, l, l, 120); }
+  // étiquette tissée du bas : petit CH et la taille, 54
+  { const [x, y, l, h] = ZONES.tag, m = 14;
+    couche(g, r, (c, col) => { c.fillStyle = col; c.beginPath(); c.roundRect(x + m, y + m, l - 2 * m, h - 2 * m, 16); c.fill(); }, '#1c1d21', 45);
+    g.strokeStyle = '#cfcfca'; g.lineWidth = 5; g.setLineDash([12, 9]); g.beginPath(); g.roundRect(x + m + 14, y + m + 14, l - 2 * m - 28, h - 2 * m - 28, 10); g.stroke(); g.setLineDash([]);
+    if (img.ch) imageDans(g, r, img.ch, x + 44, y + 44, h - 88, h - 88, 30, 0);
+    g.fillStyle = COUL.blanc; g.font = `${h * 0.4}px ${ATHL}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('54', x + l * 0.7, y + h * 0.53); }
+  // anciens logos : écussons brodés
+  img.anciens.forEach((im, i) => { const [x, y, l, h] = ZONES['v' + i]; imageDans(g, r, im, x, y, l, h, 120, 0.05, 7); });
 }
 const rectUV = k => { const [x, y, l, h] = ZONES[k]; return new THREE.Vector4(x / AT, 1 - (y + h) / AT, l / AT, h / AT); };
-const tailleM = k => { const [, , l, h, m] = ZONES[k]; return new THREE.Vector2(m * l / h, m); };   // largeur, hauteur en m
+const tailleM = (k, haut) => { const [, , l, h, m] = ZONES[k]; const H = haut || m; return new THREE.Vector2(H * l / h, H); };
 
-/* ---------- nuanceur : couleurs, lettrage, logos, maille du tissu, ouvertures ---------- */
-const lin = h => { const c = new THREE.Color(h).convertSRGBToLinear(); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };  // couleurs CSS (sRGB) passées en linéaire pour le nuanceur
+/* ---------- nuanceur ---------- */
+const lin = h => { const c = new THREE.Color(h).convertSRGBToLinear(); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
+const f4 = x => (+x).toFixed(4);
 const GLSL = () => `
-uniform sampler2D tAtlas;
-uniform vec4 rHabs, rNom, rNum, rCH, rV0, rV1, rV2, rV3;
-uniform vec2 sHabs, sNom, sNum, sCH, sV;
-varying vec3 vPosO; varying vec3 vNorO;
-const vec3 cNoir = ${lin(COUL.noir)}, cBleu = ${lin(COUL.bleu)}, cBlanc = ${lin(COUL.blanc)}, cRouge = ${lin(COUL.rouge)}, cDedans = ${lin('#1b1c1f')};
-vec4 atl(vec2 uv, vec4 r) {
-  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return vec4(0.0);
-  vec4 c = texture2D(tAtlas, r.xy + uv * r.zw); c.rgb = pow(c.rgb, vec3(2.2)); return c;
-}
-void poser(inout vec3 col, vec4 c) { col = mix(col, c.rgb, c.a); }
+uniform sampler2D tAtlas, tRelief;
+uniform vec4 rHabs, rNom, rNum, rCH, rTag, rV0, rV1, rV2, rV3, rV4;
+uniform vec2 sHabs, sNom, sNum, sNumM, sCH, sTag, sV;
+uniform float nV;
+varying vec3 vPosO; varying vec3 vNorO; varying float vAO;
+const vec3 cNoir = ${lin(COUL.noir)}, cBleu = ${lin(COUL.bleu)}, cBlanc = ${lin(COUL.blanc)}, cRouge = ${lin(COUL.rouge)}, cDedans = ${lin('#1a1b1e')};
+const float PI = 3.14159265;
+float gH = 0.0, gBrille = 0.0, gAA = 1e-4;
+float th(float x) { float e = exp(2.0 * clamp(x, -9.0, 9.0)); return (e - 1.0) / (e + 1.0); }
+float basY(float z) { return -0.024 + 0.024 * th(z / 0.07); }
 float mancheT(vec3 p, float s) { return dot(p - vec3(s * ${MANCHE.ax}, ${MANCHE.ay}, 0.0), vec3(s * ${MANCHE.cos}, -${MANCHE.sin}, 0.0)); }
 float mancheD(vec3 p, float s) {
   vec3 A = vec3(s * ${MANCHE.ax}, ${MANCHE.ay}, 0.0), d = vec3(s * ${MANCHE.cos}, -${MANCHE.sin}, 0.0);
@@ -254,68 +122,129 @@ float mancheD(vec3 p, float s) {
 }
 float corpsD(vec3 p) {
   float W = 0.30 + 0.016 * (1.0 - smoothstep(0.0, 0.45, p.y));
-  float D = 0.148 - 0.062 * smoothstep(0.6, 0.88, p.y);
+  float D = 0.148 - 0.062 * smoothstep(0.6, 0.88, p.y) + 0.012 * exp(-pow((p.y - 0.56) / 0.13, 2.0));
   vec2 q = vec2(p.x / W, p.z / D); float k0 = length(q), k1 = length(vec2(p.x / (W * W), p.z / (D * D)));
   return k0 * (k0 - 1.0) / max(k1, 1e-5);
 }
 bool ouvert(vec3 p) {
-  if (p.y < 0.0) return true;
+  if (p.y < basY(p.z)) return true;
   float s = p.x >= 0.0 ? 1.0 : -1.0;
   if (mancheT(p, s) > ${MANCHE.poignet} && abs(p.x) > 0.3) return true;
-  vec2 e = vec2(p.x / ${COL.a}, (p.z - ${COL.z0}) / ${COL.b});
-  if (p.y > 0.72 && dot(e, e) < 1.0) return true;
-  if (p.z > 0.03 && p.y > ${COL.yV} && abs(p.x) < (p.y - ${COL.yV}) * ${COL.pente}) return true;
-  return false;
+  vec2 e = vec2(p.x / ${COL.a}, (p.z - ${f4(COL.z0)}) / ${COL.b});
+  return p.y > 0.72 && dot(e, e) < 1.0;
+}
+/* ----- pièces appliquées : couleur de l'atlas, relief des couches, point zigzag au bord de chaque couche ----- */
+void decal(inout vec3 col, vec2 uv, vec4 r, vec2 tm, float brode) {
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return;
+  vec2 a = r.xy + uv * r.zw;
+  vec4 c = texture2D(tAtlas, a); c.rgb = pow(c.rgb, vec3(2.2));
+  float h = texture2D(tRelief, a).r;
+  vec2 e = vec2(1.6 / ${AT}.0, 0.0);
+  float gx = texture2D(tRelief, a + e.xy).r - texture2D(tRelief, a - e.xy).r;
+  float gy = texture2D(tRelief, a + e.yx).r - texture2D(tRelief, a - e.yx).r;
+  float bord = clamp(length(vec2(gx, gy)) * 2.8, 0.0, 1.0);
+  vec2 m = uv * tm;                                             // position en mètres dans la pièce
+  col = mix(col, c.rgb, c.a);
+  if (brode > 0.5) {                                            // broderie au point plat : fils parallèles et brillants
+    float satin = 0.5 + 0.5 * sin((m.x * 0.55 + m.y) * 2.0 * PI / 0.0009);
+    col *= mix(1.0, 0.84 + 0.28 * satin, c.a);
+    gH += c.a * 0.0007 + c.a * satin * 0.00012;
+    gBrille = max(gBrille, c.a);
+    col = mix(col, col * 0.72, bord * 0.5);                     // bourdon du contour
+  } else {                                                      // sergé : couches de 0,9 mm cousues au point zigzag
+    gH += h * 0.0027;
+    float zz = step(0.55, fract((m.x + m.y) / 0.0017));
+    float lum = dot(col, vec3(0.3, 0.59, 0.11));
+    col = mix(col, lum > 0.3 ? col * 0.7 : col * 1.9 + 0.012, bord * zz * 0.85);
+    gH += bord * zz * 0.00025;
+  }
+}
+/* ----- coutures : un creux, et des points de fil (double aiguille : deux lignes à 3 mm de part et d'autre) ----- */
+void couture(inout vec3 col, float d, float along, float deux) {
+  gH -= 0.0006 * exp(-d * d / 3.2e-6);
+  float pts = step(0.3, fract(along / 0.0036));
+  float l1 = 1.0 - smoothstep(0.00028, 0.00028 + gAA, abs(d - 0.003));
+  float l2 = deux > 0.5 ? 1.0 - smoothstep(0.00028, 0.00028 + gAA, abs(d + 0.003)) : 0.0;
+  float l = max(l1, l2) * pts;
+  float lum = dot(col, vec3(0.3, 0.59, 0.11));
+  col = mix(col, lum > 0.3 ? col * 0.8 : col * 2.2 + 0.015, l * 0.8);
+  gH += l * 0.00012;
 }
 float bandes(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) - smoothstep(b - w, b + w, x); }
-vec3 tricolore(float h, float bas, float haut, float w) {        // h : position (haut = bleu)
+vec3 tricolore(float h, float bas, float haut, float w) {
   float e = (haut - bas) / 3.0;
-  vec3 c = cRouge;
-  c = mix(c, cBlanc, smoothstep(bas + e - w, bas + e + w, h));
-  c = mix(c, cBleu, smoothstep(bas + 2.0 * e - w, bas + 2.0 * e + w, h));
-  return c;
+  vec3 c = mix(cRouge, cBlanc, smoothstep(bas + e - w, bas + e + w, h));
+  return mix(c, cBleu, smoothstep(bas + 2.0 * e - w, bas + 2.0 * e + w, h));
 }
 vec3 chandail(vec3 p, vec3 n) {
+  gAA = max(length(fwidth(p)), 2e-5);
   vec3 col = cNoir;
   float s = p.x >= 0.0 ? 1.0 : -1.0;
-  float dm = mancheD(p, s), dc = corpsD(p);
-  bool manche = dm < dc - 0.004 && mancheT(p, s) > 0.12;
-  float w = max(fwidth(p.y), 1e-4) * 0.75;
-  // bande de poitrine, tout autour du corps
+  float dm = mancheD(p, s), dc = corpsD(p), t = mancheT(p, s);
+  bool manche = dm < dc - 0.004 && t > 0.12;
+  float w = max(fwidth(p.y), 1e-4) * 0.75, autour = atan(p.z, p.x) * 0.27;
+  vec3 A = vec3(s * ${MANCHE.ax}, ${MANCHE.ay}, 0.0), d = vec3(s * ${MANCHE.cos}, -${MANCHE.sin}, 0.0), nOut = vec3(s * ${MANCHE.sin}, ${MANCHE.cos}, 0.0);
+  vec3 q = p - A - d * t;                                        // position autour de l'axe de la manche
   if (!manche) {
-    float m = bandes(p.y, ${BANDE.bas.toFixed(3)}, ${BANDE.haut.toFixed(3)}, w);
-    col = mix(col, tricolore(p.y, ${BANDE.bas.toFixed(3)}, ${BANDE.haut.toFixed(3)}, w), m);
-    // HABS devant, centré dans la bande
-    if (p.z > 0.0) poser(col, atl(vec2(p.x / sHabs.x + 0.5, (p.y - ${((BANDE.bas + BANDE.haut) / 2).toFixed(4)}) / sHabs.y + 0.5), rHabs));
-    if (p.z < 0.0) {
-      // dos : nom, numéro, puis les anciens logos le long de la colonne
-      poser(col, atl(vec2(-p.x / sNom.x + 0.5, (p.y - 0.775) / sNom.y + 0.5), rNom));
-      poser(col, atl(vec2(-p.x / sNum.x + 0.5, (p.y - 0.632) / sNum.y + 0.5), rNum));
-      vec2 u = vec2(-p.x / sV.x + 0.5, 0.0);
-      poser(col, atl(vec2(u.x, (p.y - 0.290) / sV.y + 0.5), rV0));
-      poser(col, atl(vec2(u.x, (p.y - 0.210) / sV.y + 0.5), rV1));
-      poser(col, atl(vec2(u.x, (p.y - 0.130) / sV.y + 0.5), rV2));
-      poser(col, atl(vec2(u.x, (p.y - 0.050) / sV.y + 0.5), rV3));
+    // bande de poitrine : trois panneaux cousus
+    col = mix(col, tricolore(p.y, ${f4(BANDE.bas)}, ${f4(BANDE.haut)}, w), bandes(p.y, ${f4(BANDE.bas)}, ${f4(BANDE.haut)}, w));
+    float e = ${f4((BANDE.haut - BANDE.bas) / 3)};
+    for (int i = 0; i < 4; i++) couture(col, p.y - (${f4(BANDE.bas)} + float(i) * e), autour, 0.0);
+    // bas arrondi : ourlet à double aiguille, 2,2 cm du bord
+    couture(col, p.y - basY(p.z) - 0.022, autour, 1.0);
+    // coutures de côté et d'épaule
+    if (abs(p.x) > 0.2 && p.y < 0.58) couture(col, p.z, p.y, 0.0);
+    if (p.y > 0.7 && abs(p.x) > 0.1 && abs(p.x) < 0.3) couture(col, p.z + 0.004, p.x, 0.0);
+    // filet aéré sous les bras
+    float ax = abs(p.x) - 0.285, ay = p.y - 0.52, filet = smoothstep(0.0032, 0.0016, ax * ax + ay * ay) * smoothstep(0.1, 0.07, abs(p.z));
+    if (filet > 0.0) {
+      vec2 g = vec2(p.z, p.y) / 0.0042; g.x += 0.5 * mod(floor(g.y), 2.0);
+      float trou = smoothstep(0.34, 0.24, length(fract(g) - 0.5)) * filet;
+      col = mix(col, col * 0.2, trou); gH -= trou * 0.0005;
+    }
+    // collet lacé : points le long du V et autour du col
+    float bordV = (p.y - ${COL.yV}) * ${COL.pente};
+    if (p.y > ${COL.yV} - 0.01 && p.z > 0.02 && abs(p.x) < bordV + 0.03) couture(col, abs(p.x) - bordV - 0.021, p.y, 0.0);
+    vec2 ec = vec2(p.x / ${COL.a}, (p.z - ${f4(COL.z0)}) / ${COL.b});
+    if (p.y > 0.74) couture(col, (length(ec) - 1.28) * ${COL.a}, atan(ec.y, ec.x) * 0.08, 0.0);
+    if (p.z > 0.0) {
+      decal(col, vec2(p.x / sHabs.x + 0.5, (p.y - ${f4((BANDE.bas + BANDE.haut) / 2)}) / sHabs.y + 0.5), rHabs, sHabs, 0.0);
+      decal(col, vec2((p.x - 0.19) / sTag.x + 0.5, (p.y - 0.062) / sTag.y + 0.5), rTag, sTag, 0.0);
+    } else {
+      decal(col, vec2(-p.x / sNom.x + 0.5, (p.y - 0.775) / sNom.y + 0.5), rNom, sNom, 0.0);
+      decal(col, vec2(-p.x / sNum.x + 0.5, (p.y - 0.632) / sNum.y + 0.5), rNum, sNum, 0.0);
+      // anciens logos le long de la colonne, sous le numéro et la bande, du plus vieux au plus récent
+      float u = -p.x / sV.x + 0.5, y0 = 0.292, pas = 0.068;
+      decal(col, vec2(u, (p.y - y0) / sV.y + 0.5), rV0, sV, 1.0);
+      if (nV > 1.5) decal(col, vec2(u, (p.y - y0 + pas) / sV.y + 0.5), rV1, sV, 1.0);
+      if (nV > 2.5) decal(col, vec2(u, (p.y - y0 + 2.0 * pas) / sV.y + 0.5), rV2, sV, 1.0);
+      if (nV > 3.5) decal(col, vec2(u, (p.y - y0 + 3.0 * pas) / sV.y + 0.5), rV3, sV, 1.0);
+      if (nV > 4.5) decal(col, vec2(u, (p.y - y0 + 4.0 * pas) / sV.y + 0.5), rV4, sV, 1.0);
     }
   } else {
-    // bande des manches
-    float t = mancheT(p, s), wt = max(fwidth(t), 1e-4) * 0.75;
-    float m = bandes(t, ${BANDE_MANCHE.de.toFixed(3)}, ${BANDE_MANCHE.a.toFixed(3)}, wt);
-    col = mix(col, tricolore(-t, -${BANDE_MANCHE.a.toFixed(3)}, -${BANDE_MANCHE.de.toFixed(3)}, wt), m);
+    float wt = max(fwidth(t), 1e-4) * 0.75, ang = atan(q.z, dot(q, nOut)) * 0.09;
+    col = mix(col, tricolore(-t, -${f4(BANDE_MANCHE.a)}, -${f4(BANDE_MANCHE.de)}, wt), bandes(t, ${f4(BANDE_MANCHE.de)}, ${f4(BANDE_MANCHE.a)}, wt));
+    float e = ${f4((BANDE_MANCHE.a - BANDE_MANCHE.de) / 3)};
+    for (int i = 0; i < 4; i++) couture(col, t - (${f4(BANDE_MANCHE.de)} + float(i) * e), ang, 0.0);
+    couture(col, t - (${MANCHE.poignet} - 0.024), ang, 1.0);                     // ourlet du poignet
+    if (dot(q, nOut) < 0.0) couture(col, q.z, t, 0.0);                          // couture sous la manche
   }
-  // CH sur les épaules
-  vec3 d = vec3(s * ${MANCHE.cos}, -${MANCHE.sin}, 0.0), nOut = vec3(s * ${MANCHE.sin}, ${MANCHE.cos}, 0.0);
-  vec3 C = vec3(s * ${MANCHE.ax}, ${MANCHE.ay}, 0.0) + d * 0.075 + nOut * 0.112;
-  vec3 q = p - C, haut = -d, droite = vec3(0.0, 0.0, -s);
-  if (dot(n, nOut) > 0.25 && abs(dot(q, nOut)) < 0.06)
-    poser(col, atl(vec2(dot(q, droite) / sCH.x + 0.5, dot(q, haut) / sCH.y + 0.5), rCH));
+  // emmanchure, là où la manche rejoint le corps
+  if (t > 0.02 && t < 0.3) couture(col, (dm - dc) * 0.5, p.y * 0.7 + p.z, 0.0);
+  // CH brodé sur l'épaule, numéro en sergé sur le haut de la manche
+  vec3 haut = -d, droite = vec3(0.0, 0.0, -s);
+  if (dot(n, nOut) > 0.2) {
+    vec3 q1 = p - (A + d * 0.075 + nOut * 0.112);
+    if (abs(dot(q1, nOut)) < 0.06) decal(col, vec2(dot(q1, droite) / sCH.x + 0.5, dot(q1, haut) / sCH.y + 0.5), rCH, sCH, 1.0);
+    vec3 q2 = p - (A + d * 0.27 + nOut * 0.1);
+    if (abs(dot(q2, nOut)) < 0.06) decal(col, vec2(dot(q2, droite) / sNumM.x + 0.5, dot(q2, haut) / sNumM.y + 0.5), rNum, sNumM, 0.0);
+  }
   return col;
 }
-float maille(vec3 p) {                                           // tricot en maille du chandail, période de 3,5 mm
+float maille(vec3 p) {                                           // tricot du chandail (période 3,5 mm), estompé au loin
   vec3 k = p * 1795.0;
   float h = sin(k.x) * sin(k.y) + sin(k.y) * sin(k.z) + sin(k.z) * sin(k.x);
-  float flou = length(fwidth(k));
-  return h * (1.0 - smoothstep(0.6, 1.6, flou));
+  return h * (1.0 - smoothstep(0.6, 1.6, length(fwidth(k))));
 }
 vec3 bosseNormale(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection) {
   vec3 vSigmaX = dFdx(surf_pos), vSigmaY = dFdy(surf_pos), vN = surf_norm;
@@ -328,11 +257,11 @@ vec3 bosseNormale(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirection
 
 /* ---------- scène ---------- */
 const cv = $('vue3d');
-const rendu = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: false });
+const rendu = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
 rendu.setPixelRatio(Math.min(devicePixelRatio, 2));
 rendu.outputEncoding = THREE.sRGBEncoding;
 rendu.toneMapping = THREE.ACESFilmicToneMapping;
-rendu.toneMappingExposure = 0.95;
+rendu.toneMappingExposure = 1.0;
 rendu.shadowMap.enabled = true;
 rendu.shadowMap.type = THREE.PCFSoftShadowMap;
 const scene = new THREE.Scene();
@@ -341,58 +270,70 @@ scene.environment = pmrem.fromScene(new THREE.RoomEnvironment(), 0.04).texture;
 const cam = new THREE.PerspectiveCamera(30, 1, 0.05, 20);
 cam.position.set(0.9, 0.62, 2.55);
 const ctl = new THREE.OrbitControls(cam, cv);
-ctl.target.set(0, 0.42, 0);
+ctl.target.set(0, 0.41, 0);
 ctl.enableDamping = true; ctl.dampingFactor = 0.08;
-ctl.enablePan = false; ctl.minDistance = 0.7; ctl.maxDistance = 6;
+ctl.enablePan = false; ctl.minDistance = 0.35; ctl.maxDistance = 6;
 ctl.minPolarAngle = 0.25; ctl.maxPolarAngle = Math.PI * 0.62;
-ctl.autoRotate = !DOUX; ctl.autoRotateSpeed = 1.1;
+ctl.autoRotate = !DOUX; ctl.autoRotateSpeed = 1.4;
 
-const cle = new THREE.DirectionalLight(0xffffff, 1.6);
-cle.position.set(1.4, 2.6, 2.0); cle.castShadow = true;
-cle.shadow.mapSize.set(2048, 2048); cle.shadow.bias = -0.0004; cle.shadow.normalBias = 0.01;
+// éclairage de studio : grande lumière chaude en haut à droite, contre-jour froid, débouchage à gauche
+const cle = new THREE.DirectionalLight(0xfff4e8, 1.7);
+cle.position.set(1.5, 2.7, 2.1); cle.castShadow = true;
+cle.shadow.mapSize.set(2048, 2048); cle.shadow.bias = -0.0004; cle.shadow.normalBias = 0.012;
 Object.assign(cle.shadow.camera, { left: -1.1, right: 1.1, top: 1.2, bottom: -0.6, near: 0.5, far: 6 });
 scene.add(cle);
-const contre = new THREE.DirectionalLight(0xbfd4ff, 0.9); contre.position.set(-1.8, 1.4, -2.2); scene.add(contre);
-scene.add(new THREE.HemisphereLight(0xffffff, 0x30343a, 0.35));
+const contre = new THREE.DirectionalLight(0xc4d6ff, 1.1); contre.position.set(-1.9, 1.5, -2.3); scene.add(contre);
+const lateral = new THREE.DirectionalLight(0xffffff, 0.35); lateral.position.set(-2.4, 0.6, 1.2); scene.add(lateral);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x2c3036, 0.3));
 const sol = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.24 }));
-sol.rotation.x = -Math.PI / 2; sol.position.y = -0.22; sol.receiveShadow = true; scene.add(sol);
+sol.rotation.x = -Math.PI / 2; sol.position.y = -0.24; sol.receiveShadow = true; scene.add(sol);
 
 const groupe = new THREE.Group(); scene.add(groupe);
-const atlasCv = document.createElement('canvas'); atlasCv.width = atlasCv.height = AT;
-const atlas = new THREE.CanvasTexture(atlasCv);
-atlas.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy());
+const atlasCv = document.createElement('canvas'), reliefCv = document.createElement('canvas');
+atlasCv.width = atlasCv.height = reliefCv.width = reliefCv.height = AT;
+const atlas = new THREE.CanvasTexture(atlasCv), relief = new THREE.CanvasTexture(reliefCv);
+atlas.anisotropy = relief.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy());
+const U = {
+  tAtlas: { value: atlas }, tRelief: { value: relief }, nV: { value: 0 },
+  rHabs: { value: rectUV('habs') }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
+  rV0: { value: rectUV('v0') }, rV1: { value: rectUV('v1') }, rV2: { value: rectUV('v2') }, rV3: { value: rectUV('v3') }, rV4: { value: rectUV('v4') },
+  sHabs: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('num', 0.085) },
+  sCH: { value: tailleM('ch') }, sTag: { value: tailleM('tag') }, sV: { value: tailleM('v0') },
+};
 
-const tissu = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0, sheen: 0.6, sheenRoughness: 0.75, sheenColor: new THREE.Color(0x5a6068).convertSRGBToLinear(), envMapIntensity: 0.45, side: THREE.DoubleSide });
+const tissu = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0, sheen: 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color(0x5a6068).convertSRGBToLinear(), envMapIntensity: 0.4, side: THREE.DoubleSide });
 tissu.onBeforeCompile = sh => {
-  Object.assign(sh.uniforms, {
-    tAtlas: { value: atlas }, rHabs: { value: rectUV('habs') }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rCH: { value: rectUV('ch') },
-    rV0: { value: rectUV('v0') }, rV1: { value: rectUV('v1') }, rV2: { value: rectUV('v2') }, rV3: { value: rectUV('v3') },
-    sHabs: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sCH: { value: tailleM('ch') }, sV: { value: tailleM('v0') },
-  });
-  sh.vertexShader = 'varying vec3 vPosO; varying vec3 vNorO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPosO = position; vNorO = normal;');
+  Object.assign(sh.uniforms, U);
+  sh.vertexShader = 'attribute float ao; varying vec3 vPosO; varying vec3 vNorO; varying float vAO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPosO = position; vNorO = normal; vAO = ao;');
   sh.fragmentShader = GLSL() + sh.fragmentShader
     .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (ouvert(vPosO)) discard;')
     .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = gl_FrontFacing ? chandail(vPosO, normalize(vNorO)) : cDedans;')
-    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float hm = maille(vPosO) * 0.00045; normal = bosseNormale(-vViewPosition, normal, vec2(dFdx(hm), dFdy(hm)), faceDirection); }');
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.42, gBrille);')
+    .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float hm = maille(vPosO) * 0.00042 + gH; normal = bosseNormale(-vViewPosition, normal, vec2(dFdx(hm), dFdy(hm)), faceDirection); }')
+    .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float o = gl_FrontFacing ? vAO : vAO * 0.6; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o; reflectedLight.directDiffuse *= mix(1.0, o, 0.55); reflectedLight.directSpecular *= o; }');
 };
-const bourrelet = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(COUL.noir).convertSRGBToLinear(), roughness: 0.9, sheen: 0.4, sheenRoughness: 0.8, sheenColor: new THREE.Color(0x3c4046).convertSRGBToLinear(), envMapIntensity: 0.4 });
+const ruban = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(COUL.noir).convertSRGBToLinear(), roughness: 0.9, sheen: 0.4, sheenRoughness: 0.8, sheenColor: new THREE.Color(0x3c4046).convertSRGBToLinear(), envMapIntensity: 0.4 });
+const lacet = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#e9e8e3').convertSRGBToLinear(), roughness: 0.92, sheen: 0.5, sheenRoughness: 0.7, sheenColor: new THREE.Color(0xffffff), envMapIntensity: 0.6 });
+const metal = new THREE.MeshStandardMaterial({ color: 0x8c8f94, metalness: 0.9, roughness: 0.35 });
+const embout = new THREE.MeshStandardMaterial({ color: 0xdcdcd8, roughness: 0.35 });
 
 /* ---------- vues ---------- */
-const VUES = { face: [0, 0.55, 2.5], dos: [0, 0.55, -2.5], profil: [2.5, 0.55, 0.15] };
-let anim = null;
+const VUES = { face: [0, 0.55, 2.5], dos: [0, 0.55, -2.5], profil: [2.5, 0.55, 0.15], col: [0.12, 0.92, 0.75] };
+let anim = null, recul = 1;
 function allerA(nomVue) {
-  document.querySelectorAll('.vues button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vue === nomVue || (nomVue !== 'tourne' ? false : b.dataset.vue === 'tourne'))));
+  document.querySelectorAll('.vues button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vue === nomVue)));
   if (nomVue === 'tourne') { ctl.autoRotate = true; anim = null; return; }
   ctl.autoRotate = false;
-  const de = cam.position.clone(), a = new THREE.Vector3(...VUES[nomVue]).sub(ctl.target).multiplyScalar(recul).add(ctl.target), t0 = performance.now(), dur = DOUX ? 1 : 900;
-  // trajet sur une sphère autour du chandail, pas en ligne droite à travers
-  const sph0 = new THREE.Spherical().setFromVector3(de.clone().sub(ctl.target)), sph1 = new THREE.Spherical().setFromVector3(a.clone().sub(ctl.target));
+  const cible0 = ctl.target.clone(), cible1 = new THREE.Vector3(0, nomVue === 'col' ? 0.74 : 0.41, 0);
+  const k = nomVue === 'col' ? Math.min(recul, 1.25) : recul;
+  const de = cam.position.clone().sub(cible0), a = new THREE.Vector3(...VUES[nomVue]).sub(cible1).multiplyScalar(k), t0 = performance.now(), dur = DOUX ? 1 : 900;
+  const sph0 = new THREE.Spherical().setFromVector3(de), sph1 = new THREE.Spherical().setFromVector3(a);
   let dth = sph1.theta - sph0.theta; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
   anim = now => {
-    const k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-    const sp = new THREE.Spherical(sph0.radius + (sph1.radius - sph0.radius) * e, sph0.phi + (sph1.phi - sph0.phi) * e, sph0.theta + dth * e);
-    cam.position.setFromSpherical(sp).add(ctl.target);
-    if (k >= 1) anim = null;
+    const u = Math.min(1, (now - t0) / dur), e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+    ctl.target.lerpVectors(cible0, cible1, e);
+    cam.position.setFromSpherical(new THREE.Spherical(sph0.radius + (sph1.radius - sph0.radius) * e, sph0.phi + (sph1.phi - sph0.phi) * e, sph0.theta + dth * e)).add(ctl.target);
+    if (u >= 1) anim = null;
   };
 }
 document.querySelectorAll('.vues button').forEach(b => b.addEventListener('click', () => allerA(b.dataset.vue)));
@@ -400,32 +341,25 @@ cv.addEventListener('pointerdown', () => { if (ctl.autoRotate) { ctl.autoRotate 
 
 /* ---------- personnalisation ---------- */
 const PREF = 'chandailHabs';
-let perso = { nom: 'VEILLEUX', num: '96' };
+let perso = { nom: 'VEILLEUX', num: '96' }, IMG = { ch: null, anciens: [] };
 try { perso = { ...perso, ...JSON.parse(localStorage.getItem(PREF) || '{}') }; } catch (e) {}
 $('nom').value = perso.nom; $('numero').value = perso.num;
 let attente = 0;
+const redessiner = () => { dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG); atlas.needsUpdate = relief.needsUpdate = true; };
 function majLettrage() {
   perso.nom = $('nom').value.replace(/[^\p{L} .'-]/gu, '').toUpperCase().slice(0, 14);
   perso.num = $('numero').value.replace(/\D/g, '').slice(0, 2);
   try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
-  dessinerAtlas(atlasCv, perso.nom, perso.num); atlas.needsUpdate = true;
+  redessiner();
 }
 ['nom', 'numero'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(attente); attente = setTimeout(majLettrage, 120); }));
 
-/* ---------- vignettes des anciens logos ---------- */
-$('logos').innerHTML = ANCIENS.map((a, i) => `<figure><canvas width="192" height="192" data-i="${i}" aria-hidden="true"></canvas><figcaption><b>${a.an}</b>${a.nom}</figcaption></figure>`).join('');
-function vignettes() {
-  document.querySelectorAll('#logos canvas').forEach(c => { const g = c.getContext('2d'); g.clearRect(0, 0, 192, 192); ANCIENS[+c.dataset.i].f(g, 96, 76); });
-}
-
 /* ---------- taille et boucle ---------- */
-let recul = 1;
 function taille() {
   const w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
   rendu.setSize(w, h, false); cam.aspect = w / h;
-  // écran en hauteur (téléphone) : on recule pour que les manches tiennent dans le cadre
-  const r = Math.max(1, 1.45 / Math.max(cam.aspect, 0.4)) * (cam.aspect < 1 ? 0.92 : 1);
+  const r = Math.max(1, 1.45 / Math.max(cam.aspect, 0.4)) * (cam.aspect < 1 ? 0.92 : 1);   // écran en hauteur : on recule
   if (Math.abs(r - recul) > 0.01) { cam.position.sub(ctl.target).multiplyScalar(r / recul).add(ctl.target); recul = r; }
   cam.updateProjectionMatrix();
 }
@@ -441,21 +375,55 @@ function boucle(now) {
 }
 
 /* ---------- construction ---------- */
+function forme(pas) {
+  const direct = () => { const t0 = performance.now(), m = F.mailler(pas), b = F.bordures(); return { m, b, ms: Math.round(performance.now() - t0) }; };
+  return new Promise(ok => {
+    try {
+      const w = new Worker(document.querySelector('script[src^="chandail-forme.js"]').getAttribute('src'));
+      w.onmessage = e => { ok(e.data); w.terminate(); };
+      w.onerror = e => { e.preventDefault(); w.terminate(); ok(null); };
+      w.postMessage({ pas });
+    } catch (e) { ok(null); }
+  }).then(r => r || direct());
+}
+const v3 = a => new THREE.Vector3(a[0], a[1], a[2]);
 async function construire() {
-  try { await Promise.race([Promise.all(['400px Graduate', '400px UnifrakturMaguntia'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-  dessinerAtlas(atlasCv, perso.nom, perso.num); atlas.needsUpdate = true; vignettes();
-  await new Promise(r => setTimeout(r, 30));            // laisse s'afficher « Couture du chandail… »
-  const t0 = performance.now();
-  const geo = mailler(matchMedia('(max-width: 760px)').matches ? 0.0075 : 0.006);
-  const chandail = new THREE.Mesh(geo, tissu);
-  chandail.castShadow = true; chandail.receiveShadow = true;
-  groupe.add(chandail);
-  for (const [pts, r] of bordures()) {
-    const courbe = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
-    const m = new THREE.Mesh(new THREE.TubeGeometry(courbe, pts.length * 3, r, 10, true), bourrelet);
-    m.castShadow = true; groupe.add(m);
+  const calcul = forme(TEL ? 0.0075 : 0.006);
+  const imgs = await Promise.all([charger(LOGOS.ch), ...LOGOS.anciens.map(l => charger(l.src))]);
+  const [ch, ...anciens] = imgs;
+  try { await Promise.race([document.fonts.load(`400px ${ATHL}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
+  IMG = { ch, anciens: anciens.filter(Boolean) };
+  U.nV.value = IMG.anciens.length;
+  redessiner();
+  $('logos').innerHTML = LOGOS.anciens.map((l, i) => anciens[i] ? `<figure><img src="${l.src}" alt="Logo ${l.an}"><figcaption><b>${l.an}</b>${l.nom}</figcaption></figure>` : '').join('');
+  const { m, b, ms } = await calcul;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(m.pos, 3));
+  geo.setAttribute('normal', new THREE.BufferAttribute(m.nor, 3));
+  geo.setAttribute('ao', new THREE.BufferAttribute(m.ao, 1));
+  geo.setIndex(new THREE.BufferAttribute(m.tri, 1));
+  const maillage = new THREE.Mesh(geo, tissu);
+  maillage.castShadow = true; maillage.receiveShadow = true;
+  groupe.add(maillage);
+  for (const a of b.anneaux) {
+    const m2 = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a.pts.map(v3), true, 'centripetal'), a.pts.length * 3, a.r, 10, true), ruban);
+    m2.castShadow = true; groupe.add(m2);
   }
-  window.__chandail = { ms: Math.round(performance.now() - t0), sommets: geo.attributes.position.count, triangles: geo.index.count / 3 };
+  for (const l of b.lacets) {
+    const m2 = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l.map(v3), false, 'centripetal'), 48, 0.0024, 8, false), lacet);
+    m2.castShadow = true; groupe.add(m2);
+  }
+  for (const bout of b.lacets.slice(-2)) {                       // embouts des lacets
+    const p = v3(bout[bout.length - 1]), q = v3(bout[bout.length - 2]);
+    const e = new THREE.Mesh(new THREE.CylinderGeometry(0.0027, 0.0027, 0.016, 10), embout);
+    e.position.copy(p); e.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p.clone().sub(q).normalize()); groupe.add(e);
+  }
+  const oeil = new THREE.TorusGeometry(0.0042, 0.0013, 8, 20);
+  for (const o of b.oeillets) {
+    const m2 = new THREE.Mesh(oeil, metal); m2.position.set(o[0], o[1], o[2] + 0.0006);
+    m2.lookAt(o[0] * 1.2, o[1] + 0.25, o[2] + 1); groupe.add(m2);
+  }
+  window.__chandail = { ms, sommets: m.pos.length / 3, triangles: m.tri.length / 3, logos: IMG.anciens.length + (ch ? 1 : 0) };
   $('charge').classList.add('fini');
   document.documentElement.dataset.chandail = 'pret';
 }
