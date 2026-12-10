@@ -210,14 +210,23 @@ bool ouvert(vec3 p) {
   return p.y > 0.72 && dot(e, e) < 1.0;
 }
 /* ----- pièces appliquées : couleur de l'atlas, relief des couches, point zigzag au bord de chaque couche ----- */
+/* Les gradients de texture sont pris AVANT de sortir hors du rectangle de l'écusson : sur les GPU de téléphone, une lecture
+   sautée par une partie des pixels voisins fausse le niveau de mipmap au bord, ce qui dessinait un fin carré autour du logo.
+   (WebGL 2 : textureGrad ; WebGL 1, rare : lecture ordinaire.) */
+vec2 gdx, gdy;
+#if __VERSION__ >= 300
+#define LIRE(t, c) textureGrad(t, c, gdx, gdy)
+#else
+#define LIRE(t, c) texture2D(t, c)
+#endif
 void decal(inout vec3 col, vec2 uv, vec4 r, vec2 tm, float brode) {
+  vec2 a = r.xy + uv * r.zw; gdx = dFdx(a); gdy = dFdy(a);
   if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return;
-  vec2 a = r.xy + uv * r.zw;
-  vec4 c = texture2D(tAtlas, a); c.rgb = pow(c.rgb, vec3(2.2));
-  float h = texture2D(tRelief, a).r;
+  vec4 c = LIRE(tAtlas, a); c.rgb = pow(c.rgb, vec3(2.2));
+  float h = LIRE(tRelief, a).r;
   vec2 e = vec2(1.6 / ${AT}.0, 0.0);
-  float gx = texture2D(tRelief, a + e.xy).r - texture2D(tRelief, a - e.xy).r;
-  float gy = texture2D(tRelief, a + e.yx).r - texture2D(tRelief, a - e.yx).r;
+  float gx = LIRE(tRelief, a + e.xy).r - LIRE(tRelief, a - e.xy).r;
+  float gy = LIRE(tRelief, a + e.yx).r - LIRE(tRelief, a - e.yx).r;
   float bord = clamp(length(vec2(gx, gy)) * 2.8, 0.0, 1.0);
   vec2 m = uv * tm;                                             // position en mètres dans la pièce
   col = mix(col, c.rgb, c.a);
@@ -228,8 +237,8 @@ void decal(inout vec3 col, vec2 uv, vec4 r, vec2 tm, float brode) {
        du bord, gonflé et brillant ; remplissage au point « tatami » (rangs de points de 3 mm décalés) ; la broderie
        cache le tricot et les coutures du chandail ; l'ombre portée vient de l'atlas (hors de la forme) */
     float dedans = smoothstep(0.03, 0.09, h);
-    vec4 rl = texture2D(tRelief, a);
-    vec2 gd = vec2(texture2D(tRelief, a + e.xy * 1.5).g - texture2D(tRelief, a - e.xy * 1.5).g, texture2D(tRelief, a + e.yx * 1.5).g - texture2D(tRelief, a - e.yx * 1.5).g);
+    vec4 rl = LIRE(tRelief, a);
+    vec2 gd = vec2(LIRE(tRelief, a + e.xy * 1.5).g - LIRE(tRelief, a - e.xy * 1.5).g, LIRE(tRelief, a + e.yx * 1.5).g - LIRE(tRelief, a - e.yx * 1.5).g);
     float gl2 = length(gd);
     vec2 tgS = gl2 > 1e-4 ? vec2(-gd.y, gd.x) / gl2 : vec2(1.0, 0.0);
     float satinZ = smoothstep(0.03, 0.18, rl.g) * dedans;
