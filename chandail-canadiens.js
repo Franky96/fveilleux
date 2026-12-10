@@ -320,10 +320,12 @@ vec3 chandail(vec3 p, vec3 n) {
     }
   } else {
     float wt = max(fwidth(t), 1e-4) * 0.75, ang = atan(q.z, dot(q, nOut)) * 0.09;
+    if (bandeVisible > 0.5) {                                     // sans bande : les manches aussi
     col = mix(col, tricoloreK(-t, -${f4(BANDE_MANCHE.a)}, -${f4(BANDE_MANCHE.de)}, wt, kBande), bandes(t, ${f4(BANDE_MANCHE.de)}, ${f4(BANDE_MANCHE.a)}, wt));
     float e = ${f4(BANDE_MANCHE.a - BANDE_MANCHE.de)} * kBande;
     couture(col, t - ${f4(BANDE_MANCHE.de)}, ang, 0.0); couture(col, t - ${f4(BANDE_MANCHE.de)} - e, ang, 0.0);
     couture(col, t - ${f4(BANDE_MANCHE.a)} + e, ang, 0.0); couture(col, t - ${f4(BANDE_MANCHE.a)}, ang, 0.0);
+    }
     if (dot(q, nOut) < 0.0) couture(col, q.z, t, 0.0);                          // couture sous la manche
   }
   // emmanchure, là où la manche rejoint le corps
@@ -731,7 +733,7 @@ const redessiner = () => {
   const vert = perso.devant === 'vert' && !!IMG.vert, k = vert ? 'vert' : 'habs';
   dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir); atlas.needsUpdate = relief.needsUpdate = true;
   U.kBande.value = perso.bandeLarge ? 0.15 : 1 / 3;               // bande blanche large : bleu et rouge de 2,25 cm
-  U.bandeVisible.value = perso.sansBande ? 0 : 1;                  // sans bande : plus de bande de poitrine (les coudes la gardent)
+  U.bandeVisible.value = perso.sansBande ? 0 : 1;                  // sans bande : ni à la poitrine ni aux coudes
   // devant : HABS en sergé dans la bande, ou le logo vert brodé, centré sur la bande comme le CH du chandail d'origine
   U.rDevant.value = rectUV(k); U.sDevant.value = tailleM(k); U.brodeDevant.value = vert ? 1 : 0;
   U.nV.value = IMG.anciens.length - (vert && IMG.anciens.includes(IMG.vert) ? 1 : 0);
