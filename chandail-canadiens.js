@@ -169,7 +169,7 @@ const f4 = x => (+x).toFixed(4);
 const GLSL = () => `
 uniform sampler2D tAtlas, tRelief;
 uniform vec4 rDevant, rNom, rNum, rNumM, rLnh, rCH, rTag, rV0, rV1, rV2, rV3, rV4;
-uniform float yDevant, brodeDevant, kBande;
+uniform float yDevant, brodeDevant, kBande, bandeVisible;
 uniform vec2 sDevant, sNom, sNum, sNumM, sCH, sTag, sV, sLnh;
 uniform float yLogos, pasLogos;
 uniform float nV;
@@ -279,10 +279,12 @@ vec3 chandail(vec3 p, vec3 n) {
   vec3 q = p - A - d * t;                                        // position autour de l'axe de la manche
   if (!manche) {
     // bande de poitrine : trois panneaux cousus
+    if (bandeVisible > 0.5) {                                     // bascule « Sans bande » : corps tout noir
     col = mix(col, tricoloreK(p.y, ${f4(BANDE.bas)}, ${f4(BANDE.haut)}, w, kBande), bandes(p.y, ${f4(BANDE.bas)}, ${f4(BANDE.haut)}, w));
     float e = ${f4(BANDE.haut - BANDE.bas)} * kBande;
     couture(col, p.y - ${f4(BANDE.bas)}, autour, 0.0); couture(col, p.y - ${f4(BANDE.bas)} - e, autour, 0.0);
     couture(col, p.y - ${f4(BANDE.haut)} + e, autour, 0.0); couture(col, p.y - ${f4(BANDE.haut)}, autour, 0.0);
+    }
     // bas arrondi : ourlet à double aiguille, 2,2 cm du bord
     couture(col, p.y - basY(p.z) - 0.022, autour, 1.0);
     // coutures de côté et d'épaule
@@ -391,7 +393,7 @@ const atlas = new THREE.CanvasTexture(atlasCv), relief = new THREE.CanvasTexture
 atlas.anisotropy = relief.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy());
 const U = {
   tAtlas: { value: atlas }, tRelief: { value: relief }, nV: { value: 0 },
-  rDevant: { value: rectUV('habs') }, yDevant: { value: (BANDE.bas + BANDE.haut) / 2 }, brodeDevant: { value: 0 }, kBande: { value: 1 / 3 }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
+  rDevant: { value: rectUV('habs') }, yDevant: { value: (BANDE.bas + BANDE.haut) / 2 }, brodeDevant: { value: 0 }, kBande: { value: 1 / 3 }, bandeVisible: { value: 1 }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
   rV0: { value: rectUV('v0') }, rV1: { value: rectUV('v1') }, rV2: { value: rectUV('v2') }, rV3: { value: rectUV('v3') }, rV4: { value: rectUV('v4') },
   sDevant: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('numM') }, sLnh: { value: tailleM('lnh', 0.03) }, yLogos: { value: 0.255 }, pasLogos: { value: 0.097 },
   sCH: { value: tailleM('ch') }, sTag: { value: tailleM('tag') }, sV: { value: tailleM('v0') },
@@ -729,15 +731,16 @@ const redessiner = () => {
   const vert = perso.devant === 'vert' && !!IMG.vert, k = vert ? 'vert' : 'habs';
   dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir); atlas.needsUpdate = relief.needsUpdate = true;
   U.kBande.value = perso.bandeLarge ? 0.15 : 1 / 3;               // bande blanche large : bleu et rouge de 2,25 cm
+  U.bandeVisible.value = perso.sansBande ? 0 : 1;                  // sans bande : plus de bande de poitrine (les coudes la gardent)
   // devant : HABS en sergé dans la bande, ou le logo vert brodé, centré sur la bande comme le CH du chandail d'origine
   U.rDevant.value = rectUV(k); U.sDevant.value = tailleM(k); U.brodeDevant.value = vert ? 1 : 0;
   U.nV.value = IMG.anciens.length - (vert && IMG.anciens.includes(IMG.vert) ? 1 : 0);
   majBascules();
 };
-// bascules : logo vert au devant (sinon HABS), feuille d'érable en noir, bande blanche large
-const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bande: () => !!perso.bandeLarge };
+// bascules : logo vert au devant (sinon HABS), feuille d'érable en noir, bande blanche large, sans bande
+const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bande: () => !!perso.bandeLarge, sansBande: () => !!perso.sansBande };
 const majBascules = () => Object.keys(BASCULES).forEach(id => $(id).setAttribute('aria-checked', String(BASCULES[id]())));
-const basculer = { devant: () => { perso.devant = perso.devant === 'vert' ? 'habs' : 'vert'; }, noir: () => { perso.noir = !perso.noir; }, bande: () => { perso.bandeLarge = !perso.bandeLarge; } };
+const basculer = { devant: () => { perso.devant = perso.devant === 'vert' ? 'habs' : 'vert'; }, noir: () => { perso.noir = !perso.noir; }, bande: () => { perso.bandeLarge = !perso.bandeLarge; }, sansBande: () => { perso.sansBande = !perso.sansBande; } };
 Object.keys(BASCULES).forEach(id => $(id).addEventListener('click', () => {
   basculer[id](); try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
   redessiner();
