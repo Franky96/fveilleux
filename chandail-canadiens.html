@@ -75,13 +75,22 @@ a{color:var(--accent)}
 .scene.plein{position:fixed;inset:0;z-index:1000;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0}
 .scene:fullscreen{height:100vh;border:0;border-radius:0}
 .scene.plein #btnOptions{display:inline-flex}
-.scene.plein .panneau{position:absolute;top:56px;left:12px;bottom:72px;width:min(340px,calc(100% - 24px));overflow:auto;overscroll-behavior:contain;
+.scene.plein .panneau{position:absolute;top:calc(56px + var(--st));left:calc(12px + var(--sl));bottom:calc(72px + var(--sb));width:min(340px,calc(100% - 24px));overflow:auto;overscroll-behavior:contain;
   background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.35);
   transition:opacity .2s,transform .2s}
 .scene.plein:not(.options) .panneau{opacity:0;transform:translateX(-16px);pointer-events:none;visibility:hidden}
 @media (prefers-reduced-motion: reduce){.scene.plein .panneau{transition:none}}
 .scene.plein.options .aide{display:none}
 .sans-defil{overflow:hidden}
+/* sans API Fullscreen (iPhone) : la scène couvre la page ; la barre du haut du site (z-index très haut) est cachée, sinon elle recouvre « Réglages » et « Quitter » */
+html.sans-defil .tb2,html.sans-defil [data-topbar]{display:none !important}
+html.sans-defil .scene.plein{z-index:2147483600}
+/* encoche et barre d'accueil (viewport-fit=cover) : les contrôles restent dans la zone sûre */
+.scene.plein{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+.scene.plein .coin{top:calc(10px + var(--st));right:calc(12px + var(--sr))}
+.scene.plein .tenue{top:calc(10px + var(--st))}
+.scene.plein .aide{top:calc(12px + var(--st));left:calc(14px + var(--sl))}
+.scene.plein .vues{bottom:calc(14px + var(--sb))}
 
 /* panneaux */
 .grille{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px;margin-top:16px}
@@ -149,7 +158,9 @@ ul.elements li{margin:4px 0}
   .tenue{left:10px;transform:none}
   .coin{right:10px}
   .coin .etiq{display:none}
-  .scene.plein .panneau{top:calc(46% + 4px);right:10px;left:10px;width:auto;bottom:66px}
+  .scene.plein .coin{right:calc(10px + var(--sr))}
+  .scene.plein .tenue{left:calc(10px + var(--sl))}
+  .scene.plein .panneau{top:calc(46% + 4px);right:calc(10px + var(--sr));left:calc(10px + var(--sl));width:auto;bottom:calc(66px + var(--sb))}
   .scene.plein.options canvas{height:46%}
   .scene.plein:not(.options) .panneau{transform:translateY(16px)}
 }
