@@ -110,7 +110,7 @@ function bordsBroderie(g, r, x, y, W, H, D) {
   r.putImageData(ri, x, y);
 }
 function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge) {
-  // feuille verte, noire, ou bleue bordée de rouge ; C blanc, ou rouge bordé de blanc
+  // feuille verte, noire, ou bleue bordée de rouge ; C blanc ou rouge
   const variante = img.vertV && img.vertV[feuille + (cRouge ? '|c' : '')];
   const logoVert = devant === 'vert' && img.vert, vertImg = variante || img.vert;
   const bordVert = feuille === 'bleu' && variante ? COUL.rouge : COUL.blanc;
@@ -853,12 +853,12 @@ async function construire() {
   try { await Promise.race([document.fonts.load(`400px ${ATHL}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
   // feuille recolorée : le vert #14904d du SVG de 1910-1911 devient noir, ou bleu (bordé de rouge à l'atlas)
   const svgVert = await fetch(LOGOS.anciens[1].src).then(r => r.ok ? r.text() : '').catch(() => '');
-  // variantes : feuille (vert #14904d → noir ou bleu) × C (blanc #fcfdfb → rouge bordé de blanc, le contour peint sous le C)
+  // variantes : feuille (vert #14904d → noir ou bleu) × C (blanc #fcfdfb → rouge)
   const C_ROUGE = /(\.cls-1\s*\{\s*fill:\s*)#fcfdfb;/;
   const variante = (feuille, cRouge) => {
     if (!svgVert.includes('#14904d') || (cRouge && !C_ROUGE.test(svgVert))) return null;
     let t = feuille ? svgVert.replaceAll('#14904d', feuille) : svgVert;
-    if (cRouge) t = t.replace(C_ROUGE, `$1${COUL.rouge}; stroke: #fcfdfb; stroke-width: 0.75; stroke-linejoin: round; paint-order: stroke;`);
+    if (cRouge) t = t.replace(C_ROUGE, `$1${COUL.rouge};`);
     return charger(URL.createObjectURL(new Blob([t], { type: 'image/svg+xml' })));
   };
   const cles = [['noir', '#0d0e10', 0], ['bleu', COUL.bleu, 0], ['vert|c', null, 1], ['noir|c', '#0d0e10', 1], ['bleu|c', COUL.bleu, 1]];
