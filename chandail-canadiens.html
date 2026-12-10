@@ -113,6 +113,33 @@ a{color:var(--accent)}
 .pastilles button{width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line2);cursor:pointer;position:relative}
 .pastilles button[data-c="auto"]{width:auto;padding:0 10px;border-radius:999px;background:var(--panel);font-size:12px;font-weight:500}
 .pastilles button[aria-checked="true"]{box-shadow:0 0 0 2px var(--panel2),0 0 0 4px var(--accent)}
+/* devant du chandail : tuiles HABS et anciens logos */
+.tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.tuiles button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:74px;padding:6px 4px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);cursor:pointer;font-size:11.5px;color:var(--muted)}
+.tuiles button img{height:38px;max-width:100%;object-fit:contain;filter:drop-shadow(0 0 1px rgba(255,255,255,.55))}
+.tuiles button b{font-family:var(--f-display);font-size:19px;letter-spacing:.04em;color:var(--text,inherit);line-height:38px}
+.tuiles button:hover{border-color:var(--accent)}
+.tuiles button[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent);color:inherit}
+.note{margin:0 0 12px;font-size:12px;color:var(--muted)}
+/* couleurs : une puce par zone, et la palette */
+.puces-rang{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.puce{display:inline-flex;align-items:center;gap:7px;padding:5px 10px 5px 6px;border-radius:999px;border:1px solid var(--line2);background:var(--panel);cursor:pointer;font-size:12.5px}
+.puce i{width:16px;height:16px;border-radius:50%;border:1px solid var(--line2);flex:none}
+.puce:hover{border-color:var(--accent)}
+.puce.choisie{border-color:var(--accent)}
+.lien{border:0;background:none;padding:0;margin:0 0 12px;color:var(--accent);cursor:pointer;font-size:12.5px;text-decoration:underline}
+.lien:disabled{color:var(--muted);text-decoration:none;cursor:default;opacity:.6}
+.palette{position:fixed;z-index:1200;width:232px;padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--panel);box-shadow:0 12px 34px rgba(0,0,0,.45)}
+.palette[hidden]{display:none}
+.palette-titre{margin:0 0 10px;font-size:13px;font-weight:600}
+.palette-choix{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.palette-choix button,.palette-libre{aspect-ratio:1;border-radius:50%;border:1px solid var(--line2);cursor:pointer;padding:0;position:relative}
+.palette-choix button[aria-pressed="true"],.palette-libre.active{box-shadow:0 0 0 2px var(--panel),0 0 0 4px var(--accent)}
+.palette-libre{display:grid;place-items:center;background:conic-gradient(#e33,#ec3,#3c5,#3cc,#35e,#c3c,#e33);color:#fff;font-size:20px;font-weight:600;text-shadow:0 1px 2px rgba(0,0,0,.6);overflow:hidden}
+.palette-libre input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}
+.palette-pied{display:flex;justify-content:space-between;gap:8px}
+.palette-pied button{border:1px solid var(--line2);background:var(--panel2);border-radius:999px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+.palette-pied button:disabled{opacity:.45;cursor:default}
 .couleurs{display:flex;gap:8px;margin-top:6px}
 .couleurs span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .couleurs i{width:16px;height:16px;border-radius:4px;border:1px solid var(--line2)}
@@ -149,7 +176,7 @@ ul.elements li{margin:4px 0}
   <section class="scene" aria-label="Uniforme en 3D : glisser pour tourner, pincer ou molette pour zoomer">
     <canvas id="vue3d"></canvas>
     <div class="charge" id="charge">Couture de l’uniforme…</div>
-    <div class="aide">Glisser pour tourner · molette ou pincer pour zoomer</div>
+    <div class="aide">Glisser pour tourner · toucher une partie pour la colorer</div>
     <div class="tenue" role="group" aria-label="Tenue">
       <button type="button" data-mode="complet" aria-pressed="true">Uniforme</button>
       <button type="button" data-mode="chandail" aria-pressed="false">Chandail</button>
@@ -196,6 +223,17 @@ ul.elements li{margin:4px 0}
             <button type="button" role="radio" data-c="noir" aria-checked="false" aria-label="Noir" style="background:#030304"></button>
           </div>
         </div>
+      </div>
+      <div class="groupe" role="group" aria-labelledby="g-devant">
+        <p class="groupe-titre" id="g-devant">Devant du chandail</p>
+        <div class="tuiles" id="tuiles" role="radiogroup" aria-labelledby="g-devant"></div>
+        <p class="note">Le logo choisi quitte la rangée du dos.</p>
+      </div>
+      <div class="groupe" role="group" aria-labelledby="g-coul">
+        <p class="groupe-titre" id="g-coul">Couleurs partout</p>
+        <p class="note">Touche une partie de l'uniforme pour changer sa couleur (même un logo du dos), ou choisis-la ici.</p>
+        <div id="puces"></div>
+        <button type="button" class="lien" id="defaut" disabled>Remettre toutes les couleurs d'origine</button>
       </div>
       <div class="groupe" role="group" aria-labelledby="g-vert">
         <p class="groupe-titre" id="g-vert">Logo vert de 1910-1911</p>
@@ -259,6 +297,8 @@ ul.elements li{margin:4px 0}
         <li><b>Corps noir</b>, avec la bande de poitrine du chandail d'origine, divisée en trois lignes : bleu, blanc, rouge. Elle fait le tour du corps et revient aux coudes.</li>
         <li><b>« HABS »</b> en noir dans la bande, un peu moins haut qu'elle, pour qu'on voie les trois couleurs autour. Variante (bascule « Logo vert au devant ») : le logo vert de 1910-1911 en écusson principal au devant, centré sur la bande ; il quitte alors la rangée du dos.</li>
         <li><b>Le CH</b> sur chaque épaule.</li>
+        <li><b>Devant au choix</b> : « HABS », ou l'un des cinq anciens logos, brodé et centré sur la bande ; le logo choisi quitte la rangée du dos, et les numéros prennent ses couleurs.</li>
+        <li><b>Couleurs partout</b> : on touche une partie de l'uniforme (chandail, lignes de la bande, lettres, nom, numéro, chaque partie d'un ancien logo, culottes, bas, gants, casque, patins) et on choisit sa couleur dans la palette, ou une couleur libre.</li>
         <li><b>Dans le dos</b> : le nom, puis le numéro, grand (34,5 cm), qui passe par-dessus la bande, le haut du trou du 6 au niveau du haut de la blanche ; sous le numéro, les cinq anciens logos du club, brodés, en rangée, du plus vieux (1909) au plus récent (1917). Les numéros (dos, manches, casque) s'assortissent au logo principal : noirs bordés de rouge avec HABS ; avec le logo vert au devant, de la couleur de la feuille, bordés comme elle (vert ou noir bordé de blanc, bleu bordé de rouge).</li>
         <li><b>Le reste de l'uniforme</b>, dans le même thème : culottes noires avec une bande bleu-blanc-rouge sur le côté de chaque jambe et le CH brodé sur la cuisse gauche ; bas noirs avec la bande à trois lignes au mollet ; gants noirs avec la bande sur la manchette et la paume en suède ; casque noir lustré avec visière, numéros sur les côtés et derrière, écusson de la LNH ; patins noirs à lacets blancs, lames d'acier.</li>
         <li><b>Fabrication</b> d'après de vrais chandails des Canadiens : numéros et lettres en sergé cousu avec point zigzag, logos brodés, coutures à double aiguille, bas arrondi plus long derrière, col croisé en V qui se relève derrière le cou, avec pièce de menton portant l'écusson de la LNH, ruban d'encolure et bande tricolore au centre du dos (pièce de menton et intérieur du col noirs plutôt que blancs), poignets en bande repliée, filet aéré sous les bras, numéros sur les manches, étiquette au bas.</li>
@@ -273,6 +313,6 @@ ul.elements li{margin:4px 0}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js" integrity="sha384-NG9Vjao8FDKsRPhzsQGvMRSCrkgzJlysZlYZ69P52mH1tEpkurCHq0M8jbSP7/gl" crossorigin="anonymous"></script>
 <script src="chandail-forme.js?v=4"></script>
-<script src="chandail-canadiens.js?v=28"></script>
+<script src="chandail-canadiens.js?v=29"></script>
 </body>
 </html>

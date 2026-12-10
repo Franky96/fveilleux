@@ -21,13 +21,22 @@ const LOGOS = {
     { src: 'chandail/1917-1918.svg', an: '1917-1918', nom: 'Premier « CH »' },
   ],
 };
+/* Anciens logos : parties qu'on peut recolorer (couleur d'origine dans le SVG, nom), côté de la zone au devant (m), et les
+   deux parties dont le numéro prend les couleurs quand le logo est au devant (indice de partie, ou 'b' : contour brodé). */
+const PARTIES = [
+  { p: [['#263b82', 'C']], devant: 0.28, num: [0, 'b'] },
+  { p: [['#14904d', 'Feuille'], ['#fcfdfb', 'C ou lettres']], devant: 0.27, num: [0, 'b'] },
+  { p: [['#fff', 'Feuille'], ['#ca2037', 'Bordure'], ['#263b81', 'Lettres']], devant: 0.29, num: [0, 1] },
+  { p: [['#ca202b', 'Lettres'], ['#253c84', 'Liséré']], devant: 0.34, num: [0, 'b'] },
+  { p: [['#c8102e', 'C'], ['#fff', 'Blanc'], ['#003087', 'H et liséré']], devant: 0.36, num: [0, 'b'] },
+];
 const charger = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i.naturalWidth ? i : null); i.onerror = () => ok(null); i.src = src; });
 
 /* ---------- atlas : couleurs (tAtlas) et relief (tRelief : gris = hauteur, une couche de sergé = 85) ---------- */
 const AT = 2048;
 const ZONES = {   // [x, y, l, h] en pixels, et hauteur réelle en m
   habs: [0, 0, 2048, 512, 0.15],
-  vert: [0, 0, 512, 512, 0.27],      // logo vert de 1910-1911 au devant, à la place de HABS (même place de l'atlas)
+  vert: [0, 0, 512, 512, 0.27],      // ancien logo au devant, à la place de HABS (même place de l'atlas ; côté réel : PARTIES[i].devant)
   nom: [0, 512, 2048, 256, 0.095],
   num: [0, 768, 1024, 768, 0.40],
   numM: [1024, 1280, 512, 256, 0.085],
@@ -110,33 +119,27 @@ function bordsBroderie(g, r, x, y, W, H, D) {
   for (let k = 0; k < N; k++) rd[k * 4 + 1] = dedans(k) ? Math.round(255 * Math.max(0, 1 - d[k] / 3 / D)) : 0;
   r.putImageData(ri, x, y);
 }
-function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge, cac, choixNum = {}) {
-  // feuille verte, noire, ou bleue bordée de rouge ; C blanc ou rouge
-  const variante = img.vertV && img.vertV[feuille + (cRouge ? '|c' : '') + (cac ? '|cac' : '')];
-  const logoVert = devant === 'vert' && img.vert, vertImg = variante || img.vert;
-  const bordVert = feuille === 'bleu' && variante ? COUL.rouge : COUL.blanc;
-  // numéros assortis au logo principal : avec le logo vert au devant, couleur de la feuille bordée comme elle ;
-  // avec HABS, noir bordé de rouge
-  const FEUILLE = { vert: '#14904d', noir: '#030304', bleu: COUL.bleu };
-  const auto = logoVert ? { fond: (variante || feuille === 'vert') && FEUILLE[feuille] || FEUILLE.vert, bord: bordVert } : { fond: '#030304', bord: COUL.rouge };
-  // choix de l'utilisateur pour chaque couche du numéro (intérieur, contour) : bleu, blanc, rouge ou noir ; sinon assorti au logo
-  const coulNum = { fond: COUL_NUM[choixNum.fond] || auto.fond, bord: COUL_NUM[choixNum.bord] || auto.bord };
+/* e : { nom, num, devant (indice du logo au devant, ou null : HABS), imgs (les 5 anciens logos, recolorés), bords (couleur du
+   contour brodé de chacun), coul: { habs, nom, numFond, numBord }, ch, lnh }. Rend la liste des logos de la rangée du dos. */
+function dessinerAtlas(cv, rv, e) {
+  const { nom, num, img = e, coul } = e, logoD = e.devant !== null && e.imgs[e.devant];
+  const coulNum = { fond: coul.numFond, bord: coul.numBord };
   const g = cv.getContext('2d'), r = rv.getContext('2d');
   g.clearRect(0, 0, AT, AT); r.fillStyle = '#000'; r.fillRect(0, 0, AT, AT);
-  // HABS : grosses lettres de sergé noir (trait épaissi de 8 % de la taille), 12,5 cm de haut dans la bande de 15,
-  // cousues au point zigzag, avec leur ombre sur la bande
-  if (logoVert) { const [x, y, l, h] = ZONES.vert; imageDans(g, r, vertImg, x, y, l, h, 120, 0.03, 9, 9.5, bordVert); }
+  // devant : un ancien logo brodé, ou HABS en grosses lettres de sergé (trait épaissi de 8 % de la taille), 14,2 cm de haut
+  // dans la bande de 15, cousues au point zigzag, avec leur ombre sur la bande
+  if (logoD) { const [x, y, l, h] = ZONES.vert; imageDans(g, r, logoD, x, y, l, h, 120, 0.03, 9, 9.5, e.bords[e.devant]); }
   else { const [x, y, l, h, m] = ZONES.habs, cap = 0.142 / m * h, EP = 0.08;
     for (const c of [g, r]) { c.save(); c.beginPath(); c.rect(x, y, l, h); c.clip(); }
     g.font = `400px ${ATHL}`; const me = g.measureText('HABS'), hc = (me.actualBoundingBoxAscent + me.actualBoundingBoxDescent) || 290;
     const taille = cap / (hc / 400 + EP);
     g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.9 / (g.measureText('HABS').width + taille * EP * 4));
-    couche(g, r, (c, col) => { const fin = texte(c, 'HABS', taille, x + l / 2, y + h / 2, sx); c.lineJoin = 'round'; c.lineWidth = taille * EP; c.strokeStyle = col; c.strokeText('HABS', 0, 0); c.fillStyle = col; c.fillText('HABS', 0, 0); fin(); }, '#030304', 120, 14, 2);
+    couche(g, r, (c, col) => { const fin = texte(c, 'HABS', taille, x + l / 2, y + h / 2, sx); c.lineJoin = 'round'; c.lineWidth = taille * EP; c.strokeStyle = col; c.strokeText('HABS', 0, 0); c.fillStyle = col; c.fillText('HABS', 0, 0); fin(); }, coul.habs, 120, 14, 2);
     g.restore(); r.restore(); }
   // nom : sergé blanc
   { const [x, y, l, h, m] = ZONES.nom, t = (nom || '').toUpperCase();   // 7 cm de corps (capitales d'environ 5 cm), au plus 46 cm de large
     if (t) { const taille = h * 0.74; g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, Math.min(l * 0.96, 0.46 * h / m) / g.measureText(t).width);
-      couche(g, r, (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.fillStyle = col; c.fillText(t, 0, 0); fin(); }, COUL.blanc, 85, 8); } }
+      couche(g, r, (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.fillStyle = col; c.fillText(t, 0, 0); fin(); }, coul.nom, 85, 8); } }
   // numéros : sergé sur une couche qui déborde (le contour), cousus au zigzag ; couleurs assorties au logo (dos, manches, casque)
   numero(g, r, ZONES.num, String(num ?? ''), -0.03, 0.345, coulNum);   // dos : 34,5 cm, le haut du trou du 6 sur le haut de la blanche ; chiffres rapprochés de 3 cm
   numero(g, r, ZONES.numM, String(num ?? ''), 0, 0, coulNum);               // manches
@@ -150,9 +153,10 @@ function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge, cac, choi
     g.fillStyle = COUL.blanc; g.font = `${h * 0.4}px ${ATHL}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('54', x + l * 0.7, y + h * 0.53); }
   // écusson de la LNH, au bas du V du col
   { const [x, y, l, h] = ZONES.lnh; if (img.lnh) imageDans(g, r, img.lnh, x, y, l, h, 110, 0.02, 0, 6); }
-  // anciens logos : écussons brodés
-  // (avec le logo vert au devant, il n'est plus dans la rangée du dos)
-  img.anciens.filter(im => !(logoVert && im === img.vert)).map(im => im === img.vert ? vertImg : im).forEach((im, i) => { const [x, y, l, h] = ZONES['v' + i]; imageDans(g, r, im, x, y, l, h, 120, 0.05, 7, 14, im === vertImg ? bordVert : COUL.blanc); });
+  // anciens logos : écussons brodés ; celui du devant n'est plus dans la rangée du dos
+  const rangee = e.imgs.map((im, k) => im && !(logoD && k === e.devant) ? k : -1).filter(k => k >= 0);
+  rangee.forEach((k, n) => { const [x, y, l, h] = ZONES['v' + n]; imageDans(g, r, e.imgs[k], x, y, l, h, 120, 0.05, 7, 14, e.bords[k]); });
+  return rangee;
 }
 // numéro du dos : 34,5 cm avec son contour ; placé pour que le haut du trou du 6 (vu, contour compris) tombe
 // sur le haut de la blanche de la bande. Le trou du 6 de Graduate monte à 42,4 % du chiffre (mesuré au canevas).
@@ -187,7 +191,8 @@ uniform vec2 sDevant, sNom, sNum, sNumM, sCH, sTag, sV, sLnh;
 uniform float yLogos, pasLogos, yNum;
 uniform float nV;
 varying vec3 vPosO; varying vec3 vNorO; varying float vAO;
-const vec3 cNoir = ${lin(COUL.noir)}, cBleu = ${lin(COUL.bleu)}, cBlanc = ${lin(COUL.blanc)}, cRouge = ${lin(COUL.rouge)}, cDedans = ${lin('#0a0b0c')};
+uniform vec3 cNoir, cBleu, cBlanc, cRouge, cDedans, cCulottes, cBas, cPatins, cCasque, cGants;   // couleurs au choix (zones de COULEURS)
+const vec3 cLacet = ${lin(COUL.blanc)};
 const float PI = 3.14159265;
 float gH = 0.0, gBrille = 0.0, gAA = 1e-4, gCouvre = 0.0;
 float th(float x) { float e = exp(2.0 * clamp(x, -9.0, 9.0)); return (e - 1.0) / (e + 1.0); }
@@ -415,7 +420,10 @@ const atlasCv = document.createElement('canvas'), reliefCv = document.createElem
 atlasCv.width = atlasCv.height = reliefCv.width = reliefCv.height = AT;
 const atlas = new THREE.CanvasTexture(atlasCv), relief = new THREE.CanvasTexture(reliefCv);
 atlas.anisotropy = relief.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy());
+const coulU = h => new THREE.Color(h).convertSRGBToLinear();
 const U = {
+  cNoir: { value: coulU(COUL.noir) }, cBleu: { value: coulU(COUL.bleu) }, cBlanc: { value: coulU(COUL.blanc) }, cRouge: { value: coulU(COUL.rouge) }, cDedans: { value: coulU('#0a0b0c') }, cBords: { value: coulU(COUL.noir) },
+  cCulottes: { value: coulU(COUL.noir) }, cBas: { value: coulU(COUL.noir) }, cPatins: { value: coulU('#0b0c0e') }, cCasque: { value: coulU('#060708') }, cGants: { value: coulU('#0a0b0d') },
   tAtlas: { value: atlas }, tRelief: { value: relief }, nV: { value: 0 },
   rDevant: { value: rectUV('habs') }, yDevant: { value: (BANDE.bas + BANDE.haut) / 2 }, brodeDevant: { value: 0 }, kBande: { value: 1 / 3 }, bandeVisible: { value: 1 }, manchesVisible: { value: 1 }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
   rV0: { value: rectUV('v0') }, rV1: { value: rectUV('v1') }, rV2: { value: rectUV('v2') }, rV3: { value: rectUV('v3') }, rV4: { value: rectUV('v4') },
@@ -447,7 +455,7 @@ const GLSL_PIECE = {
   culottes: `
 vec3 piece(vec3 p, vec3 n) {
   gAA = max(length(fwidth(p)), 2e-5);
-  vec3 col = cNoir;
+  vec3 col = cCulottes;
   float ax = abs(p.x), ang = atan(p.z, ax - ${CULOTTES.cx}), arc = ang * 0.115, wa = max(fwidth(arc), 1e-4) * 0.75;
   // bande tricolore verticale sur le côté de chaque jambe : bleu devant, blanc, rouge derrière
   col = mix(col, tricolore(arc, -0.024, 0.024, wa), bandes(arc, -0.024, 0.024, wa));
@@ -463,7 +471,7 @@ float relief(vec3 p) { return 0.0; }`,
   bas: `
 vec3 piece(vec3 p, vec3 n) {
   gAA = max(length(fwidth(p)), 2e-5);
-  vec3 col = cNoir;
+  vec3 col = cBas;
   float w = max(fwidth(p.y), 1e-4) * 0.75, cx = 0.100 + 0.008 * smoothstep(-0.55, -0.10, p.y), ax = abs(p.x) - cx;
   if (bandeVisible > 0.5) {                                                         // sans bande : bas tout noirs
     col = mix(col, tricolore(p.y, ${f4(BAS.bande[0])}, ${f4(BAS.bande[1])}, w), bandes(p.y, ${f4(BAS.bande[0])}, ${f4(BAS.bande[1])}, w));
@@ -478,7 +486,7 @@ float relief(vec3 p) { float cx = 0.100 + 0.008 * smoothstep(-0.55, -0.10, p.y),
   patins: `
 vec3 piece(vec3 p, vec3 n) {
   gAA = max(length(fwidth(p)), 2e-5);
-  vec3 col = ${lin('#0b0c0e')};
+  vec3 col = cPatins;
   float ax = abs(p.x) - ${PATIN.x}, ys = ${f4(PATIN.semelle)};
   if (p.y < ys + 0.007) { col = ${lin('#161719')}; gRugo = 0.55; gClear = 0.0; }        // tranche de la semelle
   couture(col, p.y - (ys + 0.016), p.z * 0.8 + ax, 0.0);
@@ -492,7 +500,7 @@ vec3 piece(vec3 p, vec3 n) {
     else if (abs(ax) < hw) {
       float u = ax / hw, l = min(abs(f - (u + 1.0) * 0.5), abs(f - (1.0 - u) * 0.5));
       float lacet = 1.0 - smoothstep(0.11, 0.15, l);
-      col = mix(col, cBlanc * 0.8, lacet); gH += lacet * 0.0014; if (lacet > 0.5) { gRugo = 0.85; gClear = 0.0; }
+      col = mix(col, cLacet * 0.8, lacet); gH += lacet * 0.0014; if (lacet > 0.5) { gRugo = 0.85; gClear = 0.0; }
     }
   }
   // haut de la tige : col rembourré
@@ -507,7 +515,7 @@ vec3 piece(vec3 p, vec3 n) {
   float dO = abs(ellipsoideD(q, R)), dI = abs(ellipsoideD(q, R - ${CASQUE.ep})), bord = p.y - (0.99 + 0.093 * smoothstep(0.02, 0.095, p.z));
   if (dI < dO && bord > 0.0035) { gRugo = 0.95; gClear = 0.0; return ${lin('#1b1c1f')}; }   // mousse intérieure
   if (bord < 0.0035) { gRugo = 0.7; gClear = 0.0; return ${lin('#0a0a0b')}; }               // bord de caoutchouc
-  vec3 col = ${lin('#060708')};
+  vec3 col = cCasque;
   // évents du dessus et de l'arrière
   float ev = 1.0;
   for (int i = 0; i < 4; i++) { float xk = float(i) < 1.5 ? (float(i) < 0.5 ? -0.062 : -0.022) : (float(i) < 2.5 ? 0.022 : 0.062);
@@ -530,7 +538,7 @@ vec3 piece(vec3 p, vec3 n) {
   gAA = max(length(fwidth(p)), 2e-5);
   vec3 A = vec3(${MANCHE.ax}, ${MANCHE.ay}, 0.0), d = vec3(${MANCHE.cos}, -${MANCHE.sin}, 0.0), o = vec3(${MANCHE.sin}, ${MANCHE.cos}, 0.0);
   float u = dot(p - A, d), w = dot(p - A, o), v = p.z, nw = dot(n, o), wu = max(fwidth(u), 1e-4) * 0.75;
-  vec3 col = ${lin('#0a0b0d')};
+  vec3 col = cGants;
   if (u < ${GANT.poignet}) { if (bandeVisible > 0.5) {                             // manchette : bande tricolore, bleu vers l'épaule (sauf sans bande)
     col = mix(col, tricolore(-u, -0.80, -0.745, wu), bandes(u, 0.745, 0.80, wu));
     for (int i = 0; i < 4; i++) couture(col, u - (0.745 + float(i) * 0.018333), atan(v, w) * 0.06, 0.0);
@@ -619,18 +627,18 @@ dessinerRuban(null);
 function matBande(type) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.88, sheen: 0.26, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x32363c).convertSRGBToLinear(), specularIntensity: 0.6, envMapIntensity: 0.25, side: THREE.DoubleSide });
   m.onBeforeCompile = sh => {
-    sh.uniforms.tRuban = { value: tRuban };
+    sh.uniforms.tRuban = { value: tRuban }; for (const k of ['cBords', 'cBleu', 'cBlanc', 'cRouge']) sh.uniforms[k] = U[k];
     sh.vertexShader = 'attribute vec4 bd; varying vec4 vBd; varying vec3 vPosB;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBd = bd; vPosB = position;');
     sh.fragmentShader = `uniform sampler2D tRuban; varying vec4 vBd; varying vec3 vPosB; float hB = 0.0, lisseB = 0.0;
-      const vec3 cNoirB = ${lin(COUL.noir)}, cBleuB = ${lin(COUL.bleu)}, cBlancB = ${lin(COUL.blanc)}, cRougeB = ${lin(COUL.rouge)};
+      uniform vec3 cBords, cBleu, cBlanc, cRouge;
       float ligneB(float o, float a, float aa) { return 1.0 - smoothstep(0.00028, 0.00028 + aa, abs(o - a)); }
       vec3 bande() {
-        vec3 c = cNoirB; float u = vBd.x, o = vBd.y, w = vBd.z, dessus = step(0.5, vBd.w);
+        vec3 c = cBords; float u = vBd.x, o = vBd.y, w = vBd.z, dessus = step(0.5, vBd.w);
         float aa = max(fwidth(o), 2e-5), pts = step(0.32, fract(u / 0.0034));
         ${type === 'col' ? `
         float cote = 0.5 + 0.5 * cos(6.2832 * u / 0.0026), net = 1.0 - smoothstep(0.4, 1.2, fwidth(u) / 0.0026);
         if (dessus > 0.5 && vPosB.z < 0.0 && abs(vPosB.x) < 0.016) {            // bande tricolore au centre du dos
-          c = vPosB.x > 0.0053 ? cBleuB : vPosB.x < -0.0053 ? cRougeB : cBlancB;
+          c = vPosB.x > 0.0053 ? cBleu : vPosB.x < -0.0053 ? cRouge : cBlanc;
         }
         hB += cote * 0.0004 * net; c *= mix(1.0, 0.74 + 0.48 * cote, net);
         float l = max(ligneB(o, 0.0065, aa), ligneB(o, 0.0105, aa)) * pts * dessus;
@@ -747,27 +755,87 @@ document.querySelectorAll('.tenue button').forEach(b => b.addEventListener('clic
 document.querySelectorAll('.vues button').forEach(b => b.addEventListener('click', () => allerA(b.dataset.vue)));
 cv.addEventListener('pointerdown', () => { if (ctl.autoRotate) { ctl.autoRotate = false; vueActive = ''; document.querySelector('[data-vue="tourne"]').setAttribute('aria-pressed', 'false'); } anim = null; });
 
-/* ---------- personnalisation ---------- */
+/* ---------- personnalisation ----------
+   perso.devant : 'habs', ou l'indice (0 à 4) de l'ancien logo mis au devant (il quitte alors la rangée du dos).
+   perso.coul : { zone: '#rrggbb' }, les couleurs choisies. Zones fixes (COULEURS), et pour chaque ancien logo
+   « L<i>.<j> » (partie j de PARTIES[i]) et « L<i>.b » (contour brodé). Une zone absente garde sa couleur d'origine. */
 const PREF = 'chandailHabs';
-let perso = { nom: 'VEILLEUX', num: '96' }, IMG = { ch: null, anciens: [] };
+let perso = { nom: 'VEILLEUX', num: '96' }, IMG = { ch: null, lnh: null, base: [] }, SVG = [], rangee = [], autoNum = { fond: '#030304', bord: COUL.rouge };
 try { perso = { ...perso, ...JSON.parse(localStorage.getItem(PREF) || '{}') }; } catch (e) {}
+if (perso.devant === 'vert') perso.devant = 1;                                  // ancien réglage « logo vert au devant »
+if (!(Number.isInteger(perso.devant) && PARTIES[perso.devant])) perso.devant = 'habs';
+perso.coul = perso.coul && typeof perso.coul === 'object' ? perso.coul : {};
+for (const k of ['numFond', 'numBord']) { if (COUL_NUM[perso[k]]) perso.coul[k] = COUL_NUM[perso[k]]; delete perso[k]; }   // anciens choix par nom
+const sauver = () => { try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {} };
 $('nom').value = perso.nom; $('numero').value = perso.num;
 let attente = 0;
+
+// zones de couleur fixes : [nom, couleur d'origine, uniforme du nuanceur (sinon : repeint dans l'atlas), section du panneau]
+const COULEURS = {
+  corps: ['Chandail', COUL.noir, 'cNoir', 0], bords: ['Col, poignets et ourlet', COUL.noir, 'cBords', 0],
+  bandeH: ['Bande, ligne du haut', COUL.bleu, 'cBleu', 0], bandeM: ['Bande, ligne du milieu', COUL.blanc, 'cBlanc', 0], bandeB: ['Bande, ligne du bas', COUL.rouge, 'cRouge', 0],
+  habs: ['Lettres HABS', '#030304', '', 0], nom: ['Nom', COUL.blanc, '', 0], numFond: ['Numéro, intérieur', '', '', 0], numBord: ['Numéro, contour', '', '', 0],
+  culottes: ['Culottes', COUL.noir, 'cCulottes', 2], bas: ['Bas', COUL.noir, 'cBas', 2], gants: ['Gants', '#0a0b0d', 'cGants', 2], casque: ['Casque', '#060708', 'cCasque', 2], patins: ['Patins', '#0b0c0e', 'cPatins', 2],
+};
+const PALETTE = [['Noir', COUL.noir], ['Bleu', COUL.bleu], ['Blanc', COUL.blanc], ['Rouge', COUL.rouge], ['Vert', '#14904d'], ['Gris', '#8d9299'], ['Or', '#c9a227']];
+const hex6 = c => { c = String(c).toLowerCase(); return c.length === 4 ? '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c; };
+const zoneLogo = id => { const m = /^L(\d)\.(\d|b)$/.exec(id); return m && PARTIES[+m[1]] ? [+m[1], m[2] === 'b' ? 'b' : +m[2]] : null; };
+const devantIdx = () => Number.isInteger(perso.devant) && IMG.base[perso.devant] ? perso.devant : null;
+// couleur d'une partie de logo : le choix de l'utilisateur, sinon les bascules du logo de 1910-1911, sinon l'origine
+const partieDefaut = (i, j) => (i === 1 && (j === 0 ? (perso.noir ? '#0d0e10' : perso.bleuRouge ? COUL.bleu : '') : (perso.cRouge ? COUL.rouge : ''))) || PARTIES[i].p[j][0];
+const partie = (i, j) => perso.coul[`L${i}.${j}`] || partieDefaut(i, j);
+const bordDefaut = i => i === 1 && perso.bleuRouge ? COUL.rouge : COUL.blanc;
+const bordLogo = i => perso.coul[`L${i}.b`] || bordDefaut(i);
+const defautZone = id => { const l = zoneLogo(id); return l ? (l[1] === 'b' ? bordDefaut(l[0]) : partieDefaut(l[0], l[1])) : id === 'numFond' ? autoNum.fond : id === 'numBord' ? autoNum.bord : COULEURS[id][1]; };
+const coulZone = id => perso.coul[id] || defautZone(id);
+const nomZone = id => { const l = zoneLogo(id); return l ? `Logo ${LOGOS.anciens[l[0]].an} : ${l[1] === 'b' ? 'contour brodé' : PARTIES[l[0]].p[l[1]][1].toLowerCase()}` : COULEURS[id][0]; };
+
+/* logos recolorés : on remplace les couleurs d'origine dans le texte du SVG, et on charge l'image obtenue (gardée en cache).
+   Pour le logo de 1910-1911, la bascule « CAC » remplace d'abord le C par les lettres du logo de 1912-1913 : la feuille est
+   percée en forme de C (2e sous-tracé de son .cls-3, après « m »), on la remplit, puis on pose le tracé des lettres
+   (boîte dans son SVG : x 9,409, y 14,557, 10,959 × 7,238) à 82 %, centré en (10,2 ; 12,0). */
+const TROU_C = /(<path class="cls-3" d=")(M[^m"]*)m[^"]*"/, TRACE_C = /<path class="cls-1" d="[^"]*"/;
+const K_CAC = 0.82, posCAC = `translate(${(10.2 - K_CAC * (9.409 + 10.959 / 2)).toFixed(3)} ${(12.0 - K_CAC * (14.557 + 7.238 / 2)).toFixed(3)}) scale(${K_CAC})`;
+const cacheLogo = new Map(), dernierLogo = [];
+function texteLogo(i) {
+  let t = SVG[i]; if (!t) return '';
+  if (i === 1 && perso.cac) { const d = (SVG[2].match(/<path class="cls-3" d="([^"]+)"/) || [])[1];
+    if (d && TROU_C.test(t) && TRACE_C.test(t)) t = t.replace(TROU_C, '$1$2"').replace(TRACE_C, `<path class="cls-1" transform="${posCAC}" d="${d}"`); }
+  const table = {}; PARTIES[i].p.forEach(([o], j) => { const c = partie(i, j); if (hex6(c) !== hex6(o)) table[hex6(o)] = c; });
+  return Object.keys(table).length ? t.replace(/#[0-9a-fA-F]{3,8}\b/g, m => table[hex6(m)] || m) : t;
+}
+function imgLogo(i) {
+  const base = IMG.base[i], t = texteLogo(i);
+  if (!base || !t || t === SVG[i]) return (dernierLogo[i] = base);
+  const c = cacheLogo.get(t);
+  if (c && !c.then) return (dernierLogo[i] = c);
+  if (!c) cacheLogo.set(t, charger(URL.createObjectURL(new Blob([t], { type: 'image/svg+xml' }))).then(im => { cacheLogo.set(t, im || base); redessiner(); }));
+  return dernierLogo[i] || base;                                               // en attendant : l'image d'avant
+}
+function appliquerCouleurs() {
+  for (const k in COULEURS) if (COULEURS[k][2]) U[COULEURS[k][2]].value.set(coulZone(k)).convertSRGBToLinear();
+  U.cDedans.value.set(perso.coul.corps || '#0a0b0c').convertSRGBToLinear(); if (perso.coul.corps) U.cDedans.value.multiplyScalar(0.5);   // l'envers, plus sombre
+}
 const redessiner = () => {
-  const vert = perso.devant === 'vert' && !!IMG.vert, k = vert ? 'vert' : 'habs';
-  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir ? 'noir' : perso.bleuRouge ? 'bleu' : 'vert', !!perso.cRouge, !!perso.cac, { fond: perso.numFond, bord: perso.numBord }); atlas.needsUpdate = relief.needsUpdate = true;
+  const d = devantIdx(), imgs = PARTIES.map((_, i) => imgLogo(i)), bords = PARTIES.map((_, i) => bordLogo(i));
+  // numéros assortis au logo du devant (deux de ses couleurs) ; avec HABS, noirs bordés de rouge
+  autoNum = { fond: '#030304', bord: COUL.rouge };
+  if (d !== null) { const c = k => k === 'b' ? bords[d] : partie(d, k), [a, b] = PARTIES[d].num; autoNum = { fond: c(a) === '#0d0e10' ? '#030304' : c(a), bord: c(b) }; }
+  rangee = dessinerAtlas(atlasCv, reliefCv, { nom: perso.nom, num: perso.num, devant: d, imgs, bords, ch: IMG.ch, lnh: IMG.lnh,
+    coul: { habs: coulZone('habs'), nom: coulZone('nom'), numFond: coulZone('numFond'), numBord: coulZone('numBord') } });
+  atlas.needsUpdate = relief.needsUpdate = true;
   U.kBande.value = perso.bandeLarge ? 0.15 : perso.bandeMoyenne ? 0.24 : 1 / 3;   // blanc large : bleu et rouge de 2,25 cm ; moyen : de 3,6 cm
   // le numéro suit le haut de la blanche (sans bande : place de la bande d'origine)
   U.yNum.value = yNumPour(BANDE.haut - (BANDE.haut - BANDE.bas) * (perso.sansBande ? 1 / 3 : U.kBande.value));
   U.bandeVisible.value = perso.sansBande ? 0 : 1;                  // sans bande : ni à la poitrine, ni aux coudes, ni aux bas, ni aux gants
   U.manchesVisible.value = perso.sansManches ? 0 : 1;              // manches sans bande : seulement les coudes
-  // devant : HABS en sergé dans la bande, ou le logo vert brodé, centré sur la bande comme le CH du chandail d'origine
-  U.rDevant.value = rectUV(k); U.sDevant.value = tailleM(k); U.brodeDevant.value = vert ? 1 : 0;
-  U.nV.value = IMG.anciens.length - (vert && IMG.anciens.includes(IMG.vert) ? 1 : 0);
-  majBascules();
+  // devant : HABS en sergé dans la bande, ou un ancien logo brodé, centré sur la bande comme le CH du chandail d'origine
+  U.rDevant.value = rectUV(d !== null ? 'vert' : 'habs'); U.sDevant.value = d !== null ? tailleM('vert', PARTIES[d].devant) : tailleM('habs'); U.brodeDevant.value = d !== null ? 1 : 0;
+  U.nV.value = rangee.length;
+  appliquerCouleurs(); majBascules(); majCouleurs();
 };
-// bascules : logo vert au devant (sinon HABS), feuille d'érable en noir, bande blanche large, sans bande
-const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bleuRouge: () => !!perso.bleuRouge, cRouge: () => !!perso.cRouge, cac: () => !!perso.cac, bande: () => !!perso.bandeLarge, bandeMoyenne: () => !!perso.bandeMoyenne, sansBande: () => !!perso.sansBande, sansManches: () => !!perso.sansManches || !!perso.sansBande };
+// bascules : logo de 1910-1911 au devant (sinon HABS ou un autre logo), feuille d'érable en noir, bande blanche large, sans bande…
+const BASCULES = { devant: () => perso.devant === 1, noir: () => !!perso.noir, bleuRouge: () => !!perso.bleuRouge, cRouge: () => !!perso.cRouge, cac: () => !!perso.cac, bande: () => !!perso.bandeLarge, bandeMoyenne: () => !!perso.bandeMoyenne, sansBande: () => !!perso.sansBande, sansManches: () => !!perso.sansManches || !!perso.sansBande };
 const majBascules = () => {
   Object.keys(BASCULES).forEach(id => $(id).setAttribute('aria-checked', String(BASCULES[id]())));
   $('bande').disabled = $('bandeMoyenne').disabled = $('sansManches').disabled = !!perso.sansBande;   // ces deux-là n'ont de sens qu'avec la bande
@@ -775,32 +843,187 @@ const majBascules = () => {
   majNumCoul();
   $('cRouge-txt').textContent = perso.cac ? 'Lettres CAC rouges' : 'C rouge';
   $('manches-note').textContent = perso.sansBande ? '(déjà retirées avec la bande)' : '(la bande de poitrine reste)';
+  document.querySelectorAll('#tuiles button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.d === String(perso.devant))));
 };
-const basculer = { devant: () => { perso.devant = perso.devant === 'vert' ? 'habs' : 'vert'; }, noir: () => { perso.noir = !perso.noir; if (perso.noir) perso.bleuRouge = false; },
-  bleuRouge: () => { perso.bleuRouge = !perso.bleuRouge; if (perso.bleuRouge) perso.noir = false; },   // les deux couleurs de feuille s'excluent
-  cRouge: () => { perso.cRouge = !perso.cRouge; }, cac: () => { perso.cac = !perso.cac; },
+// une bascule de couleur du logo de 1910-1911 reprend la main sur une couleur choisie à la main pour la même partie
+const oublier = (...ids) => ids.forEach(id => delete perso.coul[id]);
+const basculer = { devant: () => { perso.devant = perso.devant === 1 ? 'habs' : 1; },
+  noir: () => { perso.noir = !perso.noir; if (perso.noir) perso.bleuRouge = false; oublier('L1.0', 'L1.b'); },
+  bleuRouge: () => { perso.bleuRouge = !perso.bleuRouge; if (perso.bleuRouge) perso.noir = false; oublier('L1.0', 'L1.b'); },   // les deux couleurs de feuille s'excluent
+  cRouge: () => { perso.cRouge = !perso.cRouge; oublier('L1.1'); }, cac: () => { perso.cac = !perso.cac; },
   bande: () => { perso.bandeLarge = !perso.bandeLarge; if (perso.bandeLarge) perso.bandeMoyenne = false; },
   bandeMoyenne: () => { perso.bandeMoyenne = !perso.bandeMoyenne; if (perso.bandeMoyenne) perso.bandeLarge = false; },   // les deux largeurs s'excluent
   sansBande: () => { perso.sansBande = !perso.sansBande; }, sansManches: () => { perso.sansManches = !perso.sansManches; } };
-// couleurs du numéro : deux rangées de pastilles (intérieur, contour), « Logo » = assorti au logo
+// couleurs du numéro : deux rangées de pastilles (intérieur, contour), « Logo » = assorti au logo ; même réglage que les zones numFond et numBord
 const majNumCoul = () => document.querySelectorAll('.pastilles').forEach(gr => {
-  const v = perso[gr.dataset.couche] || 'auto';
-  gr.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.c === v)));
+  const v = perso.coul[gr.dataset.couche];
+  gr.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.c === 'auto' ? !v : COUL_NUM[b.dataset.c] === v)));
 });
 document.querySelectorAll('.pastilles button').forEach(b => b.addEventListener('click', () => {
-  const k = b.closest('.pastilles').dataset.couche; perso[k] = b.dataset.c === 'auto' ? undefined : b.dataset.c;
-  try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
-  majNumCoul(); redessiner();
+  const k = b.closest('.pastilles').dataset.couche; if (b.dataset.c === 'auto') delete perso.coul[k]; else perso.coul[k] = COUL_NUM[b.dataset.c];
+  sauver(); redessiner();
 }));
-Object.keys(BASCULES).forEach(id => $(id).addEventListener('click', () => {
-  basculer[id](); try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
-  redessiner();
-}));
+Object.keys(BASCULES).forEach(id => $(id).addEventListener('click', () => { basculer[id](); sauver(); redessiner(); }));
+
+/* ----- devant du chandail : HABS ou l'un des cinq anciens logos ----- */
+$('tuiles').innerHTML = `<button type="button" role="radio" data-d="habs" aria-checked="false"><b>HABS</b><span>Lettres</span></button>`
+  + LOGOS.anciens.map((l, i) => `<button type="button" role="radio" data-d="${i}" aria-checked="false" title="${l.nom}"><img src="${l.src}" alt=""><span>${l.an.slice(0, 4)}</span></button>`).join('');
+$('tuiles').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; perso.devant = b.dataset.d === 'habs' ? 'habs' : +b.dataset.d; sauver(); redessiner(); });
+
+/* ----- couleurs : une puce par zone dans le panneau, et la palette, ouverte par une puce ou en touchant l'uniforme ----- */
+const zonesPanneau = () => {
+  const d = devantIdx(), L = [[], [], []];
+  for (const k in COULEURS) if (k !== 'habs' || d === null) L[COULEURS[k][3]].push(k);
+  if (d !== null) { PARTIES[d].p.forEach((_, j) => L[1].push(`L${d}.${j}`)); L[1].push(`L${d}.b`); }
+  return L;
+};
+let clePuces = '';
+function majCouleurs() {
+  const L = zonesPanneau(), cle = JSON.stringify(L), titres = ['Chandail', `Logo du devant${devantIdx() !== null ? ' (' + LOGOS.anciens[devantIdx()].an + ')' : ''}`, 'Équipement'];
+  if (cle !== clePuces) { clePuces = cle;
+    $('puces').innerHTML = L.map((ids, s) => ids.length ? `<p class="sous-titre">${titres[s]}</p><div class="puces-rang">` + ids.map(id => `<button type="button" class="puce" data-zone="${id}"><i></i><span>${(zoneLogo(id) ? nomZone(id).split(' : ')[1] : nomZone(id)).replace(/^./, c => c.toUpperCase())}</span></button>`).join('') + '</div>' : '').join(''); }
+  document.querySelectorAll('.puce').forEach(b => { b.querySelector('i').style.background = coulZone(b.dataset.zone); b.classList.toggle('choisie', !!perso.coul[b.dataset.zone]); });
+  $('defaut').disabled = !Object.keys(perso.coul).length;
+  if (!pal.hidden) majPalette();
+}
+const pal = document.createElement('div'); pal.className = 'palette'; pal.hidden = true; pal.setAttribute('role', 'dialog'); pal.setAttribute('aria-label', 'Choisir une couleur');
+pal.innerHTML = `<p class="palette-titre"></p><div class="palette-choix">${PALETTE.map(([n, c]) => `<button type="button" data-c="${c}" title="${n}" aria-label="${n}" style="background:${c}"></button>`).join('')}
+  <label class="palette-libre" title="Autre couleur"><input type="color" aria-label="Autre couleur"><span aria-hidden="true">+</span></label></div>
+  <div class="palette-pied"><button type="button" class="palette-defaut">Couleur d'origine</button><button type="button" class="palette-fermer">Fermer</button></div>`;
+let zonePal = '', redessinPrevu = 0;
+function majPalette() {
+  const c = hex6(coulZone(zonePal));
+  pal.querySelector('.palette-titre').textContent = nomZone(zonePal);
+  pal.querySelectorAll('.palette-choix button').forEach(b => b.setAttribute('aria-pressed', String(hex6(b.dataset.c) === c)));
+  const libre = pal.querySelector('input'); if (document.activeElement !== libre) libre.value = c;
+  pal.querySelector('.palette-libre').classList.toggle('active', !PALETTE.some(p => hex6(p[1]) === c) && !!perso.coul[zonePal]);
+  pal.querySelector('.palette-defaut').disabled = !perso.coul[zonePal];
+}
+function ouvrirPalette(id, x, y) {
+  zonePal = id;
+  const parent = document.querySelector('.scene.plein') || document.body;      // en plein écran, seule la scène est affichée
+  if (pal.parentNode !== parent) parent.appendChild(pal);
+  pal.hidden = false; majPalette();
+  const l = pal.offsetWidth, h = pal.offsetHeight, W = innerWidth, H = innerHeight;
+  // à côté du point touché quand il y a la place (la zone reste visible), sinon dessous ou dessus
+  const cote = x + 30 + l < W - 8 ? x + 30 : x - 30 - l > 8 ? x - 30 - l : null;
+  pal.style.left = (cote !== null ? cote : Math.max(8, Math.min(W - l - 8, x - l / 2))) + 'px';
+  pal.style.top = (cote !== null ? Math.max(8, Math.min(H - h - 8, y - h / 2)) : y + 18 + h < H - 8 ? y + 18 : Math.max(8, y - h - 18)) + 'px';
+}
+const fermerPalette = () => { pal.hidden = true; };
+function choisirCouleur(id, c, vite) {
+  if (c) perso.coul[id] = hex6(c); else delete perso.coul[id];
+  sauver();
+  if (!zoneLogo(id) && COULEURS[id][2]) { appliquerCouleurs(); majCouleurs(); return; }   // zone du nuanceur : immédiat
+  clearTimeout(redessinPrevu); if (vite) redessiner(); else redessinPrevu = setTimeout(redessiner, 90);   // zone de l'atlas : on repeint
+  majCouleurs();
+}
+pal.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.c) choisirCouleur(zonePal, b.dataset.c, true);
+  else if (b.classList.contains('palette-defaut')) choisirCouleur(zonePal, null, true);
+  else fermerPalette();
+});
+pal.querySelector('input').addEventListener('input', e => choisirCouleur(zonePal, e.target.value, false));
+$('puces').addEventListener('click', e => { const b = e.target.closest('.puce'); if (!b) return; const r = b.getBoundingClientRect(); ouvrirPalette(b.dataset.zone, r.left + r.width / 2, r.bottom - 12); });
+$('defaut').addEventListener('click', () => { perso.coul = {}; sauver(); fermerPalette(); redessiner(); });
+document.addEventListener('pointerdown', e => { if (!pal.hidden && !pal.contains(e.target) && !e.target.closest('.puce') && e.target !== cv) fermerPalette(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pal.hidden) { fermerPalette(); e.stopPropagation(); } }, true);
+
+/* ----- toucher l'uniforme : quelle zone est sous le doigt ? (mêmes calculs que le nuanceur, en JavaScript) ----- */
+const lancer = new THREE.Raycaster(), M = MANCHE;
+const lisse = (a, b, x) => { const t = Math.min(Math.max((x - a) / (b - a), 0), 1); return t * t * (3 - 2 * t); };
+const basYJ = z => -0.024 + 0.024 * Math.tanh(z / 0.07);
+const mancheTJ = (p, s) => (p.x - s * M.ax) * s * M.cos - (p.y - M.ay) * M.sin;
+function mancheDJ(p, s) {
+  const t = Math.min(Math.max(mancheTJ(p, s), 0), M.fin);
+  return Math.hypot(p.x - s * M.ax - s * M.cos * t, p.y - M.ay + M.sin * t, p.z) - (M.r0 + (M.r1 - M.r0) * t / M.fin);
+}
+function corpsDJ(p) {
+  const W = 0.30 + 0.016 * (1 - lisse(0, 0.45, p.y)), D = 0.148 - 0.062 * lisse(0.6, 0.88, p.y) + 0.012 * Math.exp(-(((p.y - 0.56) / 0.13) ** 2));
+  const k0 = Math.hypot(p.x / W, p.z / D), k1 = Math.hypot(p.x / (W * W), p.z / (D * D));
+  return k0 * (k0 - 1) / Math.max(k1, 1e-5);
+}
+function ouvertJ(p) {                                                           // les ouvertures, que le nuanceur ne dessine pas
+  if (p.y < basYJ(p.z)) return true;
+  const s = p.x >= 0 ? 1 : -1;
+  if (mancheTJ(p, s) > M.poignet && Math.abs(p.x) > 0.3) return true;
+  if (p.y > COL.yV && p.z > 0.02 && Math.abs(p.x) < (p.y - COL.yV) * COL.pente + COL.wV) return true;
+  return p.y > 0.72 && (p.x / COL.a) ** 2 + ((p.z - COL.z0) / COL.b) ** 2 < 1;
+}
+// couleur de l'atlas au point (u, v) d'une zone, si une pièce cousue ou brodée s'y trouve (relief non nul)
+function pixelAtlas(zone, u, v) {
+  if (!(u >= 0 && u <= 1 && v >= 0 && v <= 1)) return null;
+  const [x, y, l, h] = ZONES[zone], px = Math.min(AT - 1, Math.floor(x + u * l)), py = Math.min(AT - 1, Math.floor(y + (1 - v) * h));
+  if (reliefCv.getContext('2d').getImageData(px, py, 1, 1).data[0] < 20) return null;
+  const d = atlasCv.getContext('2d').getImageData(px, py, 1, 1).data;
+  return d[3] > 60 ? [d[0], d[1], d[2]] : null;
+}
+const proche = (rgb, ids) => {                                                   // la zone dont la couleur est la plus proche du pixel
+  let mieux = ids[0], dm = 1e9;
+  for (const id of ids) { const c = new THREE.Color(coulZone(id)), d = (c.r * 255 - rgb[0]) ** 2 + (c.g * 255 - rgb[1]) ** 2 + (c.b * 255 - rgb[2]) ** 2; if (d < dm) { dm = d; mieux = id; } }
+  return mieux;
+};
+const zonesDuLogo = i => [...PARTIES[i].p.map((_, j) => `L${i}.${j}`), `L${i}.b`];
+const rayure = (x, bas, haut, k) => { const e = (haut - bas) * k; return x < bas + e ? 'bandeB' : x > haut - e ? 'bandeH' : 'bandeM'; };
+function zoneChandail(p, n) {
+  const s = p.x >= 0 ? 1 : -1, t = mancheTJ(p, s), manche = mancheDJ(p, s) < corpsDJ(p) - 0.004 && t > 0.12, bande = U.bandeVisible.value > 0.5, k = U.kBande.value;
+  if (!manche) {
+    if (p.z > 0) {
+      const sd = U.sDevant.value, c = pixelAtlas(devantIdx() !== null ? 'vert' : 'habs', p.x / sd.x + 0.5, (p.y - U.yDevant.value) / sd.y + 0.5);
+      if (c) return devantIdx() !== null ? proche(c, zonesDuLogo(devantIdx())) : 'habs';
+    } else {
+      const sn = U.sNom.value, su = U.sNum.value, sv = U.sV.value, pas = U.pasLogos.value;
+      if (pixelAtlas('nom', -p.x / sn.x + 0.5, (p.y - 0.758) / sn.y + 0.5)) return 'nom';
+      const c = pixelAtlas('num', -p.x / su.x + 0.5, (p.y - U.yNum.value) / su.y + 0.5);
+      if (c) return proche(c, ['numFond', 'numBord']);
+      const x0 = -p.x + (rangee.length - 1) / 2 * pas, v = (p.y - U.yLogos.value) / sv.y + 0.5;
+      for (let i = 0; i < rangee.length; i++) { const cl = pixelAtlas('v' + i, (x0 - i * pas) / sv.x + 0.5, v); if (cl) return proche(cl, zonesDuLogo(rangee[i])); }
+    }
+    return bande && p.y >= BANDE.bas && p.y <= BANDE.haut ? rayure(p.y, BANDE.bas, BANDE.haut, k) : 'corps';
+  }
+  // manche : numéro du haut de la manche, puis bande du coude
+  const nO = { x: s * M.sin, y: M.cos }, q = { x: p.x - (s * M.ax + s * M.cos * 0.27 + nO.x * 0.1), y: p.y - (M.ay - M.sin * 0.27 + nO.y * 0.1), z: p.z };
+  if (n.x * nO.x + n.y * nO.y > 0.2 && Math.abs(q.x * nO.x + q.y * nO.y) < 0.06) {
+    const sm = U.sNumM.value, c = pixelAtlas('numM', -s * q.z / sm.x + 0.5, (-q.x * s * M.cos + q.y * M.sin) / sm.y + 0.5);
+    if (c) return proche(c, ['numFond', 'numBord']);
+  }
+  return bande && U.manchesVisible.value > 0.5 && t >= BANDE_MANCHE.de && t <= BANDE_MANCHE.a ? rayure(-t, -BANDE_MANCHE.a, -BANDE_MANCHE.de, k) : 'corps';
+}
+function zonePiece(k, p) {
+  const bande = U.bandeVisible.value > 0.5;
+  if (k === 'bas' && bande && p.y >= BAS.bande[0] && p.y <= BAS.bande[1]) return rayure(p.y, BAS.bande[0], BAS.bande[1], 1 / 3);
+  if (k === 'gants') { const u = (p.x - M.ax) * M.cos - (p.y - M.ay) * M.sin; if (bande && u >= 0.745 && u <= 0.80) return rayure(-u, -0.80, -0.745, 1 / 3); }
+  if (k === 'culottes') { const arc = Math.atan2(p.z, Math.abs(p.x) - CULOTTES.cx) * 0.115; if (Math.abs(arc) <= 0.024) return rayure(arc, -0.024, 0.024, 1 / 3); }
+  return k;
+}
+function zoneSous(x, y) {
+  const r = cv.getBoundingClientRect(), v = new THREE.Vector2((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+  if (cam.view && cam.view.enabled) v.x += 2 * cam.view.offsetX / cam.view.fullWidth;   // l'uniforme est décalé quand le tiroir est ouvert
+  lancer.setFromCamera(v, cam);
+  for (const h of lancer.intersectObject(groupe, true)) {
+    const z = h.object.userData.zone; if (!z || (!tenue.visible && h.object.parent === tenue)) continue;
+    const p = h.object.worldToLocal(h.point.clone());
+    if (z === 'chandail') { if (ouvertJ(p)) continue; return zoneChandail(p, h.face ? h.face.normal : { x: 0, y: 0, z: 1 }); }
+    return z === 'bords' ? 'bords' : zonePiece(z, p);
+  }
+  return null;
+}
+{ let appui = null;
+  cv.addEventListener('pointerdown', e => { appui = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+  cv.addEventListener('pointerup', e => {
+    if (!appui) return;
+    const court = Math.hypot(e.clientX - appui.x, e.clientY - appui.y) < 6 && performance.now() - appui.t < 600; appui = null;
+    if (!court) return;                                                        // un glissement : on tourne l'uniforme
+    const z = zoneSous(e.clientX, e.clientY);
+    if (z) ouvrirPalette(z, e.clientX, e.clientY); else fermerPalette();
+  });
+}
 majBascules();
 function majLettrage() {
   perso.nom = $('nom').value.replace(/[^\p{L} .'-]/gu, '').toUpperCase().slice(0, 14);
   perso.num = $('numero').value.replace(/\D/g, '').slice(0, 2);
-  try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
+  sauver();
   redessiner();
 }
 ['nom', 'numero'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(attente); attente = setTimeout(majLettrage, 120); }));
@@ -880,29 +1103,9 @@ async function construire() {
   const imgs = await Promise.all([charger(LOGOS.ch), charger(LOGOS.lnh), ...LOGOS.anciens.map(l => charger(l.src))]);
   const [ch, lnh, ...anciens] = imgs;
   try { await Promise.race([document.fonts.load(`400px ${ATHL}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-  // feuille recolorée : le vert #14904d du SVG de 1910-1911 devient noir, ou bleu (bordé de rouge à l'atlas)
-  const svgVert = await fetch(LOGOS.anciens[1].src).then(r => r.ok ? r.text() : '').catch(() => '');
-  // variantes : feuille (vert #14904d → noir ou bleu) × C (blanc #fcfdfb → rouge)
-  // × lettres : les lettres « CAC » du logo de 1912-1913 (son tracé bleu .cls-3) à la place du C ; la feuille de 1910-1911
-  // est percée en forme de C (2e sous-tracé, après « m »), on la remplit d'abord. Les lettres prennent la couleur du C.
-  const C_ROUGE = /(\.cls-1\s*\{\s*fill:\s*)#fcfdfb;/, TROU_C = /(<path class="cls-3" d=")(M[^m"]*)m[^"]*"/, TRACE_C = /<path class="cls-1" d="[^"]*"/;
-  const svgCAC = await fetch(LOGOS.anciens[2].src).then(r => r.ok ? r.text() : '').catch(() => '');
-  const dCAC = (svgCAC.match(/<path class="cls-3" d="([^"]+)"/) || [])[1];
-  // boîte des lettres dans le SVG de 1912-1913 : x 9,409, y 14,557, 10,959 × 7,238 ; posées à 82 %, centrées en (10,2 ; 12,0) dans la feuille
-  const K_CAC = 0.82, posCAC = `translate(${(10.2 - K_CAC * (9.409 + 10.959 / 2)).toFixed(3)} ${(12.0 - K_CAC * (14.557 + 7.238 / 2)).toFixed(3)}) scale(${K_CAC})`;
-  const variante = (feuille, cRouge, cac) => {
-    if (!svgVert.includes('#14904d') || (cRouge && !C_ROUGE.test(svgVert)) || (cac && !(dCAC && TROU_C.test(svgVert) && TRACE_C.test(svgVert)))) return null;
-    let t = feuille ? svgVert.replaceAll('#14904d', feuille) : svgVert;
-    if (cRouge) t = t.replace(C_ROUGE, `$1${COUL.rouge};`);
-    if (cac) t = t.replace(TROU_C, '$1$2"').replace(TRACE_C, `<path class="cls-1" transform="${posCAC}" d="${dCAC}"`);
-    return charger(URL.createObjectURL(new Blob([t], { type: 'image/svg+xml' })));
-  };
-  const cles = [];
-  for (const [f, c] of [['vert', null], ['noir', '#0d0e10'], ['bleu', COUL.bleu]]) for (const r of [0, 1]) for (const a of [0, 1])
-    if (f !== 'vert' || r || a) cles.push([f + (r ? '|c' : '') + (a ? '|cac' : ''), c, r, a]);
-  const varImgs = await Promise.all(cles.map(([, c, r, a]) => variante(c, r, a)));
-  const vertV = {}; cles.forEach(([k], i) => { if (varImgs[i]) vertV[k] = varImgs[i]; });
-  IMG = { ch, lnh, vert: anciens[1], vertV, anciens: anciens.filter(Boolean) };
+  // texte des SVG des anciens logos, pour les recolorer (texteLogo)
+  SVG = await Promise.all(LOGOS.anciens.map(l => fetch(l.src).then(r => r.ok ? r.text() : '').catch(() => '')));
+  IMG = { ch, lnh, base: anciens };
   dessinerRuban(ch);
   redessiner();
   $('logos').innerHTML = LOGOS.anciens.map((l, i) => anciens[i] ? `<figure><img src="${l.src}" alt="Logo ${l.an}"><figcaption><b>${l.an}</b>${l.nom}</figcaption></figure>` : '').join('');
@@ -913,11 +1116,11 @@ async function construire() {
   geo.setAttribute('ao', new THREE.BufferAttribute(m.ao, 1));
   geo.setIndex(new THREE.BufferAttribute(m.tri, 1));
   const maillage = new THREE.Mesh(geo, tissu);
-  maillage.castShadow = true; maillage.receiveShadow = true;
+  maillage.castShadow = true; maillage.receiveShadow = true; maillage.userData.zone = 'chandail';
   groupe.add(maillage);
   for (const bande of b.bandes) {
     const m2 = new THREE.Mesh(geoBande(bande), MAT_BANDE[bande.type]);
-    m2.castShadow = true; m2.receiveShadow = true; groupe.add(m2);
+    m2.castShadow = true; m2.receiveShadow = true; m2.userData.zone = 'bords'; groupe.add(m2);
   }
   // uniforme complet : culottes, bas, patins, casque, gants
   let sommets = m.pos.length / 3, triangles = m.tri.length / 3;
@@ -930,7 +1133,7 @@ async function construire() {
     sommets += r.m.pos.length / 3; triangles += r.m.tri.length / 3;
     for (const sx of F.PIECES[k].miroir ? [1, -1] : [1]) {
       const p = new THREE.Mesh(g2, MAT_PIECE[k]); p.scale.x = sx;
-      p.castShadow = true; p.receiveShadow = true; tenue.add(p);
+      p.castShadow = true; p.receiveShadow = true; p.userData.zone = k; tenue.add(p);
     }
   }
   const plastique = new THREE.MeshPhysicalMaterial({ color: 0x0c0d0f, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.6 });
@@ -945,10 +1148,11 @@ async function construire() {
   }
   const visiere = new THREE.Mesh(geoVisiere(), new THREE.MeshPhysicalMaterial({ color: 0xe4ecf2, roughness: 0.04, transparent: true, opacity: 0.17, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3, side: THREE.DoubleSide, depthWrite: false }));
   visiere.renderOrder = 2; tenue.add(visiere);
-  window.__chandail = { ms, sommets, triangles, pieces: tenue.children.length, logos: IMG.anciens.length + (ch ? 1 : 0) + (lnh ? 1 : 0) };
+  window.__chandail = { ms, sommets, triangles, pieces: tenue.children.length, logos: IMG.base.filter(Boolean).length + (ch ? 1 : 0) + (lnh ? 1 : 0) };
   $('charge').classList.add('fini');
   document.documentElement.dataset.chandail = 'pret';
 }
+window.__zone = (x, y) => zoneSous(x, y);   // pour les essais
 window.__cam = a => { ctl.autoRotate = false; anim = null; cam.position.set(a[0], a[1], a[2]); ctl.target.set(a[3], a[4], a[5]); };   // pour les essais
 taille();
 choisirMode(perso.mode || 'complet', false);
