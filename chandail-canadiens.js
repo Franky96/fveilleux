@@ -37,6 +37,7 @@ const ZONES = {   // [x, y, l, h] en pixels, et hauteur réelle en m
   v0: [0, 1536, 512, 384, 0.07], v1: [512, 1536, 512, 384, 0.07], v2: [1024, 1536, 512, 384, 0.07], v3: [1536, 1536, 512, 384, 0.07], v4: [1536, 1024, 512, 384, 0.07],
 };
 const COUL = { noir: '#040505', bleu: '#192168', blanc: '#f2f2ee', rouge: '#af1e2d' };
+const COUL_NUM = { bleu: COUL.bleu, blanc: COUL.blanc, rouge: COUL.rouge, noir: '#030304' };   // couleurs offertes pour le numéro
 const ATHL = 'Graduate, "Arial Black", sans-serif';
 
 function texte(g, txt, taille, cx, cy, sx) {
@@ -109,7 +110,7 @@ function bordsBroderie(g, r, x, y, W, H, D) {
   for (let k = 0; k < N; k++) rd[k * 4 + 1] = dedans(k) ? Math.round(255 * Math.max(0, 1 - d[k] / 3 / D)) : 0;
   r.putImageData(ri, x, y);
 }
-function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge, cac) {
+function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge, cac, choixNum = {}) {
   // feuille verte, noire, ou bleue bordée de rouge ; C blanc ou rouge
   const variante = img.vertV && img.vertV[feuille + (cRouge ? '|c' : '') + (cac ? '|cac' : '')];
   const logoVert = devant === 'vert' && img.vert, vertImg = variante || img.vert;
@@ -117,7 +118,9 @@ function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge, cac) {
   // numéros assortis au logo principal : avec le logo vert au devant, couleur de la feuille bordée comme elle ;
   // avec HABS, noir bordé de rouge
   const FEUILLE = { vert: '#14904d', noir: '#030304', bleu: COUL.bleu };
-  const coulNum = logoVert ? { fond: (variante || feuille === 'vert') && FEUILLE[feuille] || FEUILLE.vert, bord: bordVert } : { fond: '#030304', bord: COUL.rouge };
+  const auto = logoVert ? { fond: (variante || feuille === 'vert') && FEUILLE[feuille] || FEUILLE.vert, bord: bordVert } : { fond: '#030304', bord: COUL.rouge };
+  // choix de l'utilisateur pour chaque couche du numéro (intérieur, contour) : bleu, blanc, rouge ou noir ; sinon assorti au logo
+  const coulNum = { fond: COUL_NUM[choixNum.fond] || auto.fond, bord: COUL_NUM[choixNum.bord] || auto.bord };
   const g = cv.getContext('2d'), r = rv.getContext('2d');
   g.clearRect(0, 0, AT, AT); r.fillStyle = '#000'; r.fillRect(0, 0, AT, AT);
   // HABS : grosses lettres de sergé noir (trait épaissi de 8 % de la taille), 12,5 cm de haut dans la bande de 15,
@@ -752,7 +755,7 @@ $('nom').value = perso.nom; $('numero').value = perso.num;
 let attente = 0;
 const redessiner = () => {
   const vert = perso.devant === 'vert' && !!IMG.vert, k = vert ? 'vert' : 'habs';
-  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir ? 'noir' : perso.bleuRouge ? 'bleu' : 'vert', !!perso.cRouge, !!perso.cac); atlas.needsUpdate = relief.needsUpdate = true;
+  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir ? 'noir' : perso.bleuRouge ? 'bleu' : 'vert', !!perso.cRouge, !!perso.cac, { fond: perso.numFond, bord: perso.numBord }); atlas.needsUpdate = relief.needsUpdate = true;
   U.kBande.value = perso.bandeLarge ? 0.15 : perso.bandeMoyenne ? 0.24 : 1 / 3;   // blanc large : bleu et rouge de 2,25 cm ; moyen : de 3,6 cm
   // le numéro suit le haut de la blanche (sans bande : place de la bande d'origine)
   U.yNum.value = yNumPour(BANDE.haut - (BANDE.haut - BANDE.bas) * (perso.sansBande ? 1 / 3 : U.kBande.value));
@@ -769,6 +772,7 @@ const majBascules = () => {
   Object.keys(BASCULES).forEach(id => $(id).setAttribute('aria-checked', String(BASCULES[id]())));
   $('bande').disabled = $('bandeMoyenne').disabled = $('sansManches').disabled = !!perso.sansBande;   // ces deux-là n'ont de sens qu'avec la bande
   $('largeur-note').textContent = perso.sansBande ? '(sans effet : bande retirée)' : '(un seul choix)';
+  majNumCoul();
   $('cRouge-txt').textContent = perso.cac ? 'Lettres CAC rouges' : 'C rouge';
   $('manches-note').textContent = perso.sansBande ? '(déjà retirées avec la bande)' : '(la bande de poitrine reste)';
 };
@@ -778,6 +782,16 @@ const basculer = { devant: () => { perso.devant = perso.devant === 'vert' ? 'hab
   bande: () => { perso.bandeLarge = !perso.bandeLarge; if (perso.bandeLarge) perso.bandeMoyenne = false; },
   bandeMoyenne: () => { perso.bandeMoyenne = !perso.bandeMoyenne; if (perso.bandeMoyenne) perso.bandeLarge = false; },   // les deux largeurs s'excluent
   sansBande: () => { perso.sansBande = !perso.sansBande; }, sansManches: () => { perso.sansManches = !perso.sansManches; } };
+// couleurs du numéro : deux rangées de pastilles (intérieur, contour), « Logo » = assorti au logo
+const majNumCoul = () => document.querySelectorAll('.pastilles').forEach(gr => {
+  const v = perso[gr.dataset.couche] || 'auto';
+  gr.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.c === v)));
+});
+document.querySelectorAll('.pastilles button').forEach(b => b.addEventListener('click', () => {
+  const k = b.closest('.pastilles').dataset.couche; perso[k] = b.dataset.c === 'auto' ? undefined : b.dataset.c;
+  try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
+  majNumCoul(); redessiner();
+}));
 Object.keys(BASCULES).forEach(id => $(id).addEventListener('click', () => {
   basculer[id](); try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
   redessiner();

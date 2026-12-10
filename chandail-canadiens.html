@@ -107,6 +107,12 @@ a{color:var(--accent)}
 .sous-titre{margin:0 0 8px;font-size:12px;color:var(--muted)}
 .bascule:disabled{opacity:.45;cursor:not-allowed}
 @media (prefers-reduced-motion: reduce){.bascule .piste,.bascule .pouce{transition:none}}
+.pastilles-ligne{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.pastilles-ligne > span{font-size:13px;color:var(--muted);font-weight:500}
+.pastilles{display:flex;gap:7px;flex-wrap:wrap}
+.pastilles button{width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line2);cursor:pointer;position:relative}
+.pastilles button[data-c="auto"]{width:auto;padding:0 10px;border-radius:999px;background:var(--panel);font-size:12px;font-weight:500}
+.pastilles button[aria-checked="true"]{box-shadow:0 0 0 2px var(--panel2),0 0 0 4px var(--accent)}
 .couleurs{display:flex;gap:8px;margin-top:6px}
 .couleurs span{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .couleurs i{width:16px;height:16px;border-radius:4px;border:1px solid var(--line2)}
@@ -170,6 +176,27 @@ ul.elements li{margin:4px 0}
       <h2 id="t-perso">Personnaliser</h2>
       <label class="champ">Nom dans le dos<input id="nom" maxlength="14" autocomplete="off" spellcheck="false"></label>
       <label class="champ">Numéro<input id="numero" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+      <div class="groupe" role="group" aria-labelledby="g-num">
+        <p class="groupe-titre" id="g-num">Couleurs du numéro</p>
+        <div class="pastilles-ligne"><span id="l-fond">Intérieur</span>
+          <div class="pastilles" role="radiogroup" aria-labelledby="l-fond" data-couche="numFond">
+            <button type="button" role="radio" data-c="auto" aria-checked="true" title="Assorti au logo">Logo</button>
+            <button type="button" role="radio" data-c="bleu" aria-checked="false" aria-label="Bleu" style="background:var(--bleu)"></button>
+            <button type="button" role="radio" data-c="blanc" aria-checked="false" aria-label="Blanc" style="background:#f2f2ee"></button>
+            <button type="button" role="radio" data-c="rouge" aria-checked="false" aria-label="Rouge" style="background:var(--rouge)"></button>
+            <button type="button" role="radio" data-c="noir" aria-checked="false" aria-label="Noir" style="background:#030304"></button>
+          </div>
+        </div>
+        <div class="pastilles-ligne"><span id="l-bord">Contour</span>
+          <div class="pastilles" role="radiogroup" aria-labelledby="l-bord" data-couche="numBord">
+            <button type="button" role="radio" data-c="auto" aria-checked="true" title="Assorti au logo">Logo</button>
+            <button type="button" role="radio" data-c="bleu" aria-checked="false" aria-label="Bleu" style="background:var(--bleu)"></button>
+            <button type="button" role="radio" data-c="blanc" aria-checked="false" aria-label="Blanc" style="background:#f2f2ee"></button>
+            <button type="button" role="radio" data-c="rouge" aria-checked="false" aria-label="Rouge" style="background:var(--rouge)"></button>
+            <button type="button" role="radio" data-c="noir" aria-checked="false" aria-label="Noir" style="background:#030304"></button>
+          </div>
+        </div>
+      </div>
       <div class="groupe" role="group" aria-labelledby="g-vert">
         <p class="groupe-titre" id="g-vert">Logo vert de 1910-1911</p>
         <button type="button" class="bascule" id="devant" role="switch" aria-checked="false">
@@ -246,6 +273,6 @@ ul.elements li{margin:4px 0}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js" integrity="sha384-NG9Vjao8FDKsRPhzsQGvMRSCrkgzJlysZlYZ69P52mH1tEpkurCHq0M8jbSP7/gl" crossorigin="anonymous"></script>
 <script src="chandail-forme.js?v=4"></script>
-<script src="chandail-canadiens.js?v=27"></script>
+<script src="chandail-canadiens.js?v=28"></script>
 </body>
 </html>
