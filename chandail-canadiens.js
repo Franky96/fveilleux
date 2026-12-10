@@ -171,7 +171,9 @@ void decal(inout vec3 col, vec2 uv, vec4 r, vec2 tm, float brode) {
   float bord = clamp(length(vec2(gx, gy)) * 2.8, 0.0, 1.0);
   vec2 m = uv * tm;                                             // position en mètres dans la pièce
   col = mix(col, c.rgb, c.a);
-  if (brode > 0.5) {                                            // broderie au point plat : fils parallèles et brillants
+  if (brode > 1.5) {                                            // autocollant de vinyle (casque) : à plat, lustré
+    gH += h * 0.00025; gBrille = max(gBrille, c.a * 0.7);
+  } else if (brode > 0.5) {                                            // broderie au point plat : fils parallèles et brillants
     float satin = 0.5 + 0.5 * sin((m.x * 0.55 + m.y) * 2.0 * PI / 0.0009);
     col *= mix(1.0, 0.84 + 0.28 * satin, c.a);
     gH += c.a * 0.0007 + c.a * satin * 0.00012;
@@ -304,15 +306,15 @@ cam.position.set(0.9, 0.62, 2.55);
 const ctl = new THREE.OrbitControls(cam, cv);
 ctl.target.set(0, 0.41, 0);
 ctl.enableDamping = true; ctl.dampingFactor = 0.08;
-ctl.enablePan = false; ctl.minDistance = 0.35; ctl.maxDistance = 6;
+ctl.enablePan = false; ctl.minDistance = 0.35; ctl.maxDistance = 12;
 ctl.minPolarAngle = 0.25; ctl.maxPolarAngle = Math.PI * 0.62;
 ctl.autoRotate = !DOUX; ctl.autoRotateSpeed = 1.4;
 
 // éclairage de studio : grande lumière chaude en haut à droite, contre-jour froid, débouchage à gauche
 const cle = new THREE.DirectionalLight(0xfff4e8, 1.7);
 cle.position.set(1.5, 2.7, 2.1); cle.castShadow = true;
-cle.shadow.mapSize.set(2048, 2048); cle.shadow.bias = -0.0004; cle.shadow.normalBias = 0.012;
-Object.assign(cle.shadow.camera, { left: -1.1, right: 1.1, top: 1.2, bottom: -0.6, near: 0.5, far: 6 });
+cle.shadow.mapSize.set(TEL ? 2048 : 3072, TEL ? 2048 : 3072); cle.shadow.bias = -0.0004; cle.shadow.normalBias = 0.012;
+Object.assign(cle.shadow.camera, { left: -1.45, right: 1.45, top: 1.55, bottom: -1.25, near: 0.5, far: 7 });
 scene.add(cle);
 const contre = new THREE.DirectionalLight(0xc4d6ff, 1.1); contre.position.set(-1.9, 1.5, -2.3); scene.add(contre);
 const lateral = new THREE.DirectionalLight(0xffffff, 0.35); lateral.position.set(-2.4, 0.6, 1.2); scene.add(lateral);
@@ -321,6 +323,7 @@ const sol = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMateri
 sol.rotation.x = -Math.PI / 2; sol.position.y = -0.24; sol.receiveShadow = true; scene.add(sol);
 
 const groupe = new THREE.Group(); scene.add(groupe);
+const tenue = new THREE.Group(); groupe.add(tenue);
 const atlasCv = document.createElement('canvas'), reliefCv = document.createElement('canvas');
 atlasCv.width = atlasCv.height = reliefCv.width = reliefCv.height = AT;
 const atlas = new THREE.CanvasTexture(atlasCv), relief = new THREE.CanvasTexture(reliefCv);
@@ -331,6 +334,7 @@ const U = {
   rV0: { value: rectUV('v0') }, rV1: { value: rectUV('v1') }, rV2: { value: rectUV('v2') }, rV3: { value: rectUV('v3') }, rV4: { value: rectUV('v4') },
   sHabs: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('numM') }, sLnh: { value: tailleM('lnh', 0.03) }, yLogos: { value: 0.255 }, pasLogos: { value: 0.097 },
   sCH: { value: tailleM('ch') }, sTag: { value: tailleM('tag') }, sV: { value: tailleM('v0') },
+  sCHp: { value: tailleM('ch', 0.072) }, sNumC: { value: tailleM('num', 0.046) }, sLnhC: { value: tailleM('lnh', 0.026) },
 };
 
 const tissu = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0, sheen: 0.24, sheenRoughness: 0.55, sheenColor: new THREE.Color(0x32363c).convertSRGBToLinear(), specularIntensity: 0.6, envMapIntensity: 0.25, side: THREE.DoubleSide });
@@ -344,6 +348,167 @@ tissu.onBeforeCompile = sh => {
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float hm = maille(vPosO) * 0.00042 + gH; normal = bosseNormale(-vViewPosition, normal, vec2(dFdx(hm), dFdy(hm)), faceDirection); }')
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float o = gl_FrontFacing ? vAO : vAO * 0.6; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o; reflectedLight.directDiffuse *= mix(1.0, o, 0.55); reflectedLight.directSpecular *= o; }');
 };
+/* ---------- uniforme complet : nuanceurs des pièces (même thème : noir, bandes bleu-blanc-rouge) ---------- */
+const { CULOTTES, BAS, PATIN, CASQUE, GANT } = F;
+const GLSL_COMMUN = `
+uniform vec2 sCHp, sNumC, sLnhC;
+float gRugo = -1.0, gClear = 1.0;
+float ellipsoideD(vec3 q, vec3 r) { float k0 = length(q / r), k1 = length(q / (r * r)); return k0 * (k0 - 1.0) / max(k1, 1e-6); }
+float sergeFin(vec3 p) { float f = (p.x * 0.7 + p.y + p.z * 0.7) * 5200.0; return sin(f) * (1.0 - smoothstep(0.4, 1.4, length(fwidth(p)) * 5200.0 / 6.2832)); }
+`;
+const GLSL_PIECE = {
+  culottes: `
+vec3 piece(vec3 p, vec3 n) {
+  gAA = max(length(fwidth(p)), 2e-5);
+  vec3 col = cNoir;
+  float ax = abs(p.x), ang = atan(p.z, ax - ${CULOTTES.cx}), arc = ang * 0.115, wa = max(fwidth(arc), 1e-4) * 0.75;
+  // bande tricolore verticale sur le côté de chaque jambe : bleu devant, blanc, rouge derrière
+  col = mix(col, tricolore(arc, -0.024, 0.024, wa), bandes(arc, -0.024, 0.024, wa));
+  for (int i = 0; i < 4; i++) couture(col, arc - (-0.024 + float(i) * 0.016), p.y, 0.0);
+  couture(col, p.y - ${f4(CULOTTES.bas + 0.014)}, arc, 1.0);                       // ourlet du bas, double piqûre
+  if (p.y < 0.03) couture(col, (PI - abs(ang)) * 0.115, p.y, 0.0);                // entrejambe
+  if (p.z > 0.05 && p.y > 0.0) couture(col, p.x, p.y, 0.0);                      // braguette
+  if (p.z > 0.03) { vec2 e = vec2((ax - 0.11) / 0.065, (p.y + 0.095) / 0.095); couture(col, (length(e) - 1.0) * 0.065, atan(e.y, e.x) * 0.065, 0.0); }
+  if (p.z > 0.0 && p.x > 0.0) decal(col, vec2((p.x - ${CULOTTES.cx}) / sCHp.x + 0.5, (p.y + 0.105) / sCHp.y + 0.5), rCH, sCHp, 1.0);
+  return col;
+}
+float relief(vec3 p) { return 0.0; }`,
+  bas: `
+vec3 piece(vec3 p, vec3 n) {
+  gAA = max(length(fwidth(p)), 2e-5);
+  vec3 col = cNoir;
+  float w = max(fwidth(p.y), 1e-4) * 0.75, cx = 0.100 + 0.008 * smoothstep(-0.55, -0.10, p.y), ax = abs(p.x) - cx;
+  col = mix(col, tricolore(p.y, ${f4(BAS.bande[0])}, ${f4(BAS.bande[1])}, w), bandes(p.y, ${f4(BAS.bande[0])}, ${f4(BAS.bande[1])}, w));
+  float e = ${f4((BAS.bande[1] - BAS.bande[0]) / 3)};
+  for (int i = 0; i < 4; i++) couture(col, p.y - (${f4(BAS.bande[0])} + float(i) * e), atan(p.z, ax) * 0.07, 0.0);
+  if (p.z < 0.0) couture(col, ax, p.y, 0.0);                                       // couture derrière le mollet
+  return col;
+}
+float relief(vec3 p) { float cx = 0.100 + 0.008 * smoothstep(-0.55, -0.10, p.y), a = atan(p.z, abs(p.x) - cx) * 80.0;
+  return maille(p) * 0.00035 + sin(a) * 0.0002 * (1.0 - smoothstep(0.4, 1.2, fwidth(a) / 6.2832)); }`,
+  patins: `
+vec3 piece(vec3 p, vec3 n) {
+  gAA = max(length(fwidth(p)), 2e-5);
+  vec3 col = ${lin('#0b0c0e')};
+  float ax = abs(p.x) - ${PATIN.x}, ys = ${f4(PATIN.semelle)};
+  if (p.y < ys + 0.007) { col = ${lin('#161719')}; gRugo = 0.55; gClear = 0.0; }        // tranche de la semelle
+  couture(col, p.y - (ys + 0.016), p.z * 0.8 + ax, 0.0);
+  if (p.z < -0.04) couture(col, ax, p.y, 0.0);                                     // couture du talon
+  // laçage : œillets de métal, lacets blancs croisés sur la languette
+  vec2 a0 = vec2(0.13, ys + 0.058), a1 = vec2(0.03, ys + 0.152), dz = normalize(a1 - a0);
+  float t = dot(vec2(p.z, p.y) - a0, dz), L = length(a1 - a0), hw = 0.021;
+  if (t > 0.0 && t < L && abs(ax) < hw + 0.007 && (n.y > 0.25 || n.z > 0.45)) {
+    float f = fract(t / 0.0185), oe = length(vec2((abs(ax) - hw) / 0.0034, (f - 0.5) * 0.0185 / 0.0034));
+    if (oe < 1.0) { col = ${lin('#9a9da3')}; gRugo = 0.25; gH += 0.0006 * (1.0 - oe * oe); }
+    else if (abs(ax) < hw) {
+      float u = ax / hw, l = min(abs(f - (u + 1.0) * 0.5), abs(f - (1.0 - u) * 0.5));
+      float lacet = 1.0 - smoothstep(0.11, 0.15, l);
+      col = mix(col, cBlanc * 0.8, lacet); gH += lacet * 0.0014; if (lacet > 0.5) { gRugo = 0.85; gClear = 0.0; }
+    }
+  }
+  // haut de la tige : col rembourré
+  if (p.y > ys + 0.135 && p.z < 0.0) { float hz = p.y - (ys + 0.15 + 0.03 * smoothstep(-0.03, -0.1, p.z)); if (hz > -0.012) { col = ${lin('#141518')}; gRugo = 0.9; gClear = 0.0; } }
+  return col;
+}
+float relief(vec3 p) { return 0.0; }`,
+  casque: `
+vec3 piece(vec3 p, vec3 n) {
+  gAA = max(length(fwidth(p)), 2e-5);
+  vec3 q = p - vec3(${CASQUE.c.join(', ')}), R = vec3(${CASQUE.r.join(', ')});
+  float dO = abs(ellipsoideD(q, R)), dI = abs(ellipsoideD(q, R - ${CASQUE.ep})), bord = p.y - (0.99 + 0.093 * smoothstep(0.02, 0.095, p.z));
+  if (dI < dO && bord > 0.0035) { gRugo = 0.95; gClear = 0.0; return ${lin('#1b1c1f')}; }   // mousse intérieure
+  if (bord < 0.0035) { gRugo = 0.7; gClear = 0.0; return ${lin('#0a0a0b')}; }               // bord de caoutchouc
+  vec3 col = ${lin('#060708')};
+  // évents du dessus et de l'arrière
+  float ev = 1.0;
+  for (int i = 0; i < 4; i++) { float xk = float(i) < 1.5 ? (float(i) < 0.5 ? -0.062 : -0.022) : (float(i) < 2.5 ? 0.022 : 0.062);
+    ev = min(ev, length(max(abs(vec2(p.x - xk, p.z - 0.005)) - vec2(0.0, abs(xk) > 0.04 ? 0.016 : 0.026), 0.0)) - 0.0045); }
+  if (p.y > 1.11) { if (ev < 0.0) { col *= 0.1; gH -= 0.0012; gClear = 0.0; } gH -= 0.0004 * exp(-ev * ev / 2e-6); }
+  // numéro sur les côtés et derrière, écusson de la LNH derrière : autocollants
+  if (abs(n.x) > 0.45 && abs(p.x) > 0.06) {
+    float s = sign(p.x), uu = s > 0.0 ? -(p.z + 0.048) : (p.z + 0.048);
+    decal(col, vec2(uu / sNumC.x + 0.5, (p.y - 1.072) / sNumC.y + 0.5), rNum, sNumC, 2.0);
+  }
+  if (n.z < -0.4 && p.z < -0.07) {
+    decal(col, vec2(-p.x / sNumC.x + 0.5, (p.y - 1.082) / sNumC.y + 0.5), rNum, sNumC, 2.0);
+    decal(col, vec2(-p.x / sLnhC.x + 0.5, (p.y - 1.034) / sLnhC.y + 0.5), rLnh, sLnhC, 2.0);
+  }
+  return col;
+}
+float relief(vec3 p) { return 0.0; }`,
+  gants: `
+vec3 piece(vec3 p, vec3 n) {
+  gAA = max(length(fwidth(p)), 2e-5);
+  vec3 A = vec3(${MANCHE.ax}, ${MANCHE.ay}, 0.0), d = vec3(${MANCHE.cos}, -${MANCHE.sin}, 0.0), o = vec3(${MANCHE.sin}, ${MANCHE.cos}, 0.0);
+  float u = dot(p - A, d), w = dot(p - A, o), v = p.z, nw = dot(n, o), wu = max(fwidth(u), 1e-4) * 0.75;
+  vec3 col = ${lin('#0a0b0d')};
+  if (u < ${GANT.poignet}) {                                                       // manchette : bande tricolore, bleu vers l'épaule
+    col = mix(col, tricolore(-u, -0.80, -0.745, wu), bandes(u, 0.745, 0.80, wu));
+    for (int i = 0; i < 4; i++) couture(col, u - (0.745 + float(i) * 0.018333), atan(v, w) * 0.06, 0.0);
+  } else {
+    if (nw < -0.3 && u > 0.84) { col = ${lin('#3a3b3f')}; gRugo = 0.95; gH += sergeFin(p * 0.6) * 0.00008; }   // paume en suède
+    else {
+      if (u > ${GANT.main} && w > -0.006) { couture(col, v, u, 0.0); couture(col, abs(v) - 0.029, u, 0.0); }
+      couture(col, u - 0.86, v, 0.0);
+    }
+  }
+  return col;
+}
+float relief(vec3 p) { return maille(p * 1.4) * 0.0002; }`,
+};
+function matPiece(k, opts) {
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, side: THREE.DoubleSide, ...opts });
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = 'attribute float ao; varying vec3 vPosO; varying vec3 vNorO; varying float vAO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPosO = position; vNorO = normal; vAO = ao;');
+    sh.fragmentShader = GLSL() + GLSL_COMMUN + GLSL_PIECE[k] + '\n' + sh.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = gl_FrontFacing ? piece(vPosO, normalize(vNorO)) : cDedans;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = gRugo >= 0.0 ? gRugo : mix(roughnessFactor, 0.4, gBrille);')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float hm = relief(vPosO) + gH; normal = bosseNormale(-vViewPosition, normal, vec2(dFdx(hm), dFdy(hm)), faceDirection); }')
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= gClear;\n#endif')
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float o = gl_FrontFacing ? vAO : vAO * 0.6; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o; reflectedLight.directDiffuse *= mix(1.0, o, 0.55); reflectedLight.directSpecular *= o; }');
+  };
+  m.customProgramCacheKey = () => 'piece-' + k;
+  return m;
+}
+const GRIS = new THREE.Color(0x32363c).convertSRGBToLinear();
+const MAT_PIECE = {
+  culottes: matPiece('culottes', { roughness: 0.5, sheen: 0.3, sheenRoughness: 0.4, sheenColor: GRIS, specularIntensity: 0.8, envMapIntensity: 0.35 }),
+  bas: matPiece('bas', { roughness: 0.88, sheen: 0.26, sheenRoughness: 0.6, sheenColor: GRIS, specularIntensity: 0.6, envMapIntensity: 0.25 }),
+  patins: matPiece('patins', { roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.18, envMapIntensity: 0.6 }),
+  casque: matPiece('casque', { roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.75 }),
+  gants: matPiece('gants', { roughness: 0.62, sheen: 0.2, sheenRoughness: 0.5, sheenColor: GRIS, specularIntensity: 0.7, envMapIntensity: 0.3 }),
+};
+// porte-lame et lame des patins, visière : profils extrudés et nappe, hors du champ de distance
+function geoPorteLame() {
+  const ys = PATIN.semelle, b = F.SOL + 0.016, S = new THREE.Shape();
+  S.moveTo(-0.088, ys + 0.004); S.lineTo(0.178, ys + 0.004); S.quadraticCurveTo(0.19, ys - 0.012, 0.17, b + 0.007); S.lineTo(0.158, b);
+  S.lineTo(-0.068, b); S.quadraticCurveTo(-0.088, b + 0.006, -0.094, ys - 0.014); S.closePath();
+  const H = new THREE.Path();
+  H.moveTo(-0.03, b + 0.009); H.lineTo(0.1, b + 0.009); H.quadraticCurveTo(0.112, b + 0.01, 0.106, b + 0.022);
+  H.quadraticCurveTo(0.088, ys - 0.016, 0.04, ys - 0.018); H.quadraticCurveTo(-0.018, ys - 0.018, -0.034, b + 0.022); H.closePath();
+  S.holes.push(H);
+  const g = new THREE.ExtrudeGeometry(S, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.0016, bevelSegments: 2, curveSegments: 14 });
+  g.rotateY(-Math.PI / 2); g.translate(0.006, 0, 0); return g;
+}
+function geoLame() {
+  const y0 = F.SOL, S = new THREE.Shape(), pts = [];
+  for (let i = 0; i <= 24; i++) { const z = -0.085 + 0.255 * i / 24; pts.push([z, y0 + 0.007 * ((z - 0.045) / 0.13) ** 2]); }
+  S.moveTo(-0.098, y0 + 0.022); S.quadraticCurveTo(-0.1, y0 + 0.008, pts[0][0], pts[0][1]);
+  pts.forEach(([z, y]) => S.lineTo(z, y));
+  S.quadraticCurveTo(0.19, y0 + 0.008, 0.188, y0 + 0.022); S.closePath();
+  const g = new THREE.ExtrudeGeometry(S, { depth: 0.0032, bevelEnabled: false, curveSegments: 10 });
+  g.rotateY(-Math.PI / 2); g.translate(0.0016, 0, 0); return g;
+}
+function geoVisiere() {
+  const K = CASQUE, nU = 56, nV = 10, th0 = 1.22, yH = 1.086, pos = [], idx = [];
+  for (let i = 0; i <= nU; i++) {
+    const th = -th0 + 2 * th0 * i / nU, e = th / th0, yB = 1.014 + 0.016 * e ** 4, R = 0.127 - 0.012 * e * e;
+    for (let j = 0; j <= nV; j++) { const v = j / nV, r = R + 0.005 * (1 - v); pos.push(r * Math.sin(th), yB + (yH - yB) * v, K.c[2] - 0.006 + r * Math.cos(th) * 1.04); }
+  }
+  for (let i = 0; i < nU; i++) for (let j = 0; j < nV; j++) { const a = i * (nV + 1) + j, b = a + nV + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
 /* bandes cousues (d'après des chandails actuels des Canadiens) : col en côte 1x1 de deux plis, à plat le long du V
    croisé et relevé contre le cou derrière, avec ruban d'encolure à l'intérieur et bande tricolore au centre du dos ;
    poignets en bande repliée de 4,5 cm ; ourlet du bas. Intérieur du col noir (blanc sur les chandails d'origine).
@@ -448,15 +613,24 @@ function geoBande(b) {
 }
 
 /* ---------- vues ---------- */
+// directions de caméra (prises par rapport au centre du chandail, y = 0,41) ; l'uniforme complet est cadré plus loin
 const VUES = { face: [0, 0.55, 2.5], dos: [0, 0.55, -2.5], profil: [2.5, 0.55, 0.15], col: [0.16, 0.98, 0.78] };
-let anim = null, recul = 1;
+// centre visé plus bas sur téléphone : la barre des vues couvre le bas de la scène
+const MODES = { complet: { y: TEL ? -0.03 : 0.15, k: 1.75, large: 1.2, sol: F.SOL }, chandail: { y: 0.41, k: 1, large: 1.45, sol: -0.24 } };
+let anim = null, recul = 1, mode = 'chandail', vueActive = 'tourne';   // la caméra de départ est cadrée pour le chandail
+const facteur = (m, r) => r * MODES[m].k;
 function allerA(nomVue) {
+  vueActive = nomVue;
   document.querySelectorAll('.vues button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vue === nomVue)));
   if (nomVue === 'tourne') { ctl.autoRotate = true; anim = null; return; }
   ctl.autoRotate = false;
-  const cible0 = ctl.target.clone(), cible1 = new THREE.Vector3(0, nomVue === 'col' ? 0.79 : 0.41, 0);
-  const k = nomVue === 'col' ? Math.min(recul, 1.25) : recul;
-  const de = cam.position.clone().sub(cible0), a = new THREE.Vector3(...VUES[nomVue]).sub(cible1).multiplyScalar(k), t0 = performance.now(), dur = DOUX ? 1 : 900;
+  const col = nomVue === 'col', cible1 = new THREE.Vector3(0, col ? 0.79 : MODES[mode].y, 0);
+  const k = col ? Math.min(recul, 1.25) : facteur(mode, recul);
+  const a = new THREE.Vector3(...VUES[nomVue]).sub(new THREE.Vector3(0, col ? 0.79 : 0.41, 0)).multiplyScalar(k);
+  glisser(cible1, a);
+}
+function glisser(cible1, a) {
+  const cible0 = ctl.target.clone(), de = cam.position.clone().sub(cible0), t0 = performance.now(), dur = DOUX ? 1 : 900;
   const sph0 = new THREE.Spherical().setFromVector3(de), sph1 = new THREE.Spherical().setFromVector3(a);
   let dth = sph1.theta - sph0.theta; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
   anim = now => {
@@ -466,8 +640,23 @@ function allerA(nomVue) {
     if (u >= 1) anim = null;
   };
 }
+// uniforme complet ou chandail seul : on garde l'angle de vue, on recadre
+function choisirMode(m, doux) {
+  if (!MODES[m]) m = 'complet';
+  const avant = facteur(mode, recul); mode = m;
+  document.querySelectorAll('.tenue button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  tenue.visible = m === 'complet'; sol.position.y = MODES[m].sol - 0.001;
+  const r = calculRecul(); recul = r;
+  const de = cam.position.clone().sub(ctl.target).multiplyScalar(facteur(m, r) / avant);
+  if (vueActive !== 'tourne' && vueActive !== 'col') return allerA(vueActive);
+  if (doux === false) { ctl.target.y = MODES[m].y; cam.position.copy(ctl.target).add(de); return; }
+  glisser(new THREE.Vector3(0, MODES[m].y, 0), de);
+}
+document.querySelectorAll('.tenue button').forEach(b => b.addEventListener('click', () => {
+  choisirMode(b.dataset.mode); perso.mode = mode; try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {}
+}));
 document.querySelectorAll('.vues button').forEach(b => b.addEventListener('click', () => allerA(b.dataset.vue)));
-cv.addEventListener('pointerdown', () => { if (ctl.autoRotate) { ctl.autoRotate = false; document.querySelector('[data-vue="tourne"]').setAttribute('aria-pressed', 'false'); } anim = null; });
+cv.addEventListener('pointerdown', () => { if (ctl.autoRotate) { ctl.autoRotate = false; vueActive = ''; document.querySelector('[data-vue="tourne"]').setAttribute('aria-pressed', 'false'); } anim = null; });
 
 /* ---------- personnalisation ---------- */
 const PREF = 'chandailHabs';
@@ -487,11 +676,12 @@ function majLettrage() {
 ['nom', 'numero'].forEach(id => $(id).addEventListener('input', () => { clearTimeout(attente); attente = setTimeout(majLettrage, 120); }));
 
 /* ---------- taille et boucle ---------- */
+const calculRecul = () => Math.max(1, MODES[mode].large / Math.max(cam.aspect, 0.4)) * (cam.aspect < 1 ? 0.92 : 1);   // écran étroit : on recule
 function taille() {
   const w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
   rendu.setSize(w, h, false); cam.aspect = w / h;
-  const r = Math.max(1, 1.45 / Math.max(cam.aspect, 0.4)) * (cam.aspect < 1 ? 0.92 : 1);   // écran en hauteur : on recule
+  const r = calculRecul();
   if (Math.abs(r - recul) > 0.01) { cam.position.sub(ctl.target).multiplyScalar(r / recul).add(ctl.target); recul = r; }
   cam.updateProjectionMatrix();
 }
@@ -507,20 +697,21 @@ function boucle(now) {
 }
 
 /* ---------- construction ---------- */
-function forme(pas) {
-  const direct = () => { const t0 = performance.now(), m = F.mailler(pas), b = F.bordures(); return { m, b, ms: Math.round(performance.now() - t0) }; };
+function forme(pas, piece) {
+  const P = piece && F.PIECES[piece];
+  const direct = () => { const t0 = performance.now(), m = F.mailler(P ? pas * (P.fin || 1) : pas, P), b = P ? null : F.bordures(); return { m, b, ms: Math.round(performance.now() - t0) }; };
   return new Promise(ok => {
     try {
       const w = new Worker(document.querySelector('script[src^="chandail-forme.js"]').getAttribute('src'));
       w.onmessage = e => { ok(e.data); w.terminate(); };
       w.onerror = e => { e.preventDefault(); w.terminate(); ok(null); };
-      w.postMessage({ pas });
+      w.postMessage({ pas, piece });
     } catch (e) { ok(null); }
   }).then(r => r || direct());
 }
 const v3 = a => new THREE.Vector3(a[0], a[1], a[2]);
 async function construire() {
-  const calcul = forme(TEL ? 0.0075 : 0.006);
+  const PAS = TEL ? 0.0075 : 0.006, calcul = forme(PAS), calculs = Object.keys(F.PIECES).map(k => forme(PAS, k).then(r => [k, r]));
   const imgs = await Promise.all([charger(LOGOS.ch), charger(LOGOS.lnh), ...LOGOS.anciens.map(l => charger(l.src))]);
   const [ch, lnh, ...anciens] = imgs;
   try { await Promise.race([document.fonts.load(`400px ${ATHL}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
@@ -542,11 +733,39 @@ async function construire() {
     const m2 = new THREE.Mesh(geoBande(bande), MAT_BANDE[bande.type]);
     m2.castShadow = true; m2.receiveShadow = true; groupe.add(m2);
   }
-  window.__chandail = { ms, sommets: m.pos.length / 3, triangles: m.tri.length / 3, logos: IMG.anciens.length + (ch ? 1 : 0) + (lnh ? 1 : 0) };
+  // uniforme complet : culottes, bas, patins, casque, gants
+  let sommets = m.pos.length / 3, triangles = m.tri.length / 3;
+  for (const [k, r] of await Promise.all(calculs)) {
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', new THREE.BufferAttribute(r.m.pos, 3));
+    g2.setAttribute('normal', new THREE.BufferAttribute(r.m.nor, 3));
+    g2.setAttribute('ao', new THREE.BufferAttribute(r.m.ao, 1));
+    g2.setIndex(new THREE.BufferAttribute(r.m.tri, 1));
+    sommets += r.m.pos.length / 3; triangles += r.m.tri.length / 3;
+    for (const sx of F.PIECES[k].miroir ? [1, -1] : [1]) {
+      const p = new THREE.Mesh(g2, MAT_PIECE[k]); p.scale.x = sx;
+      p.castShadow = true; p.receiveShadow = true; tenue.add(p);
+    }
+  }
+  const plastique = new THREE.MeshPhysicalMaterial({ color: 0x0c0d0f, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 0.6 });
+  const acier = new THREE.MeshPhysicalMaterial({ color: 0xdfe3e8, metalness: 1, roughness: 0.16, envMapIntensity: 1.1 });
+  const gPorte = geoPorteLame(), gLame = geoLame();
+  for (const sx of [1, -1]) {
+    const porte = new THREE.Mesh(gPorte, plastique), lame = new THREE.Mesh(gLame, acier);
+    porte.position.x = lame.position.x = sx * PATIN.x;
+    porte.castShadow = lame.castShadow = true; tenue.add(porte, lame);
+    const vis = new THREE.Mesh(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 20), acier);
+    vis.rotation.z = Math.PI / 2; vis.position.set(sx * 0.1085, 1.046, 0.03); tenue.add(vis);
+  }
+  const visiere = new THREE.Mesh(geoVisiere(), new THREE.MeshPhysicalMaterial({ color: 0xe4ecf2, roughness: 0.04, transparent: true, opacity: 0.17, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3, side: THREE.DoubleSide, depthWrite: false }));
+  visiere.renderOrder = 2; tenue.add(visiere);
+  window.__chandail = { ms, sommets, triangles, pieces: tenue.children.length, logos: IMG.anciens.length + (ch ? 1 : 0) + (lnh ? 1 : 0) };
   $('charge').classList.add('fini');
   document.documentElement.dataset.chandail = 'pret';
 }
+window.__cam = a => { ctl.autoRotate = false; anim = null; cam.position.set(a[0], a[1], a[2]); ctl.target.set(a[3], a[4], a[5]); };   // pour les essais
 taille();
+choisirMode(perso.mode || 'complet', false);
 requestAnimationFrame(boucle);
 construire();
 })();

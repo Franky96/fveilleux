@@ -57,6 +57,11 @@ a{color:var(--accent)}
 .vues button:hover{background:var(--panel2)}
 .vues button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
 .aide{position:absolute;top:12px;left:14px;font-size:12.5px;color:var(--muted);pointer-events:none}
+.tenue{position:absolute;top:10px;right:12px;display:flex;gap:4px;padding:4px;border-radius:999px;
+  background:color-mix(in srgb,var(--panel) 82%,transparent);border:1px solid var(--line);backdrop-filter:blur(8px)}
+.tenue button{border:0;background:none;padding:5px 12px;border-radius:999px;cursor:pointer;font-weight:500;font-size:13px;white-space:nowrap}
+.tenue button:hover{background:var(--panel2)}
+.tenue button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
 
 /* panneaux */
 .grille{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:16px;margin-top:16px}
@@ -79,6 +84,7 @@ ul.elements li{margin:4px 0}
   .scene{height:62vh;min-height:360px}
   .vues button{padding:7px 10px}
   .aide{display:none}
+  .tenue{right:auto;left:10px}
 }
 </style>
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=40bed6c7">
@@ -89,12 +95,16 @@ ul.elements li{margin:4px 0}
 <body data-retour="dashboard.html" data-retour-nom="Accueil">
 <div data-topbar><h1>Chandail des Canadiens</h1></div>
 <div class="wrap">
-  <p class="intro">Concept de chandail alternatif : noir, avec la bande du chandail d'origine divisée en trois lignes bleu, blanc, rouge, « HABS » en noir dans la bande, le CH sur les épaules, et les anciens logos du club en rangée sous le numéro.</p>
+  <p class="intro">Concept d'uniforme alternatif : chandail noir, avec la bande du chandail d'origine divisée en trois lignes bleu, blanc, rouge, « HABS » en noir dans la bande, le CH sur les épaules, et les anciens logos du club en rangée sous le numéro ; culottes, bas, gants, casque et patins dans le même thème.</p>
 
-  <section class="scene" aria-label="Chandail en 3D : glisser pour tourner, pincer ou molette pour zoomer">
+  <section class="scene" aria-label="Uniforme en 3D : glisser pour tourner, pincer ou molette pour zoomer">
     <canvas id="vue3d"></canvas>
-    <div class="charge" id="charge">Couture du chandail…</div>
+    <div class="charge" id="charge">Couture de l’uniforme…</div>
     <div class="aide">Glisser pour tourner · molette ou pincer pour zoomer</div>
+    <div class="tenue" role="group" aria-label="Tenue">
+      <button type="button" data-mode="complet" aria-pressed="true">Uniforme</button>
+      <button type="button" data-mode="chandail" aria-pressed="false">Chandail</button>
+    </div>
     <div class="vues" role="group" aria-label="Vue">
       <button type="button" data-vue="face" aria-pressed="false">Face</button>
       <button type="button" data-vue="dos" aria-pressed="false">Dos</button>
@@ -124,6 +134,7 @@ ul.elements li{margin:4px 0}
         <li><b>« HABS »</b> en noir dans la bande, un peu moins haut qu'elle, pour qu'on voie les trois couleurs autour.</li>
         <li><b>Le CH</b> sur chaque épaule.</li>
         <li><b>Dans le dos</b> : le nom, puis le numéro noir bordé de rouge, grand (34,5 cm), qui passe par-dessus la bande et descend jusqu'à 1 cm de son bas ; sous le numéro, les cinq anciens logos du club, brodés, en rangée, du plus vieux (1909) au plus récent (1917).</li>
+        <li><b>Le reste de l'uniforme</b>, dans le même thème : culottes noires avec une bande bleu-blanc-rouge sur le côté de chaque jambe et le CH brodé sur la cuisse gauche ; bas noirs avec la bande à trois lignes au mollet ; gants noirs avec la bande sur la manchette et la paume en suède ; casque noir lustré avec visière, numéros sur les côtés et derrière, écusson de la LNH ; patins noirs à lacets blancs, lames d'acier.</li>
         <li><b>Fabrication</b> d'après de vrais chandails des Canadiens : numéros et lettres en sergé cousu avec point zigzag, logos brodés, coutures à double aiguille, bas arrondi plus long derrière, col croisé en V qui se relève derrière le cou, avec pièce de menton portant l'écusson de la LNH, ruban d'encolure et bande tricolore au centre du dos (pièce de menton et intérieur du col noirs plutôt que blancs), poignets en bande repliée, filet aéré sous les bras, numéros sur les manches, étiquette au bas.</li>
       </ul>
       <div class="logos" id="logos"></div>
@@ -135,7 +146,7 @@ ul.elements li{margin:4px 0}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" integrity="sha384-vV17nr/rMaJqmeZkFUzXLpHdQ+ME5QHKdydaqqN+3Ga39RJlNrTatJxHwGV4ml2C" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js" integrity="sha384-NG9Vjao8FDKsRPhzsQGvMRSCrkgzJlysZlYZ69P52mH1tEpkurCHq0M8jbSP7/gl" crossorigin="anonymous"></script>
-<script src="chandail-forme.js?v=3"></script>
-<script src="chandail-canadiens.js?v=9"></script>
+<script src="chandail-forme.js?v=4"></script>
+<script src="chandail-canadiens.js?v=10"></script>
 </body>
 </html>
