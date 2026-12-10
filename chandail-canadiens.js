@@ -46,7 +46,8 @@ const ZONES = {   // [x, y, l, h] en pixels, et hauteur réelle en m
   v0: [0, 1536, 512, 384, 0.07], v1: [512, 1536, 512, 384, 0.07], v2: [1024, 1536, 512, 384, 0.07], v3: [1536, 1536, 512, 384, 0.07], v4: [1536, 1024, 512, 384, 0.07],
 };
 const COUL = { noir: '#040505', bleu: '#192168', blanc: '#f2f2ee', rouge: '#af1e2d' };
-const COUL_NUM = { bleu: COUL.bleu, blanc: COUL.blanc, rouge: COUL.rouge, noir: '#030304' };   // couleurs offertes pour le numéro
+const COUL_NUM = { bleu: COUL.bleu, blanc: COUL.blanc, rouge: COUL.rouge, noir: '#030304' };   // anciens choix de couleur du numéro, enregistrés par nom
+const COULEURS_IDS = /^(corps|manches|epaules|cotes|basChandail|col|menton|poignets|ourlet|bande[HMB]|manche[HMB]|habs|nom|numFond|numBord|culottes|bas|gants|casque|patins|L[0-4]\.(\d|b))$/;
 const ATHL = 'Graduate, "Arial Black", sans-serif';
 
 function texte(g, txt, taille, cx, cy, sx) {
@@ -183,6 +184,8 @@ const tailleM = (k, haut) => { const [, , l, h, m] = ZONES[k]; const H = haut ||
 /* ---------- nuanceur ---------- */
 const lin = h => { const c = new THREE.Color(h).convertSRGBToLinear(); return `vec3(${c.r.toFixed(4)},${c.g.toFixed(4)},${c.b.toFixed(4)})`; };
 const f4 = x => (+x).toFixed(4);
+// sections du chandail : ligne de l'empiècement des épaules (y = yE − pE·|x|), demi-largeur des panneaux de côté, hauteur de la bande du bas
+const SECT = { yE: 0.665, pE: 0.12, cote: 0.04, bas: 0.055 };
 const GLSL = () => `
 uniform sampler2D tAtlas, tRelief;
 uniform vec4 rDevant, rNom, rNum, rNumM, rLnh, rCH, rTag, rV0, rV1, rV2, rV3, rV4;
@@ -192,6 +195,7 @@ uniform float yLogos, pasLogos, yNum;
 uniform float nV;
 varying vec3 vPosO; varying vec3 vNorO; varying float vAO;
 uniform vec3 cNoir, cBleu, cBlanc, cRouge, cDedans, cCulottes, cBas, cPatins, cCasque, cGants;   // couleurs au choix (zones de COULEURS)
+uniform vec3 cManches, cEpaules, cCotes, cBasCh, cMenton, cMancheH, cMancheM, cMancheB, fSect;   // sections du chandail ; fSect : couture là où la couleur change
 const vec3 cLacet = ${lin(COUL.blanc)};
 const float PI = 3.14159265;
 float gH = 0.0, gBrille = 0.0, gAA = 1e-4, gCouvre = 0.0;
@@ -289,11 +293,12 @@ void couture(inout vec3 col, float d, float along, float deux) {
   gH += l * 0.00012;
 }
 float bandes(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) - smoothstep(b - w, b + w, x); }
-vec3 tricoloreK(float h, float bas, float haut, float w, float k) {   // k : part de la bande rouge (en bas) et de la bleue (en haut)
+vec3 tricoloreC(float h, float bas, float haut, float w, float k, vec3 cb, vec3 cm, vec3 ch) {   // k : part de la ligne du bas et de celle du haut
   float e = (haut - bas) * k;
-  vec3 c = mix(cRouge, cBlanc, smoothstep(bas + e - w, bas + e + w, h));
-  return mix(c, cBleu, smoothstep(haut - e - w, haut - e + w, h));
+  vec3 c = mix(cb, cm, smoothstep(bas + e - w, bas + e + w, h));
+  return mix(c, ch, smoothstep(haut - e - w, haut - e + w, h));
 }
+vec3 tricoloreK(float h, float bas, float haut, float w, float k) { return tricoloreC(h, bas, haut, w, k, cRouge, cBlanc, cBleu); }
 vec3 tricolore(float h, float bas, float haut, float w) { return tricoloreK(h, bas, haut, w, 1.0 / 3.0); }
 vec3 chandail(vec3 p, vec3 n) {
   gAA = max(length(fwidth(p)), 2e-5);
@@ -305,6 +310,14 @@ vec3 chandail(vec3 p, vec3 n) {
   vec3 A = vec3(s * ${MANCHE.ax}, ${MANCHE.ay}, 0.0), d = vec3(s * ${MANCHE.cos}, -${MANCHE.sin}, 0.0), nOut = vec3(s * ${MANCHE.sin}, ${MANCHE.cos}, 0.0);
   vec3 q = p - A - d * t;                                        // position autour de l'axe de la manche
   if (!manche) {
+    // sections au choix : épaules (empiècement), côtés (panneaux sous les bras), bas du chandail ; couture là où la couleur change
+    float yE = ${f4(SECT.yE)} - ${f4(SECT.pE)} * abs(p.x), yB = basY(p.z) + ${f4(SECT.bas)}, wz = max(fwidth(p.z), 1e-4) * 0.75;
+    col = mix(col, cEpaules, smoothstep(yE - w, yE + w, p.y));
+    col = mix(col, cCotes, (1.0 - smoothstep(${f4(SECT.cote)} - wz, ${f4(SECT.cote)} + wz, abs(p.z))) * step(0.2, abs(p.x)) * (1.0 - smoothstep(0.58 - w, 0.58 + w, p.y)));
+    col = mix(col, cBasCh, 1.0 - smoothstep(yB - w, yB + w, p.y));
+    if (fSect.x > 0.5) couture(col, p.y - yE, autour, 0.0);
+    if (fSect.y > 0.5 && abs(p.x) > 0.2 && p.y < 0.58) couture(col, abs(p.z) - ${f4(SECT.cote)}, p.y, 0.0);
+    if (fSect.z > 0.5) couture(col, p.y - yB, autour, 0.0);
     // bande de poitrine : trois panneaux cousus
     if (bandeVisible > 0.5) {                                     // bascule « Sans bande » : corps tout noir
     col = mix(col, tricoloreK(p.y, ${f4(BANDE.bas)}, ${f4(BANDE.haut)}, w, kBande), bandes(p.y, ${f4(BANDE.bas)}, ${f4(BANDE.haut)}, w));
@@ -327,7 +340,7 @@ vec3 chandail(vec3 p, vec3 n) {
     if (p.z > 0.02 && p.y > ${COL.yV - COL.menton - 0.01} && p.y < ${COL.yV + 0.01}) {
       float yb = ${f4(COL.yV - COL.menton)}, demi = ${COL.wV} * clamp((p.y - yb) / 0.016, 0.0, 1.0);
       float dm2 = max(abs(p.x) - demi, max(yb - p.y, p.y - ${COL.yV}));
-      if (dm2 < 0.0) { col *= 0.92; gH += 0.0007 * smoothstep(0.0, -0.0015, dm2); }
+      if (dm2 < 0.0) { col = cMenton * 0.92; gH += 0.0007 * smoothstep(0.0, -0.0015, dm2); }
       couture(col, dm2 + 0.0026, p.x + p.y, 0.0);
       decal(col, vec2(p.x / sLnh.x + 0.5, (p.y - ${f4(COL.yV - 0.0165)}) / sLnh.y + 0.5), rLnh, sLnh, 1.0);
     }
@@ -347,8 +360,9 @@ vec3 chandail(vec3 p, vec3 n) {
     }
   } else {
     float wt = max(fwidth(t), 1e-4) * 0.75, ang = atan(q.z, dot(q, nOut)) * 0.09;
+    col = cManches;
     if (bandeVisible * manchesVisible > 0.5) {                    // sans bande, ou manches sans bande : manches toutes noires
-    col = mix(col, tricoloreK(-t, -${f4(BANDE_MANCHE.a)}, -${f4(BANDE_MANCHE.de)}, wt, kBande), bandes(t, ${f4(BANDE_MANCHE.de)}, ${f4(BANDE_MANCHE.a)}, wt));
+    col = mix(col, tricoloreC(-t, -${f4(BANDE_MANCHE.a)}, -${f4(BANDE_MANCHE.de)}, wt, kBande, cMancheB, cMancheM, cMancheH), bandes(t, ${f4(BANDE_MANCHE.de)}, ${f4(BANDE_MANCHE.a)}, wt));
     float e = ${f4(BANDE_MANCHE.a - BANDE_MANCHE.de)} * kBande;
     couture(col, t - ${f4(BANDE_MANCHE.de)}, ang, 0.0); couture(col, t - ${f4(BANDE_MANCHE.de)} - e, ang, 0.0);
     couture(col, t - ${f4(BANDE_MANCHE.a)} + e, ang, 0.0); couture(col, t - ${f4(BANDE_MANCHE.a)}, ang, 0.0);
@@ -422,7 +436,8 @@ const atlas = new THREE.CanvasTexture(atlasCv), relief = new THREE.CanvasTexture
 atlas.anisotropy = relief.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy());
 const coulU = h => new THREE.Color(h).convertSRGBToLinear();
 const U = {
-  cNoir: { value: coulU(COUL.noir) }, cBleu: { value: coulU(COUL.bleu) }, cBlanc: { value: coulU(COUL.blanc) }, cRouge: { value: coulU(COUL.rouge) }, cDedans: { value: coulU('#0a0b0c') }, cBords: { value: coulU(COUL.noir) },
+  cNoir: { value: coulU(COUL.noir) }, cBleu: { value: coulU(COUL.bleu) }, cBlanc: { value: coulU(COUL.blanc) }, cRouge: { value: coulU(COUL.rouge) }, cDedans: { value: coulU('#0a0b0c') }, fSect: { value: new THREE.Vector3() },
+  cCol: { value: coulU(COUL.noir) }, cPoignets: { value: coulU(COUL.noir) }, cOurlet: { value: coulU(COUL.noir) }, cManches: { value: coulU(COUL.noir) }, cEpaules: { value: coulU(COUL.noir) }, cCotes: { value: coulU(COUL.noir) }, cBasCh: { value: coulU(COUL.noir) }, cMenton: { value: coulU(COUL.noir) }, cMancheH: { value: coulU(COUL.bleu) }, cMancheM: { value: coulU(COUL.blanc) }, cMancheB: { value: coulU(COUL.rouge) },
   cCulottes: { value: coulU(COUL.noir) }, cBas: { value: coulU(COUL.noir) }, cPatins: { value: coulU('#0b0c0e') }, cCasque: { value: coulU('#060708') }, cGants: { value: coulU('#0a0b0d') },
   tAtlas: { value: atlas }, tRelief: { value: relief }, nV: { value: 0 },
   rDevant: { value: rectUV('habs') }, yDevant: { value: (BANDE.bas + BANDE.haut) / 2 }, brodeDevant: { value: 0 }, kBande: { value: 1 / 3 }, bandeVisible: { value: 1 }, manchesVisible: { value: 1 }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
@@ -627,13 +642,13 @@ dessinerRuban(null);
 function matBande(type) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.88, sheen: 0.26, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x32363c).convertSRGBToLinear(), specularIntensity: 0.6, envMapIntensity: 0.25, side: THREE.DoubleSide });
   m.onBeforeCompile = sh => {
-    sh.uniforms.tRuban = { value: tRuban }; for (const k of ['cBords', 'cBleu', 'cBlanc', 'cRouge']) sh.uniforms[k] = U[k];
+    sh.uniforms.tRuban = { value: tRuban }; for (const k of ['cCol', 'cPoignets', 'cOurlet', 'cBleu', 'cBlanc', 'cRouge']) sh.uniforms[k] = U[k];
     sh.vertexShader = 'attribute vec4 bd; varying vec4 vBd; varying vec3 vPosB;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBd = bd; vPosB = position;');
     sh.fragmentShader = `uniform sampler2D tRuban; varying vec4 vBd; varying vec3 vPosB; float hB = 0.0, lisseB = 0.0;
-      uniform vec3 cBords, cBleu, cBlanc, cRouge;
+      uniform vec3 cCol, cPoignets, cOurlet, cBleu, cBlanc, cRouge;
       float ligneB(float o, float a, float aa) { return 1.0 - smoothstep(0.00028, 0.00028 + aa, abs(o - a)); }
       vec3 bande() {
-        vec3 c = cBords; float u = vBd.x, o = vBd.y, w = vBd.z, dessus = step(0.5, vBd.w);
+        vec3 c = ${type === 'col' ? 'cCol' : type === 'poignet' ? 'cPoignets' : 'cOurlet'}; float u = vBd.x, o = vBd.y, w = vBd.z, dessus = step(0.5, vBd.w);
         float aa = max(fwidth(o), 2e-5), pts = step(0.32, fract(u / 0.0034));
         ${type === 'col' ? `
         float cote = 0.5 + 0.5 * cos(6.2832 * u / 0.0026), net = 1.0 - smoothstep(0.4, 1.2, fwidth(u) / 0.0026);
@@ -766,27 +781,40 @@ if (perso.devant === 'vert') perso.devant = 1;                                  
 if (!(Number.isInteger(perso.devant) && PARTIES[perso.devant])) perso.devant = 'habs';
 perso.coul = perso.coul && typeof perso.coul === 'object' ? perso.coul : {};
 for (const k of ['numFond', 'numBord']) { if (COUL_NUM[perso[k]]) perso.coul[k] = COUL_NUM[perso[k]]; delete perso[k]; }   // anciens choix par nom
+{ // anciennes bascules de couleur du logo de 1910-1911 (retirées) et ancienne zone « col, poignets et ourlet » : gardées comme couleurs de zone
+  const garder = (id, c) => { if (!perso.coul[id]) perso.coul[id] = c; };
+  if (perso.noir) garder('L1.0', '#0d0e10');
+  if (perso.bleuRouge) { garder('L1.0', COUL.bleu); garder('L1.b', COUL.rouge); }
+  if (perso.cRouge) garder('L1.1', COUL.rouge);
+  if (perso.coul.bords) for (const id of ['col', 'poignets', 'ourlet']) garder(id, perso.coul.bords);
+  delete perso.noir; delete perso.bleuRouge; delete perso.cRouge; delete perso.coul.bords;
+  for (const id in perso.coul) if (!COULEURS_IDS.test(id)) delete perso.coul[id];   // zones inconnues
+}
 const sauver = () => { try { localStorage.setItem(PREF, JSON.stringify(perso)); } catch (e) {} };
 $('nom').value = perso.nom; $('numero').value = perso.num;
 let attente = 0;
 
 // zones de couleur fixes : [nom, couleur d'origine, uniforme du nuanceur (sinon : repeint dans l'atlas), section du panneau]
 const COULEURS = {
-  corps: ['Chandail', COUL.noir, 'cNoir', 0], bords: ['Col, poignets et ourlet', COUL.noir, 'cBords', 0],
-  bandeH: ['Bande, ligne du haut', COUL.bleu, 'cBleu', 0], bandeM: ['Bande, ligne du milieu', COUL.blanc, 'cBlanc', 0], bandeB: ['Bande, ligne du bas', COUL.rouge, 'cRouge', 0],
-  habs: ['Lettres HABS', '#030304', '', 0], nom: ['Nom', COUL.blanc, '', 0], numFond: ['Numéro, intérieur', '', '', 0], numBord: ['Numéro, contour', '', '', 0],
-  culottes: ['Culottes', COUL.noir, 'cCulottes', 2], bas: ['Bas', COUL.noir, 'cBas', 2], gants: ['Gants', '#0a0b0d', 'cGants', 2], casque: ['Casque', '#060708', 'cCasque', 2], patins: ['Patins', '#0b0c0e', 'cPatins', 2],
+  corps: ['Corps du chandail', COUL.noir, 'cNoir', 0], manches: ['Manches', '=corps', 'cManches', 0], epaules: ['Épaules', '=corps', 'cEpaules', 0],
+  cotes: ['Côtés', '=corps', 'cCotes', 0], basChandail: ['Bas du chandail', '=corps', 'cBasCh', 0],
+  col: ['Col', COUL.noir, 'cCol', 0], menton: ['Pièce du col', '=epaules', 'cMenton', 0], poignets: ['Poignets', COUL.noir, 'cPoignets', 0], ourlet: ['Ourlet du bas', COUL.noir, 'cOurlet', 0],
+  bandeH: ['Bande, ligne du haut', COUL.bleu, 'cBleu', 1], bandeM: ['Bande, ligne du milieu', COUL.blanc, 'cBlanc', 1], bandeB: ['Bande, ligne du bas', COUL.rouge, 'cRouge', 1],
+  mancheH: ['Manches, ligne du haut', '=bandeH', 'cMancheH', 1], mancheM: ['Manches, ligne du milieu', '=bandeM', 'cMancheM', 1], mancheB: ['Manches, ligne du bas', '=bandeB', 'cMancheB', 1],
+  habs: ['Lettres HABS', '#030304', '', 2], nom: ['Nom', COUL.blanc, '', 2], numFond: ['Numéro, intérieur', '', '', 2], numBord: ['Numéro, contour', '', '', 2],
+  culottes: ['Culottes', COUL.noir, 'cCulottes', 4], bas: ['Bas', COUL.noir, 'cBas', 4], gants: ['Gants', '#0a0b0d', 'cGants', 4], casque: ['Casque', '#060708', 'cCasque', 4], patins: ['Patins', '#0b0c0e', 'cPatins', 4],
 };
+const SECTIONS = ['Chandail', 'Bandes', 'Lettrage', 'Logo du devant', 'Équipement'];   // titres du panneau (4e colonne de COULEURS ; 3 : les parties du logo du devant)
 const PALETTE = [['Noir', COUL.noir], ['Bleu', COUL.bleu], ['Blanc', COUL.blanc], ['Rouge', COUL.rouge], ['Vert', '#14904d'], ['Gris', '#8d9299'], ['Or', '#c9a227']];
 const hex6 = c => { c = String(c).toLowerCase(); return c.length === 4 ? '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3] : c; };
 const zoneLogo = id => { const m = /^L(\d)\.(\d|b)$/.exec(id); return m && PARTIES[+m[1]] ? [+m[1], m[2] === 'b' ? 'b' : +m[2]] : null; };
 const devantIdx = () => Number.isInteger(perso.devant) && IMG.base[perso.devant] ? perso.devant : null;
-// couleur d'une partie de logo : le choix de l'utilisateur, sinon les bascules du logo de 1910-1911, sinon l'origine
-const partieDefaut = (i, j) => (i === 1 && (j === 0 ? (perso.noir ? '#0d0e10' : perso.bleuRouge ? COUL.bleu : '') : (perso.cRouge ? COUL.rouge : ''))) || PARTIES[i].p[j][0];
-const partie = (i, j) => perso.coul[`L${i}.${j}`] || partieDefaut(i, j);
-const bordDefaut = i => i === 1 && perso.bleuRouge ? COUL.rouge : COUL.blanc;
-const bordLogo = i => perso.coul[`L${i}.b`] || bordDefaut(i);
-const defautZone = id => { const l = zoneLogo(id); return l ? (l[1] === 'b' ? bordDefaut(l[0]) : partieDefaut(l[0], l[1])) : id === 'numFond' ? autoNum.fond : id === 'numBord' ? autoNum.bord : COULEURS[id][1]; };
+// couleur d'une zone : le choix de l'utilisateur, sinon sa couleur d'origine, qui peut suivre une autre zone ('=corps' : les manches suivent le corps tant qu'on ne les a pas colorées)
+const partie = (i, j) => perso.coul[`L${i}.${j}`] || PARTIES[i].p[j][0];
+const bordLogo = i => perso.coul[`L${i}.b`] || COUL.blanc;
+const defautZone = id => { const l = zoneLogo(id); if (l) return l[1] === 'b' ? COUL.blanc : PARTIES[l[0]].p[l[1]][0];
+  if (id === 'numFond') return autoNum.fond; if (id === 'numBord') return autoNum.bord;
+  const d = COULEURS[id][1]; return d[0] === '=' ? coulZone(d.slice(1)) : d; };
 const coulZone = id => perso.coul[id] || defautZone(id);
 const nomZone = id => { const l = zoneLogo(id); return l ? `Logo ${LOGOS.anciens[l[0]].an} : ${l[1] === 'b' ? 'contour brodé' : PARTIES[l[0]].p[l[1]][1].toLowerCase()}` : COULEURS[id][0]; };
 
@@ -815,6 +843,8 @@ function imgLogo(i) {
 function appliquerCouleurs() {
   for (const k in COULEURS) if (COULEURS[k][2]) U[COULEURS[k][2]].value.set(coulZone(k)).convertSRGBToLinear();
   U.cDedans.value.set(perso.coul.corps || '#0a0b0c').convertSRGBToLinear(); if (perso.coul.corps) U.cDedans.value.multiplyScalar(0.5);   // l'envers, plus sombre
+  const autre = id => hex6(coulZone(id)) !== hex6(coulZone('corps')) ? 1 : 0;    // une couture seulement là où la section change de couleur
+  U.fSect.value.set(autre('epaules'), autre('cotes'), autre('basChandail'));
 }
 const redessiner = () => {
   const d = devantIdx(), imgs = PARTIES.map((_, i) => imgLogo(i)), bords = PARTIES.map((_, i) => bordLogo(i));
@@ -834,35 +864,20 @@ const redessiner = () => {
   U.nV.value = rangee.length;
   appliquerCouleurs(); majBascules(); majCouleurs();
 };
-// bascules : logo de 1910-1911 au devant (sinon HABS ou un autre logo), feuille d'érable en noir, bande blanche large, sans bande…
-const BASCULES = { devant: () => perso.devant === 1, noir: () => !!perso.noir, bleuRouge: () => !!perso.bleuRouge, cRouge: () => !!perso.cRouge, cac: () => !!perso.cac, bande: () => !!perso.bandeLarge, bandeMoyenne: () => !!perso.bandeMoyenne, sansBande: () => !!perso.sansBande, sansManches: () => !!perso.sansManches || !!perso.sansBande };
+// bascules : logo de 1910-1911 au devant (sinon HABS ou un autre logo), ses lettres CAC, largeur de la blanche, sans bande… (les couleurs se règlent par zone)
+const BASCULES = { devant: () => perso.devant === 1, cac: () => !!perso.cac, bande: () => !!perso.bandeLarge, bandeMoyenne: () => !!perso.bandeMoyenne, sansBande: () => !!perso.sansBande, sansManches: () => !!perso.sansManches || !!perso.sansBande };
 const majBascules = () => {
   Object.keys(BASCULES).forEach(id => $(id).setAttribute('aria-checked', String(BASCULES[id]())));
   $('bande').disabled = $('bandeMoyenne').disabled = $('sansManches').disabled = !!perso.sansBande;   // ces deux-là n'ont de sens qu'avec la bande
   $('largeur-note').textContent = perso.sansBande ? '(sans effet : bande retirée)' : '(un seul choix)';
-  majNumCoul();
-  $('cRouge-txt').textContent = perso.cac ? 'Lettres CAC rouges' : 'C rouge';
   $('manches-note').textContent = perso.sansBande ? '(déjà retirées avec la bande)' : '(la bande de poitrine reste)';
   document.querySelectorAll('#tuiles button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.d === String(perso.devant))));
 };
-// une bascule de couleur du logo de 1910-1911 reprend la main sur une couleur choisie à la main pour la même partie
-const oublier = (...ids) => ids.forEach(id => delete perso.coul[id]);
 const basculer = { devant: () => { perso.devant = perso.devant === 1 ? 'habs' : 1; },
-  noir: () => { perso.noir = !perso.noir; if (perso.noir) perso.bleuRouge = false; oublier('L1.0', 'L1.b'); },
-  bleuRouge: () => { perso.bleuRouge = !perso.bleuRouge; if (perso.bleuRouge) perso.noir = false; oublier('L1.0', 'L1.b'); },   // les deux couleurs de feuille s'excluent
-  cRouge: () => { perso.cRouge = !perso.cRouge; oublier('L1.1'); }, cac: () => { perso.cac = !perso.cac; },
+  cac: () => { perso.cac = !perso.cac; },
   bande: () => { perso.bandeLarge = !perso.bandeLarge; if (perso.bandeLarge) perso.bandeMoyenne = false; },
   bandeMoyenne: () => { perso.bandeMoyenne = !perso.bandeMoyenne; if (perso.bandeMoyenne) perso.bandeLarge = false; },   // les deux largeurs s'excluent
   sansBande: () => { perso.sansBande = !perso.sansBande; }, sansManches: () => { perso.sansManches = !perso.sansManches; } };
-// couleurs du numéro : deux rangées de pastilles (intérieur, contour), « Logo » = assorti au logo ; même réglage que les zones numFond et numBord
-const majNumCoul = () => document.querySelectorAll('.pastilles').forEach(gr => {
-  const v = perso.coul[gr.dataset.couche];
-  gr.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.c === 'auto' ? !v : COUL_NUM[b.dataset.c] === v)));
-});
-document.querySelectorAll('.pastilles button').forEach(b => b.addEventListener('click', () => {
-  const k = b.closest('.pastilles').dataset.couche; if (b.dataset.c === 'auto') delete perso.coul[k]; else perso.coul[k] = COUL_NUM[b.dataset.c];
-  sauver(); redessiner();
-}));
 Object.keys(BASCULES).forEach(id => $(id).addEventListener('click', () => { basculer[id](); sauver(); redessiner(); }));
 
 /* ----- devant du chandail : HABS ou l'un des cinq anciens logos ----- */
@@ -872,14 +887,14 @@ $('tuiles').addEventListener('click', e => { const b = e.target.closest('button'
 
 /* ----- couleurs : une puce par zone dans le panneau, et la palette, ouverte par une puce ou en touchant l'uniforme ----- */
 const zonesPanneau = () => {
-  const d = devantIdx(), L = [[], [], []];
+  const d = devantIdx(), L = SECTIONS.map(() => []);
   for (const k in COULEURS) if (k !== 'habs' || d === null) L[COULEURS[k][3]].push(k);
-  if (d !== null) { PARTIES[d].p.forEach((_, j) => L[1].push(`L${d}.${j}`)); L[1].push(`L${d}.b`); }
+  if (d !== null) { PARTIES[d].p.forEach((_, j) => L[3].push(`L${d}.${j}`)); L[3].push(`L${d}.b`); }
   return L;
 };
 let clePuces = '';
 function majCouleurs() {
-  const L = zonesPanneau(), cle = JSON.stringify(L), titres = ['Chandail', `Logo du devant${devantIdx() !== null ? ' (' + LOGOS.anciens[devantIdx()].an + ')' : ''}`, 'Équipement'];
+  const L = zonesPanneau(), cle = JSON.stringify(L), titres = SECTIONS.map((t, s) => s === 3 && devantIdx() !== null ? `${t} (${LOGOS.anciens[devantIdx()].an})` : t);
   if (cle !== clePuces) { clePuces = cle;
     $('puces').innerHTML = L.map((ids, s) => ids.length ? `<p class="sous-titre">${titres[s]}</p><div class="puces-rang">` + ids.map(id => `<button type="button" class="puce" data-zone="${id}"><i></i><span>${(zoneLogo(id) ? nomZone(id).split(' : ')[1] : nomZone(id)).replace(/^./, c => c.toUpperCase())}</span></button>`).join('') + '</div>' : '').join(''); }
   document.querySelectorAll('.puce').forEach(b => { b.querySelector('i').style.background = coulZone(b.dataset.zone); b.classList.toggle('choisie', !!perso.coul[b.dataset.zone]); });
@@ -980,7 +995,13 @@ function zoneChandail(p, n) {
       const x0 = -p.x + (rangee.length - 1) / 2 * pas, v = (p.y - U.yLogos.value) / sv.y + 0.5;
       for (let i = 0; i < rangee.length; i++) { const cl = pixelAtlas('v' + i, (x0 - i * pas) / sv.x + 0.5, v); if (cl) return proche(cl, zonesDuLogo(rangee[i])); }
     }
-    return bande && p.y >= BANDE.bas && p.y <= BANDE.haut ? rayure(p.y, BANDE.bas, BANDE.haut, k) : 'corps';
+    if (bande && p.y >= BANDE.bas && p.y <= BANDE.haut) return rayure(p.y, BANDE.bas, BANDE.haut, k);
+    // pièce du col, puis les sections dans l'ordre du nuanceur (la dernière posée gagne)
+    const yb = COL.yV - COL.menton;
+    if (p.z > 0.02 && p.y >= yb && p.y <= COL.yV && Math.abs(p.x) <= COL.wV * Math.min(Math.max((p.y - yb) / 0.016, 0), 1)) return 'menton';
+    if (p.y < basYJ(p.z) + SECT.bas) return 'basChandail';
+    if (Math.abs(p.z) < SECT.cote && Math.abs(p.x) > 0.2 && p.y < 0.58) return 'cotes';
+    return p.y > SECT.yE - SECT.pE * Math.abs(p.x) ? 'epaules' : 'corps';
   }
   // manche : numéro du haut de la manche, puis bande du coude
   const nO = { x: s * M.sin, y: M.cos }, q = { x: p.x - (s * M.ax + s * M.cos * 0.27 + nO.x * 0.1), y: p.y - (M.ay - M.sin * 0.27 + nO.y * 0.1), z: p.z };
@@ -988,7 +1009,7 @@ function zoneChandail(p, n) {
     const sm = U.sNumM.value, c = pixelAtlas('numM', -s * q.z / sm.x + 0.5, (-q.x * s * M.cos + q.y * M.sin) / sm.y + 0.5);
     if (c) return proche(c, ['numFond', 'numBord']);
   }
-  return bande && U.manchesVisible.value > 0.5 && t >= BANDE_MANCHE.de && t <= BANDE_MANCHE.a ? rayure(-t, -BANDE_MANCHE.a, -BANDE_MANCHE.de, k) : 'corps';
+  return bande && U.manchesVisible.value > 0.5 && t >= BANDE_MANCHE.de && t <= BANDE_MANCHE.a ? rayure(-t, -BANDE_MANCHE.a, -BANDE_MANCHE.de, k).replace('bande', 'manche') : 'manches';
 }
 function zonePiece(k, p) {
   const bande = U.bandeVisible.value > 0.5;
@@ -1005,7 +1026,7 @@ function zoneSous(x, y) {
     const z = h.object.userData.zone; if (!z || (!tenue.visible && h.object.parent === tenue)) continue;
     const p = h.object.worldToLocal(h.point.clone());
     if (z === 'chandail') { if (ouvertJ(p)) continue; return zoneChandail(p, h.face ? h.face.normal : { x: 0, y: 0, z: 1 }); }
-    return z === 'bords' ? 'bords' : zonePiece(z, p);
+    return z === 'col' || z === 'poignets' || z === 'ourlet' ? z : zonePiece(z, p);
   }
   return null;
 }
@@ -1120,7 +1141,7 @@ async function construire() {
   groupe.add(maillage);
   for (const bande of b.bandes) {
     const m2 = new THREE.Mesh(geoBande(bande), MAT_BANDE[bande.type]);
-    m2.castShadow = true; m2.receiveShadow = true; m2.userData.zone = 'bords'; groupe.add(m2);
+    m2.castShadow = true; m2.receiveShadow = true; m2.userData.zone = { col: 'col', poignet: 'poignets', ourlet: 'ourlet' }[bande.type]; groupe.add(m2);
   }
   // uniforme complet : culottes, bas, patins, casque, gants
   let sommets = m.pos.length / 3, triangles = m.tri.length / 3;

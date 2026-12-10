@@ -94,10 +94,7 @@ a{color:var(--accent)}
 .bascule .piste{flex:none;position:relative;width:42px;height:24px;border-radius:999px;background:var(--line2);transition:background .2s}
 .bascule .pouce{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
 .bascule[aria-checked="true"] .piste{background:#14904d}
-#noir[aria-checked="true"] .piste{background:#3a3d44}
-#bleuRouge[aria-checked="true"] .piste{background:var(--bleu);box-shadow:inset 0 0 0 2px var(--rouge)}
 #bande[aria-checked="true"] .piste,#bandeMoyenne[aria-checked="true"] .piste,#sansBande[aria-checked="true"] .piste,#sansManches[aria-checked="true"] .piste{background:var(--accent)}
-#cRouge[aria-checked="true"] .piste{background:var(--rouge)}
 #cac[aria-checked="true"] .piste{background:#14904d}
 .bascule[aria-checked="true"] .pouce{transform:translateX(18px)}
 .groupe{margin:4px 0 14px;padding:10px 12px 0;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
@@ -107,12 +104,6 @@ a{color:var(--accent)}
 .sous-titre{margin:0 0 8px;font-size:12px;color:var(--muted)}
 .bascule:disabled{opacity:.45;cursor:not-allowed}
 @media (prefers-reduced-motion: reduce){.bascule .piste,.bascule .pouce{transition:none}}
-.pastilles-ligne{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
-.pastilles-ligne > span{font-size:13px;color:var(--muted);font-weight:500}
-.pastilles{display:flex;gap:7px;flex-wrap:wrap}
-.pastilles button{width:30px;height:30px;padding:0;border-radius:50%;border:1px solid var(--line2);cursor:pointer;position:relative}
-.pastilles button[data-c="auto"]{width:auto;padding:0 10px;border-radius:999px;background:var(--panel);font-size:12px;font-weight:500}
-.pastilles button[aria-checked="true"]{box-shadow:0 0 0 2px var(--panel2),0 0 0 4px var(--accent)}
 /* devant du chandail : tuiles HABS et anciens logos */
 .tuiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 .tuiles button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:74px;padding:6px 4px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);cursor:pointer;font-size:11.5px;color:var(--muted)}
@@ -203,27 +194,6 @@ ul.elements li{margin:4px 0}
       <h2 id="t-perso">Personnaliser</h2>
       <label class="champ">Nom dans le dos<input id="nom" maxlength="14" autocomplete="off" spellcheck="false"></label>
       <label class="champ">Numéro<input id="numero" inputmode="numeric" maxlength="2" autocomplete="off"></label>
-      <div class="groupe" role="group" aria-labelledby="g-num">
-        <p class="groupe-titre" id="g-num">Couleurs du numéro</p>
-        <div class="pastilles-ligne"><span id="l-fond">Intérieur</span>
-          <div class="pastilles" role="radiogroup" aria-labelledby="l-fond" data-couche="numFond">
-            <button type="button" role="radio" data-c="auto" aria-checked="true" title="Assorti au logo">Logo</button>
-            <button type="button" role="radio" data-c="bleu" aria-checked="false" aria-label="Bleu" style="background:var(--bleu)"></button>
-            <button type="button" role="radio" data-c="blanc" aria-checked="false" aria-label="Blanc" style="background:#f2f2ee"></button>
-            <button type="button" role="radio" data-c="rouge" aria-checked="false" aria-label="Rouge" style="background:var(--rouge)"></button>
-            <button type="button" role="radio" data-c="noir" aria-checked="false" aria-label="Noir" style="background:#030304"></button>
-          </div>
-        </div>
-        <div class="pastilles-ligne"><span id="l-bord">Contour</span>
-          <div class="pastilles" role="radiogroup" aria-labelledby="l-bord" data-couche="numBord">
-            <button type="button" role="radio" data-c="auto" aria-checked="true" title="Assorti au logo">Logo</button>
-            <button type="button" role="radio" data-c="bleu" aria-checked="false" aria-label="Bleu" style="background:var(--bleu)"></button>
-            <button type="button" role="radio" data-c="blanc" aria-checked="false" aria-label="Blanc" style="background:#f2f2ee"></button>
-            <button type="button" role="radio" data-c="rouge" aria-checked="false" aria-label="Rouge" style="background:var(--rouge)"></button>
-            <button type="button" role="radio" data-c="noir" aria-checked="false" aria-label="Noir" style="background:#030304"></button>
-          </div>
-        </div>
-      </div>
       <div class="groupe" role="group" aria-labelledby="g-devant">
         <p class="groupe-titre" id="g-devant">Devant du chandail</p>
         <div class="tuiles" id="tuiles" role="radiogroup" aria-labelledby="g-devant"></div>
@@ -236,25 +206,10 @@ ul.elements li{margin:4px 0}
         <button type="button" class="lien" id="defaut" disabled>Remettre toutes les couleurs d'origine</button>
       </div>
       <div class="groupe" role="group" aria-labelledby="g-vert">
-        <p class="groupe-titre" id="g-vert">Logo vert de 1910-1911</p>
+        <p class="groupe-titre" id="g-vert">Logo de 1910-1911</p>
         <button type="button" class="bascule" id="devant" role="switch" aria-checked="false">
           <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
           <span>Au devant <small>(à la place de HABS)</small></span>
-        </button>
-        <div class="sous" role="group" aria-labelledby="g-feuille">
-          <p class="sous-titre" id="g-feuille">Couleur de la feuille <small>(un seul choix)</small></p>
-          <button type="button" class="bascule" id="noir" role="switch" aria-checked="false">
-            <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
-            <span>Noire</span>
-          </button>
-          <button type="button" class="bascule" id="bleuRouge" role="switch" aria-checked="false">
-            <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
-            <span>Bleue bordée de rouge</span>
-          </button>
-        </div>
-        <button type="button" class="bascule" id="cRouge" role="switch" aria-checked="false">
-          <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
-          <span id="cRouge-txt">C rouge</span>
         </button>
         <button type="button" class="bascule" id="cac" role="switch" aria-checked="false">
           <span class="piste" aria-hidden="true"><span class="pouce"></span></span>
@@ -295,10 +250,10 @@ ul.elements li{margin:4px 0}
       <h2 id="t-concept">Le concept</h2>
       <ul class="elements">
         <li><b>Corps noir</b>, avec la bande de poitrine du chandail d'origine, divisée en trois lignes : bleu, blanc, rouge. Elle fait le tour du corps et revient aux coudes.</li>
-        <li><b>« HABS »</b> en noir dans la bande, un peu moins haut qu'elle, pour qu'on voie les trois couleurs autour. Variante (bascule « Logo vert au devant ») : le logo vert de 1910-1911 en écusson principal au devant, centré sur la bande ; il quitte alors la rangée du dos.</li>
+        <li><b>« HABS »</b> en noir dans la bande, un peu moins haut qu'elle, pour qu'on voie les trois couleurs autour.</li>
         <li><b>Le CH</b> sur chaque épaule.</li>
         <li><b>Devant au choix</b> : « HABS », ou l'un des cinq anciens logos, brodé et centré sur la bande ; le logo choisi quitte la rangée du dos, et les numéros prennent ses couleurs.</li>
-        <li><b>Couleurs partout</b> : on touche une partie de l'uniforme (chandail, lignes de la bande, lettres, nom, numéro, chaque partie d'un ancien logo, culottes, bas, gants, casque, patins) et on choisit sa couleur dans la palette, ou une couleur libre.</li>
+        <li><b>Couleurs partout</b> : on touche une partie de l'uniforme et on choisit sa couleur dans la palette, ou une couleur libre. Le chandail se colore par sections : corps, manches, épaules, côtés, bas du chandail, col, pièce du col, poignets, ourlet, chaque ligne de la bande et de celle des manches ; puis les lettres, le nom, le numéro, chaque partie d'un ancien logo, les culottes, les bas, les gants, le casque et les patins.</li>
         <li><b>Dans le dos</b> : le nom, puis le numéro, grand (34,5 cm), qui passe par-dessus la bande, le haut du trou du 6 au niveau du haut de la blanche ; sous le numéro, les cinq anciens logos du club, brodés, en rangée, du plus vieux (1909) au plus récent (1917). Les numéros (dos, manches, casque) s'assortissent au logo principal : noirs bordés de rouge avec HABS ; avec le logo vert au devant, de la couleur de la feuille, bordés comme elle (vert ou noir bordé de blanc, bleu bordé de rouge).</li>
         <li><b>Le reste de l'uniforme</b>, dans le même thème : culottes noires avec une bande bleu-blanc-rouge sur le côté de chaque jambe et le CH brodé sur la cuisse gauche ; bas noirs avec la bande à trois lignes au mollet ; gants noirs avec la bande sur la manchette et la paume en suède ; casque noir lustré avec visière, numéros sur les côtés et derrière, écusson de la LNH ; patins noirs à lacets blancs, lames d'acier.</li>
         <li><b>Fabrication</b> d'après de vrais chandails des Canadiens : numéros et lettres en sergé cousu avec point zigzag, logos brodés, coutures à double aiguille, bas arrondi plus long derrière, col croisé en V qui se relève derrière le cou, avec pièce de menton portant l'écusson de la LNH, ruban d'encolure et bande tricolore au centre du dos (pièce de menton et intérieur du col noirs plutôt que blancs), poignets en bande repliée, filet aéré sous les bras, numéros sur les manches, étiquette au bas.</li>
@@ -313,6 +268,6 @@ ul.elements li{margin:4px 0}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js" integrity="sha384-NG9Vjao8FDKsRPhzsQGvMRSCrkgzJlysZlYZ69P52mH1tEpkurCHq0M8jbSP7/gl" crossorigin="anonymous"></script>
 <script src="chandail-forme.js?v=4"></script>
-<script src="chandail-canadiens.js?v=29"></script>
+<script src="chandail-canadiens.js?v=30"></script>
 </body>
 </html>
