@@ -109,9 +109,9 @@ function bordsBroderie(g, r, x, y, W, H, D) {
   for (let k = 0; k < N; k++) rd[k * 4 + 1] = dedans(k) ? Math.round(255 * Math.max(0, 1 - d[k] / 3 / D)) : 0;
   r.putImageData(ri, x, y);
 }
-function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge) {
+function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge, cac) {
   // feuille verte, noire, ou bleue bordée de rouge ; C blanc ou rouge
-  const variante = img.vertV && img.vertV[feuille + (cRouge ? '|c' : '')];
+  const variante = img.vertV && img.vertV[feuille + (cRouge ? '|c' : '') + (cac ? '|cac' : '')];
   const logoVert = devant === 'vert' && img.vert, vertImg = variante || img.vert;
   const bordVert = feuille === 'bleu' && variante ? COUL.rouge : COUL.blanc;
   // numéros assortis au logo principal : avec le logo vert au devant, couleur de la feuille bordée comme elle ;
@@ -743,7 +743,7 @@ $('nom').value = perso.nom; $('numero').value = perso.num;
 let attente = 0;
 const redessiner = () => {
   const vert = perso.devant === 'vert' && !!IMG.vert, k = vert ? 'vert' : 'habs';
-  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir ? 'noir' : perso.bleuRouge ? 'bleu' : 'vert', !!perso.cRouge); atlas.needsUpdate = relief.needsUpdate = true;
+  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG, perso.devant, perso.noir ? 'noir' : perso.bleuRouge ? 'bleu' : 'vert', !!perso.cRouge, !!perso.cac); atlas.needsUpdate = relief.needsUpdate = true;
   U.kBande.value = perso.bandeLarge ? 0.15 : perso.bandeMoyenne ? 0.24 : 1 / 3;   // blanc large : bleu et rouge de 2,25 cm ; moyen : de 3,6 cm
   // le numéro suit le haut de la blanche (sans bande : place de la bande d'origine)
   U.yNum.value = yNumPour(BANDE.haut - (BANDE.haut - BANDE.bas) * (perso.sansBande ? 1 / 3 : U.kBande.value));
@@ -755,16 +755,17 @@ const redessiner = () => {
   majBascules();
 };
 // bascules : logo vert au devant (sinon HABS), feuille d'érable en noir, bande blanche large, sans bande
-const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bleuRouge: () => !!perso.bleuRouge, cRouge: () => !!perso.cRouge, bande: () => !!perso.bandeLarge, bandeMoyenne: () => !!perso.bandeMoyenne, sansBande: () => !!perso.sansBande, sansManches: () => !!perso.sansManches || !!perso.sansBande };
+const BASCULES = { devant: () => perso.devant === 'vert', noir: () => !!perso.noir, bleuRouge: () => !!perso.bleuRouge, cRouge: () => !!perso.cRouge, cac: () => !!perso.cac, bande: () => !!perso.bandeLarge, bandeMoyenne: () => !!perso.bandeMoyenne, sansBande: () => !!perso.sansBande, sansManches: () => !!perso.sansManches || !!perso.sansBande };
 const majBascules = () => {
   Object.keys(BASCULES).forEach(id => $(id).setAttribute('aria-checked', String(BASCULES[id]())));
   $('bande').disabled = $('bandeMoyenne').disabled = $('sansManches').disabled = !!perso.sansBande;   // ces deux-là n'ont de sens qu'avec la bande
   $('largeur-note').textContent = perso.sansBande ? '(sans effet : bande retirée)' : '(un seul choix)';
+  $('cRouge-txt').textContent = perso.cac ? 'Lettres CAC rouges' : 'C rouge';
   $('manches-note').textContent = perso.sansBande ? '(déjà retirées avec la bande)' : '(la bande de poitrine reste)';
 };
 const basculer = { devant: () => { perso.devant = perso.devant === 'vert' ? 'habs' : 'vert'; }, noir: () => { perso.noir = !perso.noir; if (perso.noir) perso.bleuRouge = false; },
   bleuRouge: () => { perso.bleuRouge = !perso.bleuRouge; if (perso.bleuRouge) perso.noir = false; },   // les deux couleurs de feuille s'excluent
-  cRouge: () => { perso.cRouge = !perso.cRouge; },
+  cRouge: () => { perso.cRouge = !perso.cRouge; }, cac: () => { perso.cac = !perso.cac; },
   bande: () => { perso.bandeLarge = !perso.bandeLarge; if (perso.bandeLarge) perso.bandeMoyenne = false; },
   bandeMoyenne: () => { perso.bandeMoyenne = !perso.bandeMoyenne; if (perso.bandeMoyenne) perso.bandeLarge = false; },   // les deux largeurs s'excluent
   sansBande: () => { perso.sansBande = !perso.sansBande; }, sansManches: () => { perso.sansManches = !perso.sansManches; } };
@@ -859,15 +860,24 @@ async function construire() {
   // feuille recolorée : le vert #14904d du SVG de 1910-1911 devient noir, ou bleu (bordé de rouge à l'atlas)
   const svgVert = await fetch(LOGOS.anciens[1].src).then(r => r.ok ? r.text() : '').catch(() => '');
   // variantes : feuille (vert #14904d → noir ou bleu) × C (blanc #fcfdfb → rouge)
-  const C_ROUGE = /(\.cls-1\s*\{\s*fill:\s*)#fcfdfb;/;
-  const variante = (feuille, cRouge) => {
-    if (!svgVert.includes('#14904d') || (cRouge && !C_ROUGE.test(svgVert))) return null;
+  // × lettres : les lettres « CAC » du logo de 1912-1913 (son tracé bleu .cls-3) à la place du C ; la feuille de 1910-1911
+  // est percée en forme de C (2e sous-tracé, après « m »), on la remplit d'abord. Les lettres prennent la couleur du C.
+  const C_ROUGE = /(\.cls-1\s*\{\s*fill:\s*)#fcfdfb;/, TROU_C = /(<path class="cls-3" d=")(M[^m"]*)m[^"]*"/, TRACE_C = /<path class="cls-1" d="[^"]*"/;
+  const svgCAC = await fetch(LOGOS.anciens[2].src).then(r => r.ok ? r.text() : '').catch(() => '');
+  const dCAC = (svgCAC.match(/<path class="cls-3" d="([^"]+)"/) || [])[1];
+  // boîte des lettres dans le SVG de 1912-1913 : x 9,409, y 14,557, 10,959 × 7,238 ; posées à 82 %, centrées en (10,2 ; 12,0) dans la feuille
+  const K_CAC = 0.82, posCAC = `translate(${(10.2 - K_CAC * (9.409 + 10.959 / 2)).toFixed(3)} ${(12.0 - K_CAC * (14.557 + 7.238 / 2)).toFixed(3)}) scale(${K_CAC})`;
+  const variante = (feuille, cRouge, cac) => {
+    if (!svgVert.includes('#14904d') || (cRouge && !C_ROUGE.test(svgVert)) || (cac && !(dCAC && TROU_C.test(svgVert) && TRACE_C.test(svgVert)))) return null;
     let t = feuille ? svgVert.replaceAll('#14904d', feuille) : svgVert;
     if (cRouge) t = t.replace(C_ROUGE, `$1${COUL.rouge};`);
+    if (cac) t = t.replace(TROU_C, '$1$2"').replace(TRACE_C, `<path class="cls-1" transform="${posCAC}" d="${dCAC}"`);
     return charger(URL.createObjectURL(new Blob([t], { type: 'image/svg+xml' })));
   };
-  const cles = [['noir', '#0d0e10', 0], ['bleu', COUL.bleu, 0], ['vert|c', null, 1], ['noir|c', '#0d0e10', 1], ['bleu|c', COUL.bleu, 1]];
-  const varImgs = await Promise.all(cles.map(([, c, r]) => variante(c, r)));
+  const cles = [];
+  for (const [f, c] of [['vert', null], ['noir', '#0d0e10'], ['bleu', COUL.bleu]]) for (const r of [0, 1]) for (const a of [0, 1])
+    if (f !== 'vert' || r || a) cles.push([f + (r ? '|c' : '') + (a ? '|cac' : ''), c, r, a]);
+  const varImgs = await Promise.all(cles.map(([, c, r, a]) => variante(c, r, a)));
   const vertV = {}; cles.forEach(([k], i) => { if (varImgs[i]) vertV[k] = varImgs[i]; });
   IMG = { ch, lnh, vert: anciens[1], vertV, anciens: anciens.filter(Boolean) };
   dessinerRuban(ch);
