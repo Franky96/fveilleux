@@ -27,7 +27,7 @@ const charger = src => new Promise(ok => { const i = new Image(); i.onload = () 
 const AT = 2048;
 const ZONES = {   // [x, y, l, h] en pixels, et hauteur réelle en m
   habs: [0, 0, 2048, 512, 0.15],
-  nom: [0, 512, 2048, 256, 0.06],
+  nom: [0, 512, 2048, 256, 0.105],
   num: [0, 768, 1024, 768, 0.40],
   numM: [1024, 1280, 512, 256, 0.085],
   lnh: [0, 1920, 128, 128, 0.03],
@@ -86,8 +86,8 @@ function dessinerAtlas(cv, rv, nom, num, img) {
     couche(g, r, (c, col) => { const fin = texte(c, 'HABS', taille, x + l / 2, y + h / 2, sx); c.lineJoin = 'round'; c.lineWidth = taille * EP; c.strokeStyle = col; c.strokeText('HABS', 0, 0); c.fillStyle = col; c.fillText('HABS', 0, 0); fin(); }, '#050607', 120, 14, 2);
     g.restore(); r.restore(); }
   // nom : sergé blanc
-  { const [x, y, l, h] = ZONES.nom, t = (nom || '').toUpperCase();
-    if (t) { const taille = h * 0.74; g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.96 / g.measureText(t).width);
+  { const [x, y, l, h, m] = ZONES.nom, t = (nom || '').toUpperCase();   // 7,8 cm de corps (capitales d'environ 5,5 cm), au plus 46 cm de large
+    if (t) { const taille = h * 0.74; g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, Math.min(l * 0.96, 0.46 * h / m) / g.measureText(t).width);
       couche(g, r, (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.fillStyle = col; c.fillText(t, 0, 0); fin(); }, COUL.blanc, 85, 8); } }
   // numéros : sergé noir sur une couche rouge qui déborde (le contour), cousus au zigzag
   numero(g, r, ZONES.num, String(num ?? ''), 0, 0.345);           // dos : 34,5 cm de haut, jusqu'à 1 cm du bas de la bande
@@ -244,7 +244,7 @@ vec3 chandail(vec3 p, vec3 n) {
       decal(col, vec2(p.x / sHabs.x + 0.5, (p.y - ${f4((BANDE.bas + BANDE.haut) / 2)}) / sHabs.y + 0.5), rHabs, sHabs, 0.0);
       decal(col, vec2((p.x - 0.19) / sTag.x + 0.5, (p.y - 0.062) / sTag.y + 0.5), rTag, sTag, 0.0);
     } else {
-      decal(col, vec2(-p.x / sNom.x + 0.5, (p.y - 0.775) / sNom.y + 0.5), rNom, sNom, 0.0);
+      decal(col, vec2(-p.x / sNom.x + 0.5, (p.y - 0.753) / sNom.y + 0.5), rNom, sNom, 0.0);
       decal(col, vec2(-p.x / sNum.x + 0.5, (p.y - ${f4(Y_NUM)}) / sNum.y + 0.5), rNum, sNum, 0.0);
       // anciens logos en rangée sous le numéro, du plus vieux (à gauche, vu de dos) au plus récent
       float v = (p.y - yLogos) / sV.y + 0.5, x0 = -p.x + (nV - 1.0) / 2.0 * pasLogos;
