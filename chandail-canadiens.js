@@ -779,12 +779,17 @@ function majLettrage() {
 /* ---------- plein écran ----------
    La scène passe en plein écran (API Fullscreen, ou position fixe là où elle manque, comme sur iPhone).
    Le panneau Personnaliser y est déplacé tel quel (ses écouteurs restent) et devient un tiroir
-   qu'on montre ou cache avec « Réglages » ; il retourne à sa place en sortant. */
+   qu'on montre ou cache avec « Réglages » ; il retourne à sa place en sortant.
+   Sur ordinateur, le tiroir est à gauche et l'uniforme glisse vers la droite (décalage de la vue). */
+let decalX = 0;
 {
   const scene = document.querySelector('.scene'), panneau = $('perso'), btnP = $('btnPlein'), btnO = $('btnOptions');
   const place = { parent: panneau.parentNode, suivant: panneau.nextSibling };
   const fsOk = !!(scene.requestFullscreen && document.fullscreenEnabled);
-  const options = ouvert => { scene.classList.toggle('options', ouvert); btnO.setAttribute('aria-expanded', String(ouvert)); };
+  const options = ouvert => {
+    scene.classList.toggle('options', ouvert); btnO.setAttribute('aria-expanded', String(ouvert));
+    decalX = ouvert && !TEL ? (panneau.offsetWidth + 12) * 0.5 : 0; taille();   // moitié de la place prise par le tiroir
+  };
   const marquer = plein => {
     scene.classList.toggle('plein', plein); document.documentElement.classList.toggle('sans-defil', plein && !fsOk);
     btnP.setAttribute('aria-pressed', String(plein)); btnP.title = plein ? 'Quitter le plein écran' : 'Plein écran';
@@ -811,6 +816,7 @@ function taille() {
   const w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
   rendu.setSize(w, h, false); cam.aspect = w / h;
+  if (decalX) cam.setViewOffset(w, h, -Math.min(decalX, w * 0.25), 0, w, h); else cam.clearViewOffset();
   const r = calculRecul();
   if (Math.abs(r - recul) > 0.01) { cam.position.sub(ctl.target).multiplyScalar(r / recul).add(ctl.target); recul = r; }
   cam.updateProjectionMatrix();

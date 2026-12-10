@@ -75,11 +75,12 @@ a{color:var(--accent)}
 .scene.plein{position:fixed;inset:0;z-index:1000;height:100vh;height:100dvh;min-height:0;border:0;border-radius:0}
 .scene:fullscreen{height:100vh;border:0;border-radius:0}
 .scene.plein #btnOptions{display:inline-flex}
-.scene.plein .panneau{position:absolute;top:56px;right:12px;bottom:72px;width:min(340px,calc(100% - 24px));overflow:auto;overscroll-behavior:contain;
+.scene.plein .panneau{position:absolute;top:56px;left:12px;bottom:72px;width:min(340px,calc(100% - 24px));overflow:auto;overscroll-behavior:contain;
   background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.35);
   transition:opacity .2s,transform .2s}
-.scene.plein:not(.options) .panneau{opacity:0;transform:translateX(16px);pointer-events:none;visibility:hidden}
+.scene.plein:not(.options) .panneau{opacity:0;transform:translateX(-16px);pointer-events:none;visibility:hidden}
 @media (prefers-reduced-motion: reduce){.scene.plein .panneau{transition:none}}
+.scene.plein.options .aide{display:none}
 .sans-defil{overflow:hidden}
 
 /* panneaux */
@@ -240,6 +241,6 @@ ul.elements li{margin:4px 0}
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js" integrity="sha384-NG9Vjao8FDKsRPhzsQGvMRSCrkgzJlysZlYZ69P52mH1tEpkurCHq0M8jbSP7/gl" crossorigin="anonymous"></script>
 <script src="chandail-forme.js?v=4"></script>
-<script src="chandail-canadiens.js?v=22"></script>
+<script src="chandail-canadiens.js?v=23"></script>
 </body>
 </html>
