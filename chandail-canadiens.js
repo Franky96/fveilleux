@@ -114,6 +114,10 @@ function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge) {
   const variante = img.vertV && img.vertV[feuille + (cRouge ? '|c' : '')];
   const logoVert = devant === 'vert' && img.vert, vertImg = variante || img.vert;
   const bordVert = feuille === 'bleu' && variante ? COUL.rouge : COUL.blanc;
+  // numéros assortis au logo principal : avec le logo vert au devant, couleur de la feuille bordée comme elle ;
+  // avec HABS, noir bordé de rouge
+  const FEUILLE = { vert: '#14904d', noir: '#030304', bleu: COUL.bleu };
+  const coulNum = logoVert ? { fond: (variante || feuille === 'vert') && FEUILLE[feuille] || FEUILLE.vert, bord: bordVert } : { fond: '#030304', bord: COUL.rouge };
   const g = cv.getContext('2d'), r = rv.getContext('2d');
   g.clearRect(0, 0, AT, AT); r.fillStyle = '#000'; r.fillRect(0, 0, AT, AT);
   // HABS : grosses lettres de sergé noir (trait épaissi de 8 % de la taille), 12,5 cm de haut dans la bande de 15,
@@ -130,9 +134,9 @@ function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge) {
   { const [x, y, l, h, m] = ZONES.nom, t = (nom || '').toUpperCase();   // 7 cm de corps (capitales d'environ 5 cm), au plus 46 cm de large
     if (t) { const taille = h * 0.74; g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, Math.min(l * 0.96, 0.46 * h / m) / g.measureText(t).width);
       couche(g, r, (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.fillStyle = col; c.fillText(t, 0, 0); fin(); }, COUL.blanc, 85, 8); } }
-  // numéros : sergé noir sur une couche rouge qui déborde (le contour), cousus au zigzag
-  numero(g, r, ZONES.num, String(num ?? ''), -0.018, 0.345);           // dos : 34,5 cm de haut, jusqu'à 1 cm du bas de la bande, chiffres rapprochés de 1,8 cm
-  numero(g, r, ZONES.numM, String(num ?? ''), 0);                 // manches
+  // numéros : sergé sur une couche qui déborde (le contour), cousus au zigzag ; couleurs assorties au logo (dos, manches, casque)
+  numero(g, r, ZONES.num, String(num ?? ''), -0.018, 0.345, coulNum);          // dos : 34,5 cm de haut, jusqu'à 1 cm du bas de la bande, chiffres rapprochés de 1,8 cm
+  numero(g, r, ZONES.numM, String(num ?? ''), 0, 0, coulNum);               // manches
   // CH des épaules : écusson brodé
   { const [x, y, l] = ZONES.ch; if (img.ch) imageDans(g, r, img.ch, x, y, l, l, 120, 0.06, 0, 13); }
   // étiquette tissée du bas : petit CH et la taille, 54
@@ -148,7 +152,7 @@ function dessinerAtlas(cv, rv, nom, num, img, devant, feuille, cRouge) {
   img.anciens.filter(im => !(logoVert && im === img.vert)).map(im => im === img.vert ? vertImg : im).forEach((im, i) => { const [x, y, l, h] = ZONES['v' + i]; imageDans(g, r, im, x, y, l, h, 120, 0.05, 7, 14, im === vertImg ? bordVert : COUL.blanc); });
 }
 const Y_NUM = 0.5325;                                            // centre du numéro du dos : de 0,36 (1 cm au-dessus du bas de la bande, 0,35 à 0,50) à 0,705
-function numero(g, r, Z, t, ecart, hautM) {
+function numero(g, r, Z, t, ecart, hautM, coul = { fond: '#030304', bord: COUL.rouge }) {
   const [x, y, l, h, m] = Z;
   if (!t) return;
   const px = h / m, haut = Math.min(hautM || m * 0.9, m * 0.9) * px, ep = haut * 0.085;
@@ -160,8 +164,8 @@ function numero(g, r, Z, t, ecart, hautM) {
   const cx = x + l / 2, cy = y + h / 2;
   const pos = ch.length === 2 ? [cx - vide / 2 - larg[0] * sx / 2, cx + vide / 2 + larg[1] * sx / 2] : [cx];
   const lettre = e => (c, col) => ch.forEach((k, i) => { const fin = texte(c, k, taille, pos[i], cy, sx); c.lineJoin = 'round'; if (e) { c.lineWidth = e; c.strokeStyle = col; c.strokeText(k, 0, 0); } c.fillStyle = col; c.fillText(k, 0, 0); fin(); });
-  couche(g, r, lettre(ep), COUL.rouge, 85, Math.round(ep * 0.5));
-  couche(g, r, lettre(0), '#030304');
+  couche(g, r, lettre(ep), coul.bord, 85, Math.round(ep * 0.5));
+  couche(g, r, lettre(0), coul.fond);
 }
 const rectUV = k => { const [x, y, l, h] = ZONES[k]; return new THREE.Vector4(x / AT, 1 - (y + h) / AT, l / AT, h / AT); };
 const tailleM = (k, haut) => { const [, , l, h, m] = ZONES[k]; const H = haut || m; return new THREE.Vector2(H * l / h, H); };
