@@ -11,3 +11,4 @@ Les marques ™ des fichiers d'origine ont été retirées et chaque logo a ét�
 | `1912-1913.svg` | Feuille d'érable « CAC » | Logopedia, `Montreal-canadiens1912.svg` |
 | `1913-1917.svg` | « CA » | Logopedia, `Montreal-canadiens1913_1.svg` |
 | `1917-1918.svg` | Premier « CH » | Logopedia, `Montreal_Canadiens_1917.svg` |
+| `lnh.svg` | Écusson de la LNH (version française, col) | Logopedia, `LNH_2005_(2D).svg` |

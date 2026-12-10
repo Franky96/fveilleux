@@ -12,6 +12,7 @@ const TEL = matchMedia('(max-width: 760px)').matches;
 /* ---------- vrais logos (Wikimedia Commons, voir chandail/SOURCES.md) ---------- */
 const LOGOS = {
   ch: 'chandail/ch.svg',
+  lnh: 'chandail/lnh.svg',
   anciens: [
     { src: 'chandail/1909-1910.svg', an: '1909-1910', nom: 'Le C de la première saison' },
     { src: 'chandail/1910-1911.svg', an: '1910-1911', nom: 'C gothique dans la feuille d’érable' },
@@ -27,10 +28,12 @@ const AT = 2048;
 const ZONES = {   // [x, y, l, h] en pixels, et hauteur réelle en m
   habs: [0, 0, 2048, 512, 0.15],
   nom: [0, 512, 2048, 256, 0.06],
-  num: [0, 768, 1024, 768, 0.20],
+  num: [0, 768, 1024, 768, 0.30],
+  numM: [1024, 1280, 512, 256, 0.085],
+  lnh: [0, 1920, 128, 128, 0.03],
   ch: [1024, 768, 512, 512, 0.10],
   tag: [1536, 768, 512, 256, 0.035],
-  v0: [0, 1536, 512, 384, 0.066], v1: [512, 1536, 512, 384, 0.066], v2: [1024, 1536, 512, 384, 0.066], v3: [1536, 1536, 512, 384, 0.066], v4: [1536, 1024, 512, 384, 0.066],
+  v0: [0, 1536, 512, 384, 0.056], v1: [512, 1536, 512, 384, 0.056], v2: [1024, 1536, 512, 384, 0.056], v3: [1536, 1536, 512, 384, 0.056], v4: [1536, 1024, 512, 384, 0.056],
 };
 const COUL = { noir: '#0f1012', bleu: '#192168', blanc: '#f2f2ee', rouge: '#af1e2d' };
 const ATHL = 'Graduate, "Arial Black", sans-serif';
@@ -86,11 +89,9 @@ function dessinerAtlas(cv, rv, nom, num, img) {
   { const [x, y, l, h] = ZONES.nom, t = (nom || '').toUpperCase();
     if (t) { const taille = h * 0.74; g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.96 / g.measureText(t).width);
       couche(g, r, (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.fillStyle = col; c.fillText(t, 0, 0); fin(); }, COUL.blanc, 85, 8); } }
-  // numéro : trois couches cousues, bleu dessous, rouge, blanc dessus
-  { const [x, y, l, h] = ZONES.num, t = String(num ?? '');
-    if (t) { const taille = h * 0.76; g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.8 / g.measureText(t).width);
-      const lettre = ep => (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.lineJoin = 'round'; if (ep) { c.lineWidth = ep; c.strokeStyle = col; c.strokeText(t, 0, 0); } c.fillStyle = col; c.fillText(t, 0, 0); fin(); };
-      couche(g, r, lettre(h * 0.12), COUL.bleu, 85, 18); couche(g, r, lettre(h * 0.06), COUL.rouge); couche(g, r, lettre(0), COUL.blanc); } }
+  // numéros : sergé noir sur une couche rouge qui déborde (le contour), cousus au zigzag
+  numero(g, r, ZONES.num, String(num ?? ''), 0);                  // dos : 27 cm de haut
+  numero(g, r, ZONES.numM, String(num ?? ''), 0);                 // manches
   // CH des épaules : écusson brodé
   { const [x, y, l] = ZONES.ch; if (img.ch) imageDans(g, r, img.ch, x, y, l, l, 120); }
   // étiquette tissée du bas : petit CH et la taille, 54
@@ -99,8 +100,26 @@ function dessinerAtlas(cv, rv, nom, num, img) {
     g.strokeStyle = '#cfcfca'; g.lineWidth = 5; g.setLineDash([12, 9]); g.beginPath(); g.roundRect(x + m + 14, y + m + 14, l - 2 * m - 28, h - 2 * m - 28, 10); g.stroke(); g.setLineDash([]);
     if (img.ch) imageDans(g, r, img.ch, x + 44, y + 44, h - 88, h - 88, 30, 0);
     g.fillStyle = COUL.blanc; g.font = `${h * 0.4}px ${ATHL}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('54', x + l * 0.7, y + h * 0.53); }
+  // écusson de la LNH, au bas du V du col
+  { const [x, y, l, h] = ZONES.lnh; if (img.lnh) imageDans(g, r, img.lnh, x, y, l, h, 110, 0.02); }
   // anciens logos : écussons brodés
   img.anciens.forEach((im, i) => { const [x, y, l, h] = ZONES['v' + i]; imageDans(g, r, im, x, y, l, h, 120, 0.05, 7); });
+}
+const Y_NUM = 0.555;                                             // centre du numéro du dos : par-dessus la bande (0,35 à 0,50)
+function numero(g, r, Z, t, ecart) {
+  const [x, y, l, h, m] = Z;
+  if (!t) return;
+  const px = h / m, haut = Math.min(0.27, m * 0.9) * px, ep = haut * 0.085;
+  g.font = `100px ${ATHL}`; const me = g.measureText(t), hc = (me.actualBoundingBoxAscent + me.actualBoundingBoxDescent) || 70;
+  const taille = (haut - ep) / (hc / 100);
+  g.font = `${taille}px ${ATHL}`;
+  const ch = t.length === 2 && ecart ? [...t] : [t], larg = ch.map(c => g.measureText(c).width + ep);
+  const vide = ch.length === 2 ? ecart * px : 0, sx = Math.min(1, (l * 0.96 - vide) / larg.reduce((a, b) => a + b, 0));
+  const cx = x + l / 2, cy = y + h / 2;
+  const pos = ch.length === 2 ? [cx - vide / 2 - larg[0] * sx / 2, cx + vide / 2 + larg[1] * sx / 2] : [cx];
+  const lettre = e => (c, col) => ch.forEach((k, i) => { const fin = texte(c, k, taille, pos[i], cy, sx); c.lineJoin = 'round'; if (e) { c.lineWidth = e; c.strokeStyle = col; c.strokeText(k, 0, 0); } c.fillStyle = col; c.fillText(k, 0, 0); fin(); });
+  couche(g, r, lettre(ep), COUL.rouge, 85, Math.round(ep * 0.5));
+  couche(g, r, lettre(0), '#0b0c0e');
 }
 const rectUV = k => { const [x, y, l, h] = ZONES[k]; return new THREE.Vector4(x / AT, 1 - (y + h) / AT, l / AT, h / AT); };
 const tailleM = (k, haut) => { const [, , l, h, m] = ZONES[k]; const H = haut || m; return new THREE.Vector2(H * l / h, H); };
@@ -110,8 +129,9 @@ const lin = h => { const c = new THREE.Color(h).convertSRGBToLinear(); return `v
 const f4 = x => (+x).toFixed(4);
 const GLSL = () => `
 uniform sampler2D tAtlas, tRelief;
-uniform vec4 rHabs, rNom, rNum, rCH, rTag, rV0, rV1, rV2, rV3, rV4;
-uniform vec2 sHabs, sNom, sNum, sNumM, sCH, sTag, sV, sMen;
+uniform vec4 rHabs, rNom, rNum, rNumM, rLnh, rCH, rTag, rV0, rV1, rV2, rV3, rV4;
+uniform vec2 sHabs, sNom, sNum, sNumM, sCH, sTag, sV, sLnh;
+uniform float yLogos, pasLogos;
 uniform float nV;
 varying vec3 vPosO; varying vec3 vNorO; varying float vAO;
 const vec3 cNoir = ${lin(COUL.noir)}, cBleu = ${lin(COUL.bleu)}, cBlanc = ${lin(COUL.blanc)}, cRouge = ${lin(COUL.rouge)}, cDedans = ${lin('#1a1b1e')};
@@ -164,7 +184,7 @@ void decal(inout vec3 col, vec2 uv, vec4 r, vec2 tm, float brode) {
     float zone = smoothstep(0.05, 0.14, gl);                     // étroite bande au bord, où passe le zigzag
     float fil = 0.5 + 0.5 * sin(2.0 * PI * (dot(m, tg) + 0.55 * abs(fract(dot(m, nr) / 0.0026) - 0.5) * 0.0026) / 0.00085);
     float lum = dot(col, vec3(0.3, 0.59, 0.11));
-    vec3 cFil = lum > 0.3 ? col * 0.9 : vec3(0.013, 0.0135, 0.015);
+    vec3 cFil = lum > 0.3 ? col * 0.9 : max(col.r, max(col.g, col.b)) > 0.05 ? col * 0.7 : vec3(0.013, 0.0135, 0.015);
     col = mix(col, cFil * (0.75 + 0.4 * fil), zone * 0.9);
     gH += zone * (0.00022 + 0.00018 * fil);
     gBrille = max(gBrille, zone * 0.55);
@@ -218,21 +238,21 @@ vec3 chandail(vec3 p, vec3 n) {
       float dm2 = max(abs(p.x) - demi, max(yb - p.y, p.y - ${COL.yV}));
       if (dm2 < 0.0) { col *= 0.92; gH += 0.0007 * smoothstep(0.0, -0.0015, dm2); }
       couture(col, dm2 + 0.0026, p.x + p.y, 0.0);
-      decal(col, vec2(p.x / sMen.x + 0.5, (p.y - ${f4(COL.yV - 0.0175)}) / sMen.y + 0.5), rCH, sMen, 1.0);
+      decal(col, vec2(p.x / sLnh.x + 0.5, (p.y - ${f4(COL.yV - 0.0165)}) / sLnh.y + 0.5), rLnh, sLnh, 1.0);
     }
     if (p.z > 0.0) {
       decal(col, vec2(p.x / sHabs.x + 0.5, (p.y - ${f4((BANDE.bas + BANDE.haut) / 2)}) / sHabs.y + 0.5), rHabs, sHabs, 0.0);
       decal(col, vec2((p.x - 0.19) / sTag.x + 0.5, (p.y - 0.062) / sTag.y + 0.5), rTag, sTag, 0.0);
     } else {
       decal(col, vec2(-p.x / sNom.x + 0.5, (p.y - 0.775) / sNom.y + 0.5), rNom, sNom, 0.0);
-      decal(col, vec2(-p.x / sNum.x + 0.5, (p.y - 0.632) / sNum.y + 0.5), rNum, sNum, 0.0);
-      // anciens logos le long de la colonne, sous le numéro et la bande, du plus vieux au plus récent
-      float u = -p.x / sV.x + 0.5, y0 = 0.292, pas = 0.068;
-      decal(col, vec2(u, (p.y - y0) / sV.y + 0.5), rV0, sV, 1.0);
-      if (nV > 1.5) decal(col, vec2(u, (p.y - y0 + pas) / sV.y + 0.5), rV1, sV, 1.0);
-      if (nV > 2.5) decal(col, vec2(u, (p.y - y0 + 2.0 * pas) / sV.y + 0.5), rV2, sV, 1.0);
-      if (nV > 3.5) decal(col, vec2(u, (p.y - y0 + 3.0 * pas) / sV.y + 0.5), rV3, sV, 1.0);
-      if (nV > 4.5) decal(col, vec2(u, (p.y - y0 + 4.0 * pas) / sV.y + 0.5), rV4, sV, 1.0);
+      decal(col, vec2(-p.x / sNum.x + 0.5, (p.y - ${f4(Y_NUM)}) / sNum.y + 0.5), rNum, sNum, 0.0);
+      // anciens logos en rangée sous le numéro, du plus vieux (à gauche, vu de dos) au plus récent
+      float v = (p.y - yLogos) / sV.y + 0.5, x0 = -p.x + (nV - 1.0) / 2.0 * pasLogos;
+      decal(col, vec2(x0 / sV.x + 0.5, v), rV0, sV, 1.0);
+      if (nV > 1.5) decal(col, vec2((x0 - pasLogos) / sV.x + 0.5, v), rV1, sV, 1.0);
+      if (nV > 2.5) decal(col, vec2((x0 - 2.0 * pasLogos) / sV.x + 0.5, v), rV2, sV, 1.0);
+      if (nV > 3.5) decal(col, vec2((x0 - 3.0 * pasLogos) / sV.x + 0.5, v), rV3, sV, 1.0);
+      if (nV > 4.5) decal(col, vec2((x0 - 4.0 * pasLogos) / sV.x + 0.5, v), rV4, sV, 1.0);
     }
   } else {
     float wt = max(fwidth(t), 1e-4) * 0.75, ang = atan(q.z, dot(q, nOut)) * 0.09;
@@ -249,7 +269,7 @@ vec3 chandail(vec3 p, vec3 n) {
     vec3 q1 = p - (A + d * 0.075 + nOut * 0.112);
     if (abs(dot(q1, nOut)) < 0.06) decal(col, vec2(dot(q1, droite) / sCH.x + 0.5, dot(q1, haut) / sCH.y + 0.5), rCH, sCH, 1.0);
     vec3 q2 = p - (A + d * 0.27 + nOut * 0.1);
-    if (abs(dot(q2, nOut)) < 0.06) decal(col, vec2(dot(q2, droite) / sNumM.x + 0.5, dot(q2, haut) / sNumM.y + 0.5), rNum, sNumM, 0.0);
+    if (abs(dot(q2, nOut)) < 0.06) decal(col, vec2(dot(q2, droite) / sNumM.x + 0.5, dot(q2, haut) / sNumM.y + 0.5), rNumM, sNumM, 0.0);
   }
   return col;
 }
@@ -307,10 +327,10 @@ const atlas = new THREE.CanvasTexture(atlasCv), relief = new THREE.CanvasTexture
 atlas.anisotropy = relief.anisotropy = Math.min(8, rendu.capabilities.getMaxAnisotropy());
 const U = {
   tAtlas: { value: atlas }, tRelief: { value: relief }, nV: { value: 0 },
-  rHabs: { value: rectUV('habs') }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
+  rHabs: { value: rectUV('habs') }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
   rV0: { value: rectUV('v0') }, rV1: { value: rectUV('v1') }, rV2: { value: rectUV('v2') }, rV3: { value: rectUV('v3') }, rV4: { value: rectUV('v4') },
-  sHabs: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('num', 0.085) },
-  sCH: { value: tailleM('ch') }, sMen: { value: tailleM('ch', 0.026) }, sTag: { value: tailleM('tag') }, sV: { value: tailleM('v0') },
+  sHabs: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('numM') }, sLnh: { value: tailleM('lnh', 0.03) }, yLogos: { value: 0.3 }, pasLogos: { value: 0.08 },
+  sCH: { value: tailleM('ch') }, sTag: { value: tailleM('tag') }, sV: { value: tailleM('v0') },
 };
 
 const tissu = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0, sheen: 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color(0x5a6068).convertSRGBToLinear(), envMapIntensity: 0.4, side: THREE.DoubleSide });
@@ -455,7 +475,9 @@ let perso = { nom: 'VEILLEUX', num: '96' }, IMG = { ch: null, anciens: [] };
 try { perso = { ...perso, ...JSON.parse(localStorage.getItem(PREF) || '{}') }; } catch (e) {}
 $('nom').value = perso.nom; $('numero').value = perso.num;
 let attente = 0;
-const redessiner = () => { dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG); atlas.needsUpdate = relief.needsUpdate = true; };
+const redessiner = () => {
+  dessinerAtlas(atlasCv, reliefCv, perso.nom, perso.num, IMG); atlas.needsUpdate = relief.needsUpdate = true;
+};
 function majLettrage() {
   perso.nom = $('nom').value.replace(/[^\p{L} .'-]/gu, '').toUpperCase().slice(0, 14);
   perso.num = $('numero').value.replace(/\D/g, '').slice(0, 2);
@@ -499,10 +521,10 @@ function forme(pas) {
 const v3 = a => new THREE.Vector3(a[0], a[1], a[2]);
 async function construire() {
   const calcul = forme(TEL ? 0.0075 : 0.006);
-  const imgs = await Promise.all([charger(LOGOS.ch), ...LOGOS.anciens.map(l => charger(l.src))]);
-  const [ch, ...anciens] = imgs;
+  const imgs = await Promise.all([charger(LOGOS.ch), charger(LOGOS.lnh), ...LOGOS.anciens.map(l => charger(l.src))]);
+  const [ch, lnh, ...anciens] = imgs;
   try { await Promise.race([document.fonts.load(`400px ${ATHL}`), new Promise(r => setTimeout(r, 2500))]); } catch (e) {}
-  IMG = { ch, anciens: anciens.filter(Boolean) };
+  IMG = { ch, lnh, anciens: anciens.filter(Boolean) };
   dessinerRuban(ch);
   U.nV.value = IMG.anciens.length;
   redessiner();
@@ -520,7 +542,7 @@ async function construire() {
     const m2 = new THREE.Mesh(geoBande(bande), MAT_BANDE[bande.type]);
     m2.castShadow = true; m2.receiveShadow = true; groupe.add(m2);
   }
-  window.__chandail = { ms, sommets: m.pos.length / 3, triangles: m.tri.length / 3, logos: IMG.anciens.length + (ch ? 1 : 0) };
+  window.__chandail = { ms, sommets: m.pos.length / 3, triangles: m.tri.length / 3, logos: IMG.anciens.length + (ch ? 1 : 0) + (lnh ? 1 : 0) };
   $('charge').classList.add('fini');
   document.documentElement.dataset.chandail = 'pret';
 }
