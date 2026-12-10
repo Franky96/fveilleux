@@ -42,9 +42,10 @@ function texte(g, txt, taille, cx, cy, sx) {
   return () => g.restore();
 }
 // une couche de sergé : dessinée en couleur dans l'atlas, et en gris ajouté dans le relief
-function couche(g, r, dessin, couleur, haut = 85) {
+function couche(g, r, dessin, couleur, haut = 85, ombre = 0, flou = 2) {
+  if (ombre) { g.save(); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = ombre; g.shadowOffsetY = ombre * 0.35; dessin(g, 'rgba(0,0,0,0.35)'); g.restore(); }
   g.save(); dessin(g, couleur); g.restore();
-  r.save(); r.globalCompositeOperation = 'lighter'; dessin(r, `rgb(${haut},${haut},${haut})`); r.restore();
+  r.save(); r.globalCompositeOperation = 'lighter'; if (flou) r.filter = `blur(${flou}px)`; dessin(r, `rgb(${haut},${haut},${haut})`); r.restore();
 }
 // silhouette d'une image, d'une seule couleur
 function silhouette(img, w, h, couleur) {
@@ -72,20 +73,22 @@ function imageDans(g, r, img, x, y, l, h, haut, marge = 0.06, contour = 0) {
 function dessinerAtlas(cv, rv, nom, num, img) {
   const g = cv.getContext('2d'), r = rv.getContext('2d');
   g.clearRect(0, 0, AT, AT); r.fillStyle = '#000'; r.fillRect(0, 0, AT, AT);
-  // HABS : sergé noir, lettres de 12,5 cm dans la bande de 15
-  { const [x, y, l, h, m] = ZONES.habs, cap = 0.125 / m * h;
-    g.font = `400px ${ATHL}`; const me = g.measureText('HABS'), hc = (me.actualBoundingBoxAscent + me.actualBoundingBoxDescent) || 290, taille = 400 * cap / hc;
-    g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.94 / g.measureText('HABS').width);
-    couche(g, r, (c, col) => { const fin = texte(c, 'HABS', taille, x + l / 2, y + h / 2, sx); c.fillStyle = col; c.fillText('HABS', 0, 0); fin(); }, '#0b0c0e'); }
+  // HABS : grosses lettres de sergé noir (trait épaissi de 8 % de la taille), 12,5 cm de haut dans la bande de 15,
+  // cousues au point zigzag, avec leur ombre sur la bande
+  { const [x, y, l, h, m] = ZONES.habs, cap = 0.125 / m * h, EP = 0.08;
+    g.font = `400px ${ATHL}`; const me = g.measureText('HABS'), hc = (me.actualBoundingBoxAscent + me.actualBoundingBoxDescent) || 290;
+    const taille = cap / (hc / 400 + EP);
+    g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.9 / (g.measureText('HABS').width + taille * EP * 4));
+    couche(g, r, (c, col) => { const fin = texte(c, 'HABS', taille, x + l / 2, y + h / 2, sx); c.lineJoin = 'round'; c.lineWidth = taille * EP; c.strokeStyle = col; c.strokeText('HABS', 0, 0); c.fillStyle = col; c.fillText('HABS', 0, 0); fin(); }, '#0b0c0e', 120, 16, 2); }
   // nom : sergé blanc
   { const [x, y, l, h] = ZONES.nom, t = (nom || '').toUpperCase();
     if (t) { const taille = h * 0.74; g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.96 / g.measureText(t).width);
-      couche(g, r, (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.fillStyle = col; c.fillText(t, 0, 0); fin(); }, COUL.blanc); } }
+      couche(g, r, (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.fillStyle = col; c.fillText(t, 0, 0); fin(); }, COUL.blanc, 85, 8); } }
   // numéro : trois couches cousues, bleu dessous, rouge, blanc dessus
   { const [x, y, l, h] = ZONES.num, t = String(num ?? '');
     if (t) { const taille = h * 0.76; g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.8 / g.measureText(t).width);
       const lettre = ep => (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.lineJoin = 'round'; if (ep) { c.lineWidth = ep; c.strokeStyle = col; c.strokeText(t, 0, 0); } c.fillStyle = col; c.fillText(t, 0, 0); fin(); };
-      couche(g, r, lettre(h * 0.12), COUL.bleu); couche(g, r, lettre(h * 0.06), COUL.rouge); couche(g, r, lettre(0), COUL.blanc); } }
+      couche(g, r, lettre(h * 0.12), COUL.bleu, 85, 18); couche(g, r, lettre(h * 0.06), COUL.rouge); couche(g, r, lettre(0), COUL.blanc); } }
   // CH des épaules : écusson brodé
   { const [x, y, l] = ZONES.ch; if (img.ch) imageDans(g, r, img.ch, x, y, l, l, 120); }
   // étiquette tissée du bas : petit CH et la taille, 54
@@ -151,12 +154,17 @@ void decal(inout vec3 col, vec2 uv, vec4 r, vec2 tm, float brode) {
     gH += c.a * 0.0007 + c.a * satin * 0.00012;
     gBrille = max(gBrille, c.a);
     col = mix(col, col * 0.72, bord * 0.5);                     // bourdon du contour
-  } else {                                                      // sergé : couches de 0,9 mm cousues au point zigzag
-    gH += h * 0.0027;
-    float zz = step(0.55, fract((m.x + m.y) / 0.0017));
+  } else {                                                      // sergé : couches de 1 mm, bord arrondi, cousues au point zigzag
+    gH += h * 0.003;
+    vec2 gr = vec2(gx, gy); float gl = length(gr) + 1e-5;
+    vec2 tg = vec2(-gr.y, gr.x) / gl, nr = gr / gl;              // le long du bord, et en travers
+    float zone = smoothstep(0.05, 0.14, gl);                     // étroite bande au bord, où passe le zigzag
+    float fil = 0.5 + 0.5 * sin(2.0 * PI * (dot(m, tg) + 0.55 * abs(fract(dot(m, nr) / 0.0026) - 0.5) * 0.0026) / 0.00085);
     float lum = dot(col, vec3(0.3, 0.59, 0.11));
-    col = mix(col, lum > 0.3 ? col * 0.7 : col * 1.9 + 0.012, bord * zz * 0.85);
-    gH += bord * zz * 0.00025;
+    vec3 cFil = lum > 0.3 ? col * 0.9 : vec3(0.013, 0.0135, 0.015);
+    col = mix(col, cFil * (0.75 + 0.4 * fil), zone * 0.9);
+    gH += zone * (0.00022 + 0.00018 * fil);
+    gBrille = max(gBrille, zone * 0.55);
   }
 }
 /* ----- coutures : un creux, et des points de fil (double aiguille : deux lignes à 3 mm de part et d'autre) ----- */
@@ -202,11 +210,6 @@ vec3 chandail(vec3 p, vec3 n) {
       float trou = smoothstep(0.34, 0.24, length(fract(g) - 0.5)) * filet;
       col = mix(col, col * 0.2, trou); gH -= trou * 0.0005;
     }
-    // collet lacé : points le long du V et autour du col
-    float bordV = (p.y - ${COL.yV}) * ${COL.pente};
-    if (p.y > ${COL.yV} - 0.01 && p.z > 0.02 && abs(p.x) < bordV + 0.03) couture(col, abs(p.x) - bordV - 0.021, p.y, 0.0);
-    vec2 ec = vec2(p.x / ${COL.a}, (p.z - ${f4(COL.z0)}) / ${COL.b});
-    if (p.y > 0.74) couture(col, (length(ec) - 1.28) * ${COL.a}, atan(ec.y, ec.x) * 0.08, 0.0);
     if (p.z > 0.0) {
       decal(col, vec2(p.x / sHabs.x + 0.5, (p.y - ${f4((BANDE.bas + BANDE.haut) / 2)}) / sHabs.y + 0.5), rHabs, sHabs, 0.0);
       decal(col, vec2((p.x - 0.19) / sTag.x + 0.5, (p.y - 0.062) / sTag.y + 0.5), rTag, sTag, 0.0);
@@ -312,7 +315,72 @@ tissu.onBeforeCompile = sh => {
     .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float hm = maille(vPosO) * 0.00042 + gH; normal = bosseNormale(-vViewPosition, normal, vec2(dFdx(hm), dFdy(hm)), faceDirection); }')
     .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float o = gl_FrontFacing ? vAO : vAO * 0.6; reflectedLight.indirectDiffuse *= o; reflectedLight.indirectSpecular *= o; reflectedLight.directDiffuse *= mix(1.0, o, 0.55); reflectedLight.directSpecular *= o; }');
 };
-const ruban = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(COUL.noir).convertSRGBToLinear(), roughness: 0.9, sheen: 0.4, sheenRoughness: 0.8, sheenColor: new THREE.Color(0x3c4046).convertSRGBToLinear(), envMapIntensity: 0.4 });
+/* bandes cousues : col en côte 1x1 repliée (côtes de 2,6 mm, double piqûre près du bord), ourlets du bas et des poignets.
+   Attribut bd = (longueur le long du bord, distance au pli, largeur, dessus 1 / dessous 0), en mètres. */
+function matBande(cotes) {
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.88, sheen: 0.45, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x5a6068).convertSRGBToLinear(), envMapIntensity: 0.4, side: THREE.DoubleSide });
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'attribute vec4 bd; varying vec4 vBd; varying vec3 vPosB;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBd = bd; vPosB = position;');
+    sh.fragmentShader = `varying vec4 vBd; varying vec3 vPosB; float hB = 0.0;
+      const vec3 cNoirB = ${lin(COUL.noir)};
+      vec3 bande() {
+        vec3 c = cNoirB; float u = vBd.x, o = vBd.y, w = vBd.z, dessus = step(0.5, vBd.w);
+        float aa = max(fwidth(o), 2e-5);
+        ${cotes ? `float cote = 0.5 + 0.5 * cos(6.2832 * u / 0.0026);
+        float net = 1.0 - smoothstep(0.4, 1.2, fwidth(u) / 0.0026);
+        hB += cote * 0.0004 * net; c *= mix(1.0, 0.72 + 0.5 * cote, net);
+        float pts = step(0.32, fract(u / 0.0034));
+        float l = max(1.0 - smoothstep(0.00028, 0.00028 + aa, abs(o - (w - 0.0042))), 1.0 - smoothstep(0.00028, 0.00028 + aa, abs(o - (w - 0.0078)))) * pts * dessus;
+        c = mix(c, c * 2.4 + 0.016, l * 0.85); hB += l * 0.00014 - 0.0003 * exp(-pow((o - (w - 0.006)) / 0.0012, 2.0)) * dessus;` :
+        `vec3 k = vPosB * 1795.0; hB += (sin(k.x) * sin(k.y) + sin(k.y) * sin(k.z) + sin(k.z) * sin(k.x)) * 0.0004 * (1.0 - smoothstep(0.6, 1.6, length(fwidth(k))));`}
+        return c;
+      }
+      vec3 bosseB(vec3 sp, vec3 sn, vec2 d, float fd) {
+        vec3 sx = dFdx(sp), sy = dFdy(sp), r1 = cross(sy, sn), r2 = cross(sn, sx);
+        float det = dot(sx, r1) * fd;
+        return normalize(abs(det) * sn - sign(det) * (d.x * r1 + d.y * r2));
+      }
+      ` + sh.fragmentShader
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = bande();')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = bosseB(-vViewPosition, normal, vec2(dFdx(hB), dFdy(hB)), faceDirection);');
+  };
+  return m;
+}
+const matCol = matBande(true), matOurlet = matBande(false);
+// profils des bandes en coupe : [distance au pli vers l'extérieur, hauteur au-dessus de la surface], largeur w
+const arcPli = (cx, cy, r, de, a) => { const p = []; for (let k = 0; k <= 6; k++) { const t = (de + (a - de) * k / 6) * Math.PI / 180; p.push([cx + r * Math.cos(t), cy + r * Math.sin(t), 0]); } return p; };
+const PROFILS = {
+  col: w => { const T = F.EP_COL; return [[0.0018, -0.013, 0], [0.0012, -0.007, 0], [0.0006, -0.0015, 0],
+    ...arcPli(0.0004, T / 2, T / 2, 270, 90).map(([o, n], k) => [o, n, k > 3 ? 1 : 0]),
+    [w * 0.25, T * 1.04, 1], [w * 0.55, T * 1.02, 1], [w * 0.8, T * 0.95, 1], [w - 0.0018, T * 0.75, 1], [w - 0.0004, T * 0.35, 1], [w + 0.0004, 0.0002, 1], [w + 0.0018, -0.0012, 1]]; },
+  ourlet: w => [[w, -0.0026, 0], [w * 0.5, -0.0026, 0], [0.004, -0.0025, 0],
+    ...arcPli(0.0003, -0.0009, 0.0012, 270, 90).map(([o, n], k) => [o, n, k > 3 ? 1 : 0]),
+    [0.003, 0.00055, 1], [0.006, 0.00045, 1], [0.0085, 0.00015, 1], [0.0105, -0.0004, 1]],
+};
+function geoBande(b) {
+  const n = b.pts.length, ferme = b.ferme, prof = b.larg.map(w => PROFILS[b.type](w)), m = prof[0].length;
+  const pos = new Float32Array(n * m * 3), bd = new Float32Array(n * m * 4), idx = [];
+  let u = 0;
+  for (let i = 0; i < n; i++) {
+    if (i) u += Math.hypot(b.pts[i][0] - b.pts[i - 1][0], b.pts[i][1] - b.pts[i - 1][1], b.pts[i][2] - b.pts[i - 1][2]);
+    const P = b.pts[i], N = b.nor[i], O = b.out[i];
+    for (let k = 0; k < m; k++) {
+      const [o, h, dessus] = prof[i][k], q = (i * m + k);
+      for (let c = 0; c < 3; c++) pos[q * 3 + c] = P[c] + O[c] * o + N[c] * h;
+      bd.set([u, o, b.larg[i], dessus], q * 4);
+    }
+  }
+  const segs = ferme ? n : n - 1;
+  for (let i = 0; i < segs; i++) { const j = (i + 1) % n; for (let k = 0; k < m - 1; k++) { const a = i * m + k, b2 = j * m + k; idx.push(a, b2, a + 1, b2, b2 + 1, a + 1); } }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('bd', new THREE.BufferAttribute(bd, 4));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  // sens des triangles : la normale du dessus doit sortir de la surface
+  const k = m - 4, nv = geo.attributes.normal, N0 = b.nor[0];
+  if (nv.getX(k) * N0[0] + nv.getY(k) * N0[1] + nv.getZ(k) * N0[2] < 0) { for (let t = 0; t < idx.length; t += 3) [idx[t + 1], idx[t + 2]] = [idx[t + 2], idx[t + 1]]; geo.setIndex(idx); geo.computeVertexNormals(); }
+  return geo;
+}
 const lacet = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#e9e8e3').convertSRGBToLinear(), roughness: 0.92, sheen: 0.5, sheenRoughness: 0.7, sheenColor: new THREE.Color(0xffffff), envMapIntensity: 0.6 });
 const metal = new THREE.MeshStandardMaterial({ color: 0x8c8f94, metalness: 0.9, roughness: 0.35 });
 const embout = new THREE.MeshStandardMaterial({ color: 0xdcdcd8, roughness: 0.35 });
@@ -405,9 +473,9 @@ async function construire() {
   const maillage = new THREE.Mesh(geo, tissu);
   maillage.castShadow = true; maillage.receiveShadow = true;
   groupe.add(maillage);
-  for (const a of b.anneaux) {
-    const m2 = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a.pts.map(v3), true, 'centripetal'), a.pts.length * 3, a.r, 10, true), ruban);
-    m2.castShadow = true; groupe.add(m2);
+  for (const bande of b.bandes) {
+    const m2 = new THREE.Mesh(geoBande(bande), bande.type === 'col' ? matCol : matOurlet);
+    m2.castShadow = true; m2.receiveShadow = true; groupe.add(m2);
   }
   for (const l of b.lacets) {
     const m2 = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(l.map(v3), false, 'centripetal'), 48, 0.0024, 8, false), lacet);
