@@ -28,14 +28,14 @@ const AT = 2048;
 const ZONES = {   // [x, y, l, h] en pixels, et hauteur réelle en m
   habs: [0, 0, 2048, 512, 0.15],
   nom: [0, 512, 2048, 256, 0.06],
-  num: [0, 768, 1024, 768, 0.30],
+  num: [0, 768, 1024, 768, 0.40],
   numM: [1024, 1280, 512, 256, 0.085],
   lnh: [0, 1920, 128, 128, 0.03],
   ch: [1024, 768, 512, 512, 0.10],
   tag: [1536, 768, 512, 256, 0.035],
-  v0: [0, 1536, 512, 384, 0.056], v1: [512, 1536, 512, 384, 0.056], v2: [1024, 1536, 512, 384, 0.056], v3: [1536, 1536, 512, 384, 0.056], v4: [1536, 1024, 512, 384, 0.056],
+  v0: [0, 1536, 512, 384, 0.07], v1: [512, 1536, 512, 384, 0.07], v2: [1024, 1536, 512, 384, 0.07], v3: [1536, 1536, 512, 384, 0.07], v4: [1536, 1024, 512, 384, 0.07],
 };
-const COUL = { noir: '#0f1012', bleu: '#192168', blanc: '#f2f2ee', rouge: '#af1e2d' };
+const COUL = { noir: '#070809', bleu: '#192168', blanc: '#f2f2ee', rouge: '#af1e2d' };
 const ATHL = 'Graduate, "Arial Black", sans-serif';
 
 function texte(g, txt, taille, cx, cy, sx) {
@@ -83,14 +83,14 @@ function dessinerAtlas(cv, rv, nom, num, img) {
     g.font = `400px ${ATHL}`; const me = g.measureText('HABS'), hc = (me.actualBoundingBoxAscent + me.actualBoundingBoxDescent) || 290;
     const taille = cap / (hc / 400 + EP);
     g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.9 / (g.measureText('HABS').width + taille * EP * 4));
-    couche(g, r, (c, col) => { const fin = texte(c, 'HABS', taille, x + l / 2, y + h / 2, sx); c.lineJoin = 'round'; c.lineWidth = taille * EP; c.strokeStyle = col; c.strokeText('HABS', 0, 0); c.fillStyle = col; c.fillText('HABS', 0, 0); fin(); }, '#0b0c0e', 120, 14, 2);
+    couche(g, r, (c, col) => { const fin = texte(c, 'HABS', taille, x + l / 2, y + h / 2, sx); c.lineJoin = 'round'; c.lineWidth = taille * EP; c.strokeStyle = col; c.strokeText('HABS', 0, 0); c.fillStyle = col; c.fillText('HABS', 0, 0); fin(); }, '#050607', 120, 14, 2);
     g.restore(); r.restore(); }
   // nom : sergé blanc
   { const [x, y, l, h] = ZONES.nom, t = (nom || '').toUpperCase();
     if (t) { const taille = h * 0.74; g.font = `${taille}px ${ATHL}`; const sx = Math.min(1, l * 0.96 / g.measureText(t).width);
       couche(g, r, (c, col) => { const fin = texte(c, t, taille, x + l / 2, y + h / 2, sx); c.fillStyle = col; c.fillText(t, 0, 0); fin(); }, COUL.blanc, 85, 8); } }
   // numéros : sergé noir sur une couche rouge qui déborde (le contour), cousus au zigzag
-  numero(g, r, ZONES.num, String(num ?? ''), 0);                  // dos : 27 cm de haut
+  numero(g, r, ZONES.num, String(num ?? ''), 0, 0.345);           // dos : 34,5 cm de haut, jusqu'à 1 cm du bas de la bande
   numero(g, r, ZONES.numM, String(num ?? ''), 0);                 // manches
   // CH des épaules : écusson brodé
   { const [x, y, l] = ZONES.ch; if (img.ch) imageDans(g, r, img.ch, x, y, l, l, 120); }
@@ -105,11 +105,11 @@ function dessinerAtlas(cv, rv, nom, num, img) {
   // anciens logos : écussons brodés
   img.anciens.forEach((im, i) => { const [x, y, l, h] = ZONES['v' + i]; imageDans(g, r, im, x, y, l, h, 120, 0.05, 7); });
 }
-const Y_NUM = 0.555;                                             // centre du numéro du dos : par-dessus la bande (0,35 à 0,50)
-function numero(g, r, Z, t, ecart) {
+const Y_NUM = 0.5325;                                            // centre du numéro du dos : de 0,36 (1 cm au-dessus du bas de la bande, 0,35 à 0,50) à 0,705
+function numero(g, r, Z, t, ecart, hautM) {
   const [x, y, l, h, m] = Z;
   if (!t) return;
-  const px = h / m, haut = Math.min(0.27, m * 0.9) * px, ep = haut * 0.085;
+  const px = h / m, haut = Math.min(hautM || m * 0.9, m * 0.9) * px, ep = haut * 0.085;
   g.font = `100px ${ATHL}`; const me = g.measureText(t), hc = (me.actualBoundingBoxAscent + me.actualBoundingBoxDescent) || 70;
   const taille = (haut - ep) / (hc / 100);
   g.font = `${taille}px ${ATHL}`;
@@ -119,7 +119,7 @@ function numero(g, r, Z, t, ecart) {
   const pos = ch.length === 2 ? [cx - vide / 2 - larg[0] * sx / 2, cx + vide / 2 + larg[1] * sx / 2] : [cx];
   const lettre = e => (c, col) => ch.forEach((k, i) => { const fin = texte(c, k, taille, pos[i], cy, sx); c.lineJoin = 'round'; if (e) { c.lineWidth = e; c.strokeStyle = col; c.strokeText(k, 0, 0); } c.fillStyle = col; c.fillText(k, 0, 0); fin(); });
   couche(g, r, lettre(ep), COUL.rouge, 85, Math.round(ep * 0.5));
-  couche(g, r, lettre(0), '#0b0c0e');
+  couche(g, r, lettre(0), '#050607');
 }
 const rectUV = k => { const [x, y, l, h] = ZONES[k]; return new THREE.Vector4(x / AT, 1 - (y + h) / AT, l / AT, h / AT); };
 const tailleM = (k, haut) => { const [, , l, h, m] = ZONES[k]; const H = haut || m; return new THREE.Vector2(H * l / h, H); };
@@ -134,7 +134,7 @@ uniform vec2 sHabs, sNom, sNum, sNumM, sCH, sTag, sV, sLnh;
 uniform float yLogos, pasLogos;
 uniform float nV;
 varying vec3 vPosO; varying vec3 vNorO; varying float vAO;
-const vec3 cNoir = ${lin(COUL.noir)}, cBleu = ${lin(COUL.bleu)}, cBlanc = ${lin(COUL.blanc)}, cRouge = ${lin(COUL.rouge)}, cDedans = ${lin('#1a1b1e')};
+const vec3 cNoir = ${lin(COUL.noir)}, cBleu = ${lin(COUL.bleu)}, cBlanc = ${lin(COUL.blanc)}, cRouge = ${lin(COUL.rouge)}, cDedans = ${lin('#0f1012')};
 const float PI = 3.14159265;
 float gH = 0.0, gBrille = 0.0, gAA = 1e-4;
 float th(float x) { float e = exp(2.0 * clamp(x, -9.0, 9.0)); return (e - 1.0) / (e + 1.0); }
@@ -329,11 +329,11 @@ const U = {
   tAtlas: { value: atlas }, tRelief: { value: relief }, nV: { value: 0 },
   rHabs: { value: rectUV('habs') }, rNom: { value: rectUV('nom') }, rNum: { value: rectUV('num') }, rNumM: { value: rectUV('numM') }, rLnh: { value: rectUV('lnh') }, rCH: { value: rectUV('ch') }, rTag: { value: rectUV('tag') },
   rV0: { value: rectUV('v0') }, rV1: { value: rectUV('v1') }, rV2: { value: rectUV('v2') }, rV3: { value: rectUV('v3') }, rV4: { value: rectUV('v4') },
-  sHabs: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('numM') }, sLnh: { value: tailleM('lnh', 0.03) }, yLogos: { value: 0.3 }, pasLogos: { value: 0.08 },
+  sHabs: { value: tailleM('habs') }, sNom: { value: tailleM('nom') }, sNum: { value: tailleM('num') }, sNumM: { value: tailleM('numM') }, sLnh: { value: tailleM('lnh', 0.03) }, yLogos: { value: 0.255 }, pasLogos: { value: 0.097 },
   sCH: { value: tailleM('ch') }, sTag: { value: tailleM('tag') }, sV: { value: tailleM('v0') },
 };
 
-const tissu = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0, sheen: 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color(0x5a6068).convertSRGBToLinear(), envMapIntensity: 0.4, side: THREE.DoubleSide });
+const tissu = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0, sheen: 0.3, sheenRoughness: 0.55, sheenColor: new THREE.Color(0x3e434a).convertSRGBToLinear(), envMapIntensity: 0.4, side: THREE.DoubleSide });
 tissu.onBeforeCompile = sh => {
   Object.assign(sh.uniforms, U);
   sh.vertexShader = 'attribute float ao; varying vec3 vPosO; varying vec3 vNorO; varying float vAO;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvPosO = position; vNorO = normal; vAO = ao;');
@@ -363,7 +363,7 @@ function dessinerRuban(ch) {
 }
 dessinerRuban(null);
 function matBande(type) {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.88, sheen: 0.45, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x5a6068).convertSRGBToLinear(), envMapIntensity: 0.4, side: THREE.DoubleSide });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.88, sheen: 0.32, sheenRoughness: 0.6, sheenColor: new THREE.Color(0x3e434a).convertSRGBToLinear(), envMapIntensity: 0.4, side: THREE.DoubleSide });
   m.onBeforeCompile = sh => {
     sh.uniforms.tRuban = { value: tRuban };
     sh.vertexShader = 'attribute vec4 bd; varying vec4 vBd; varying vec3 vPosB;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBd = bd; vPosB = position;');
