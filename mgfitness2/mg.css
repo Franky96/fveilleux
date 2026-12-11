@@ -75,15 +75,16 @@ body.menu .burger span:nth-child(2) { opacity: 0; }
 body.menu .burger span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
 /* ── boutons : reflet qui balaie, effet magnétique (mg.js) ── */
-.btn { position: relative; display: inline-flex; align-items: center; gap: .6rem; overflow: hidden; isolation: isolate; border: 0; cursor: pointer; text-decoration: none;
-  padding: .9rem 1.9rem; border-radius: 999px; font: 700 .95rem/1 var(--titre); letter-spacing: .03em; color: #fff; background: var(--grad);
-  box-shadow: 0 10px 30px -10px rgba(162,59,255,.7); transition: box-shadow .3s, transform .25s var(--ease); will-change: transform; }
-.btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); transform: translateX(-120%); transition: transform .7s var(--ease); }
-.btn:hover::before { transform: translateX(120%); }
+/* le reflet est une couche du fond (pas un ::before rogné par overflow : Safari sur iPhone laissait voir un rectangle autour du bouton) */
+.btn { --fond: var(--grad); position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .6rem; border: 0; cursor: pointer; text-decoration: none;
+  padding: .9rem 1.9rem; border-radius: 999px; font: 700 .95rem/1 var(--titre); letter-spacing: .03em; color: #fff;
+  background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.4) 50%, transparent 65%) 160% 0 / 250% 100% no-repeat, var(--fond);
+  box-shadow: 0 10px 30px -10px rgba(162,59,255,.7); transition: box-shadow .3s, transform .25s var(--ease), background-position .7s var(--ease); }
+.btn:hover { background-position: -60% 0, 0 0; }
 .btn:hover { box-shadow: 0 14px 40px -8px rgba(162,59,255,.95); }
 .btn svg { width: 18px; height: 18px; transition: transform .3s var(--ease); }
 .btn:hover svg { transform: translateX(4px); }
-.btn-ligne { background: rgba(255,255,255,.04); border: 1px solid var(--ligne2); box-shadow: none; backdrop-filter: blur(6px); }
+.btn-ligne { --fond: rgba(255,255,255,.04); border: 1px solid var(--ligne2); box-shadow: none; backdrop-filter: blur(6px); }
 .btn-ligne:hover { border-color: var(--v1); box-shadow: 0 0 0 4px rgba(162,59,255,.15); }
 
 /* ── héros (accueil) ── */
@@ -163,7 +164,8 @@ section, .section { position: relative; padding: clamp(4rem, 9vw, 7rem) clamp(1.
 [data-anim="droite"] { transform: translateX(60px); }
 [data-anim="zoom"] { transform: scale(.88); }
 [data-anim="rideau"] { opacity: 1; clip-path: inset(0 0 100% 0); }
-[data-anim].vu { opacity: 1; transform: none; clip-path: inset(0 0 0 0); }
+[data-anim].vu { opacity: 1; transform: none; }
+[data-anim="rideau"].vu { clip-path: inset(0 0 0 0); }   /* seulement le rideau : un clip-path sur les autres coupait l'ombre des boutons en rectangle */
 
 /* ── chiffres ── */
 .chiffres { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(3, 1fr); max-width: 980px; margin: 0 auto; padding: 0 clamp(1.2rem, 5vw, 3rem); }
@@ -355,7 +357,10 @@ section, .section { position: relative; padding: clamp(4rem, 9vw, 7rem) clamp(1.
 .appel > * { position: relative; z-index: 1; }
 .appel h2 { font-size: clamp(2.4rem, 6.5vw, 4.6rem); font-weight: 900; font-style: italic; line-height: 1; letter-spacing: -.035em; text-transform: uppercase; }
 .appel p { max-width: 520px; margin: 1.1rem auto 2.2rem; color: rgba(255,255,255,.82); font-size: 1.08rem; }
-.appel .btn { background: #fff; color: var(--v3); box-shadow: 0 16px 40px -10px rgba(0,0,0,.5); }
+.appel-boutons { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+.appel-boutons .btn { min-width: 220px; }
+.appel .btn { --fond: #fff; color: var(--v3); box-shadow: 0 16px 40px -10px rgba(0,0,0,.5); }
+.appel .btn.violet { --fond: var(--grad); color: #fff; box-shadow: 0 14px 40px -10px rgba(162,59,255,.9), inset 0 0 0 1px rgba(255,255,255,.25); }
 
 /* ── pied de page ── */
 .pied { position: relative; padding: 3.5rem clamp(1.2rem, 5vw, 3rem) 2rem; background: #050407; border-top: 1px solid var(--ligne); }
