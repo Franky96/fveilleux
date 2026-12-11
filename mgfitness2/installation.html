@@ -1,339 +1,119 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr-CA">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Notre installation — MGFitness</title>
-  <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --purple:  #571f8a;
-      --purple2: #6828a8;
-      --dark:    #0d0d0d;
-      --dark2:   #161616;
-      --white:   #f2f2f2;
-      --gray:    #888;
-    }
-    html { scroll-behavior: smooth; }
-    body { background: var(--dark); color: var(--white); font-family: 'Segoe UI', system-ui, sans-serif; }
-
-    /* ── NAV ── */
-    nav {
-      position: sticky; top: 0; z-index: 100;
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 0 2.5rem;
-      background: rgba(10,10,10,0.95); backdrop-filter: blur(8px);
-      border-bottom: 1px solid #2a2a2a;
-    }
-    .nav-logo { overflow: hidden; height: 100px; display: flex; align-items: center; }
-    .nav-logo img { height: 420px; width: auto; flex-shrink: 0; margin-top: 40px; }
-    .nav-links { display: flex; gap: 2rem; list-style: none; }
-    .nav-links a { color: var(--gray); text-decoration: none; font-size: 0.9rem; letter-spacing: 0.05em; transition: color 0.2s; }
-    .nav-links a:hover, .nav-links a.active { color: var(--purple2); }
-    .btn-nav { background: var(--purple); color: #fff !important; padding: 0.4rem 1.1rem; border-radius: 5px; font-size: 0.82rem !important; }
-
-    /* ── PAGE HEADER ── */
-    .page-header {
-      position: relative; overflow: hidden;
-      padding: 6rem 2.5rem 5rem; text-align: center;
-      background: url('MGF_Interior.png') center 40% / cover no-repeat;
-    }
-    .page-header::before {
-      content: ''; position: absolute; inset: 0;
-      background: linear-gradient(to bottom, rgba(5,2,12,0.78) 0%, rgba(13,13,13,0.92) 100%);
-    }
-    .page-header > * { position: relative; z-index: 1; }
-    .section-label { font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--purple2); margin-bottom: 0.7rem; }
-    .page-header h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 900; text-shadow: 0 2px 16px rgba(0,0,0,0.6); }
-    .page-header h1 span { color: var(--purple2); }
-    .page-header p { color: #ccc; margin-top: 0.8rem; font-size: 1rem; max-width: 560px; margin-left: auto; margin-right: auto; }
-
-    /* ── INTRO STRIP ── */
-    .intro-strip {
-      background: var(--dark2); border-bottom: 1px solid #222;
-      padding: 3rem 2.5rem; text-align: center;
-    }
-    .intro-strip p { max-width: 720px; margin: 0 auto; color: #bbb; font-size: 1.05rem; line-height: 1.8; }
-    .intro-strip p strong { color: var(--white); }
-
-    /* ── FEATURE ROW ── */
-    .feature { padding: 5rem 2.5rem; border-bottom: 1px solid #1a1a1a; }
-    .feature.alt { background: var(--dark2); }
-    .feature-inner {
-      max-width: 1100px; margin: 0 auto;
-      display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center;
-    }
-    .feature.alt .feature-inner { direction: rtl; }
-    .feature.alt .feature-inner > * { direction: ltr; }
-
-    .feature-img {
-      border-radius: 14px; overflow: hidden;
-      border: 2px solid #2a2a2a;
-      background: #111;
-      aspect-ratio: 4/3;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .feature-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .feature-img .img-placeholder {
-      width: 100%; height: 100%; min-height: 280px;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 1rem; color: #3a3a3a;
-    }
-    .img-placeholder svg { width: 52px; height: 52px; opacity: 0.35; }
-    .img-placeholder span { font-size: 0.75rem; letter-spacing: 0.1em; text-transform: uppercase; }
-
-    .feature-text {}
-    .feature-tag { display: inline-block; background: rgba(87,31,138,0.12); border: 1px solid rgba(87,31,138,0.3); color: var(--purple2); font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase; padding: 0.2rem 0.7rem; border-radius: 999px; margin-bottom: 1rem; }
-    .feature-title { font-size: clamp(1.5rem, 2.5vw, 2rem); font-weight: 800; line-height: 1.15; }
-    .feature-title span { color: var(--purple2); }
-    .feature-divider { width: 44px; height: 3px; background: var(--purple); border-radius: 2px; margin: 1.2rem 0; }
-    .feature-body { color: #bbb; line-height: 1.8; font-size: 0.95rem; }
-    .feature-body p + p { margin-top: 0.9rem; }
-
-    .feature-bullets { list-style: none; margin-top: 1.4rem; display: flex; flex-direction: column; gap: 0.5rem; }
-    .feature-bullets li { display: flex; align-items: center; gap: 0.6rem; font-size: 0.88rem; color: #ccc; }
-    .feature-bullets li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--purple2); flex-shrink: 0; }
-
-    /* ── GALLERY GRID ── */
-    .gallery-section { padding: 5rem 2.5rem; }
-    .gallery-header { text-align: center; margin-bottom: 3rem; }
-    .gallery-grid {
-      max-width: 1100px; margin: 0 auto;
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;
-    }
-    .gallery-cell {
-      border-radius: 10px; overflow: hidden; background: #111;
-      border: 1px solid #242424; aspect-ratio: 1;
-      display: flex; align-items: center; justify-content: center;
-      color: #333; font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase;
-    }
-    .gallery-cell.tall { grid-row: span 2; aspect-ratio: auto; min-height: 280px; }
-    .gallery-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
-
-    /* ── AMENITIES ── */
-    .amenities { background: var(--dark2); padding: 5rem 2.5rem; border-top: 1px solid #1e1e1e; }
-    .amenities-header { text-align: center; margin-bottom: 3rem; }
-    .amenities-grid {
-      max-width: 960px; margin: 0 auto;
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem;
-    }
-    .amenity-card {
-      background: #111; border: 1px solid #242424; border-radius: 12px;
-      padding: 1.5rem 1.2rem; text-align: center;
-      transition: border-color 0.2s;
-    }
-    .amenity-card:hover { border-color: var(--purple); }
-    .amenity-icon { font-size: 1.8rem; margin-bottom: 0.8rem; }
-    .amenity-name { font-size: 0.92rem; font-weight: 700; margin-bottom: 0.4rem; }
-    .amenity-desc { font-size: 0.78rem; color: var(--gray); line-height: 1.5; }
-
-    /* ── CTA BANNER ── */
-    .cta-banner {
-      padding: 5rem 2.5rem; text-align: center;
-      background: linear-gradient(135deg, #0d0d0d 0%, #1a0a2e 100%);
-      border-top: 1px solid #2a1a3a;
-    }
-    .cta-banner h2 { font-size: clamp(1.8rem, 3vw, 2.4rem); font-weight: 900; }
-    .cta-banner h2 span { color: var(--purple2); }
-    .cta-banner p { color: var(--gray); margin-top: 0.8rem; font-size: 1rem; }
-    .btn-primary { display: inline-block; background: var(--purple); color: #fff; padding: 0.85rem 2.2rem; border-radius: 6px; font-size: 0.95rem; font-weight: 600; text-decoration: none; transition: background 0.2s, transform 0.15s; margin-top: 2rem; }
-    .btn-primary:hover { background: var(--purple2); transform: translateY(-2px); }
-
-    /* ── FOOTER ── */
-    footer { background: #0a0a0a; border-top: 1px solid #1e1e1e; padding: 2rem 2.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
-    footer .logo { font-size: 1.1rem; font-weight: 800; color: var(--white); }
-    footer .logo span { color: var(--purple2); }
-    footer p { font-size: 0.78rem; color: var(--gray); }
-
-    @media (max-width: 800px) {
-      .feature-inner, .feature.alt .feature-inner { grid-template-columns: 1fr; direction: ltr; }
-      .amenities-grid { grid-template-columns: repeat(2, 1fr); }
-      .gallery-grid { grid-template-columns: repeat(2, 1fr); }
-      .gallery-cell.tall { grid-row: span 1; min-height: auto; }
-      nav { padding: 0 1.2rem; }
-      .nav-links { gap: 1rem; }
-    }
-    @media (max-width: 500px) {
-      .amenities-grid { grid-template-columns: 1fr; }
-    }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>L'installation — MGFitness</title>
+  <meta name="description" content="L'installation de MGFitness à Sainte-Thérèse : la salle, les équipements et l'ambiance.">
+  <meta name="theme-color" content="#07060a">
+  <meta property="og:title" content="L'installation — MGFitness">
+  <meta property="og:description" content="L'installation de MGFitness à Sainte-Thérèse : la salle, les équipements et l'ambiance.">
+  <meta property="og:image" content="mgf-interieur-800.jpg">
+  <link rel="icon" href="mgf-logo.png">
+  <link rel="preload" href="mgf-logo.png" as="image">
+  <link rel="stylesheet" href="mg.css?v=2">
 </head>
 <body>
+<a class="saut" href="#contenu">Aller au contenu</a>
 
-<nav>
-  <div class="nav-logo"><a href="index.html"><img src="MGF_LOGO.PNG" alt="MGFitness"></a></div>
-  <ul class="nav-links">
+<header class="nav">
+  <a class="nav-logo" href="index.html" aria-label="MGFitness, accueil"><img src="mgf-logo.png" alt="MGFitness" width="817" height="202"></a>
+  <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+  <ul class="nav-liens" id="menu">
     <li><a href="index.html">Accueil</a></li>
     <li><a href="coach.html">Coachs</a></li>
-    <li><a href="installation.html" class="active">Installation</a></li>
-    <li><a href="index.html#location" class="btn-nav">Nous joindre</a></li>
+    <li><a href="installation.html" class="actif" aria-current="page">Installation</a></li>
+    <li><a class="btn" href="index.html#joindre">Nous joindre</a></li>
   </ul>
-</nav>
+</header>
 
-<!-- ── PAGE HEADER ── -->
-<div class="page-header">
-  <div class="section-label">Découvrez MGFitness</div>
-  <h1>Notre <span>installation</span></h1>
-  <p>Un espace conçu pour performer. Équipements de qualité, ambiance motivante, encadrement professionnel.</p>
+<main id="contenu">
+<div class="entete">
+  <div class="entete-fond"></div>
+  <span class="surtitre apparait">Découvrez MGFitness</span>
+  <h1><span class="ligne"><span>Notre</span></span> <span class="ligne"><span class="grad">installation</span></span></h1>
+  <p class="apparait d1">Un espace conçu pour performer. Équipements de qualité, ambiance motivante, encadrement professionnel.</p>
+  <nav class="sous-nav apparait d2" aria-label="Sections"><a href="#salle">L'espace</a><a href="#equipement">Équipements</a><a href="#ambiance">Atmosphère</a><a href="#galerie">Galerie</a></nav>
 </div>
 
-<!-- ── INTRO ── -->
-<div class="intro-strip">
-  <p>Situé au <strong>40 Rue Turgeon, Sainte-Thérèse</strong>, MGFitness est un gym spécialisé en entraînement <strong>semi-privé et privé</strong>. Chaque détail de l'espace a été pensé pour maximiser votre progression dans un environnement professionnel et accueillant.</p>
-</div>
+<section style="padding-top:2rem">
+  <p class="mot" data-anim="haut">Situé au <strong>40 Rue Turgeon, Sainte-Thérèse</strong>, MGFitness est un gym spécialisé en entraînement <strong>semi-privé et privé</strong>. Chaque détail de l'espace a été pensé pour maximiser votre progression, dans un environnement professionnel et accueillant.</p>
+</section>
 
-<!-- ── FEATURE 1 ── -->
-<div class="feature" id="salle">
-  <div class="feature-inner">
-    <div class="feature-img">
-      <!-- Remplacer par : <img src="photo-salle.jpg" alt="La salle principale"> -->
-      <div class="img-placeholder">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-        <span>Photo — Salle principale</span>
-      </div>
-    </div>
-    <div class="feature-text">
-      <span class="feature-tag">L'espace</span>
-      <div class="feature-title">Une salle pensée pour <span>l'intensité</span></div>
-      <div class="feature-divider"></div>
-      <div class="feature-body">
-        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p>
-        <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident.</p>
-      </div>
-      <ul class="feature-bullets">
-        <li>Superficie de XXX pi²</li>
-        <li>Plafonds hauts — idéaux pour les mouvements olympiques</li>
-        <li>Planchers spécialisés antichocs</li>
-        <li>Ventilation et climatisation optimisées</li>
-      </ul>
+<section style="padding-top:0">
+  <div class="contenu">
+  <div class="bloc" id="salle">
+    <div class="bloc-photo" data-anim="gauche"><img src="mgf-interieur.jpg" alt="La salle principale de MGFitness" loading="lazy" style="object-position:50% 50%;transform-origin:50% 50%;--zoom:1"><span class="marque">L'espace</span></div>
+    <div>
+      <span class="surtitre" data-anim="haut">L'espace</span>
+      <h2 data-anim="haut" style="margin-top:.8rem">Une salle pensée pour <span class="grad">l'intensité</span></h2>
+      <div class="trait-violet" data-anim="haut"></div>
+      <p data-anim="haut">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris.</p><p data-anim="haut">Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident.</p>
+      <ul class="coches" data-cascade="gauche"><li>Superficie de XXX pi²</li><li>Plafonds hauts, idéaux pour les mouvements olympiques</li><li>Planchers spécialisés antichocs</li><li>Ventilation et climatisation optimisées</li></ul>
     </div>
   </div>
-</div>
-
-<!-- ── FEATURE 2 ── -->
-<div class="feature alt" id="equipement">
-  <div class="feature-inner">
-    <div class="feature-img">
-      <!-- Remplacer par : <img src="photo-equipement.jpg" alt="Équipements"> -->
-      <div class="img-placeholder">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M6 4v16M18 4v16M2 8h4M18 8h4M2 16h4M18 16h4"/></svg>
-        <span>Photo — Équipements</span>
-      </div>
-    </div>
-    <div class="feature-text">
-      <span class="feature-tag">Équipements</span>
-      <div class="feature-title">Du matériel <span>haut de gamme</span></div>
-      <div class="feature-divider"></div>
-      <div class="feature-body">
-        <p>Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.</p>
-        <p>Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit.</p>
-      </div>
-      <ul class="feature-bullets">
-        <li>Barres olympiques et haltères de compétition</li>
-        <li>Racks de squat et bancs réglables</li>
-        <li>Câbles et machines de musculation</li>
-        <li>Zone cardio dédiée</li>
-        <li>Équipements de mobilité et récupération</li>
-      </ul>
+  <div class="bloc inverse" id="equipement">
+    <div class="bloc-photo" data-anim="droite"><img src="mgf-interieur.jpg" alt="Les cages de squat et les barres olympiques" loading="lazy" style="object-position:92% 55%;transform-origin:92% 55%;--zoom:1.6"><span class="marque">Équipements</span></div>
+    <div>
+      <span class="surtitre" data-anim="haut">Équipements</span>
+      <h2 data-anim="haut" style="margin-top:.8rem">Du matériel <span class="grad">haut de gamme</span></h2>
+      <div class="trait-violet" data-anim="haut"></div>
+      <p data-anim="haut">Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt.</p><p data-anim="haut">Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit.</p>
+      <ul class="coches" data-cascade="gauche"><li>Barres olympiques et haltères de compétition</li><li>Racks de squat et bancs réglables</li><li>Câbles et machines de musculation</li><li>Zone cardio dédiée</li><li>Équipements de mobilité et récupération</li></ul>
     </div>
   </div>
-</div>
-
-<!-- ── FEATURE 3 ── -->
-<div class="feature" id="ambiance">
-  <div class="feature-inner">
-    <div class="feature-img">
-      <!-- Remplacer par : <img src="photo-ambiance.jpg" alt="Ambiance"> -->
-      <div class="img-placeholder">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-        <span>Photo — Ambiance</span>
-      </div>
-    </div>
-    <div class="feature-text">
-      <span class="feature-tag">Atmosphère</span>
-      <div class="feature-title">Un environnement qui <span>motive</span></div>
-      <div class="feature-divider"></div>
-      <div class="feature-body">
-        <p>Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam eaque ipsa quae ab illo inventore veritatis.</p>
-        <p>At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores.</p>
-      </div>
-      <ul class="feature-bullets">
-        <li>Groupe restreint — max. 6 personnes en semi-privé</li>
-        <li>Ambiance focus et sans jugement</li>
-        <li>Musique et éclairage adaptés à l'effort</li>
-      </ul>
+  <div class="bloc" id="ambiance">
+    <div class="bloc-photo" data-anim="gauche"><img src="mgf-interieur.jpg" alt="Les haltères alignés le long du mur" loading="lazy" style="object-position:8% 65%;transform-origin:8% 65%;--zoom:1.6"><span class="marque">Atmosphère</span></div>
+    <div>
+      <span class="surtitre" data-anim="haut">Atmosphère</span>
+      <h2 data-anim="haut" style="margin-top:.8rem">Un environnement qui <span class="grad">motive</span></h2>
+      <div class="trait-violet" data-anim="haut"></div>
+      <p data-anim="haut">Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam eaque ipsa quae ab illo inventore veritatis.</p><p data-anim="haut">At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores.</p>
+      <ul class="coches" data-cascade="gauche"><li>Groupe restreint : au plus 6 personnes en semi-privé</li><li>Ambiance concentrée et sans jugement</li><li>Musique et éclairage adaptés à l'effort</li></ul>
     </div>
   </div>
-</div>
+  </div>
+</section>
 
-<!-- ── GALLERY ── -->
-<div class="gallery-section">
-  <div class="gallery-header">
-    <div class="section-label">En images</div>
-    <div style="font-size:clamp(1.8rem,3vw,2.4rem);font-weight:800;">La <span style="color:var(--purple2)">galerie</span></div>
-  </div>
-  <div class="gallery-grid">
-    <!-- Remplacer les placeholders par des <img> au besoin -->
-    <div class="gallery-cell tall">Photo 1</div>
-    <div class="gallery-cell">Photo 2</div>
-    <div class="gallery-cell">Photo 3</div>
-    <div class="gallery-cell">Photo 4</div>
-    <div class="gallery-cell">Photo 5</div>
-  </div>
-</div>
+<div class="bandeau" aria-hidden="true"><div class="bandeau-piste"><span>Barres olympiques</span><span>Cages de squat</span><span>Haltères</span><span>Poulies</span><span>Bancs réglables</span><span>Zone cardio</span><span>Barres olympiques</span><span>Cages de squat</span><span>Haltères</span><span>Poulies</span><span>Bancs réglables</span><span>Zone cardio</span></div></div>
 
-<!-- ── AMENITIES ── -->
-<div class="amenities">
-  <div class="amenities-header">
-    <div class="section-label">Ce qu'on offre</div>
-    <div style="font-size:clamp(1.8rem,3vw,2.4rem);font-weight:800;">Tout pour <span style="color:var(--purple2)">performer</span></div>
+<section id="galerie">
+  <div class="contenu">
+    <div class="centre" data-anim="haut"><span class="surtitre">En images</span><h2 class="titre">La <span class="grad">galerie</span></h2></div>
+    <div class="galerie" data-cascade="zoom"><button type="button" class="grand" data-src="mgf-interieur.jpg" data-titre="La salle principale" aria-label="Agrandir : La salle principale"><img src="mgf-interieur-800.jpg" alt="" loading="lazy" style="--o:50% 55%;--z:1"></button><button type="button" class="" data-src="mgf-interieur.jpg" data-titre="Les haltères" aria-label="Agrandir : Les haltères"><img src="mgf-interieur-800.jpg" alt="" loading="lazy" style="--o:6% 62%;--z:2.3"></button><button type="button" class="" data-src="mgf-interieur.jpg" data-titre="Les cages de squat" aria-label="Agrandir : Les cages de squat"><img src="mgf-interieur-800.jpg" alt="" loading="lazy" style="--o:88% 52%;--z:2.2"></button><button type="button" class="" data-src="mgf-interieur.jpg" data-titre="Les poulies, au fond" aria-label="Agrandir : Les poulies, au fond"><img src="mgf-interieur-800.jpg" alt="" loading="lazy" style="--o:50% 45%;--z:2.6"></button><button type="button" class="" data-src="mgf-interieur.jpg" data-titre="Les bancs réglables" aria-label="Agrandir : Les bancs réglables"><img src="mgf-interieur-800.jpg" alt="" loading="lazy" style="--o:32% 78%;--z:2.1"></button></div>
   </div>
-  <div class="amenities-grid">
-    <div class="amenity-card">
-      <div class="amenity-icon">🏋️</div>
-      <div class="amenity-name">Entraînement semi-privé</div>
-      <div class="amenity-desc">Petits groupes, encadrement serré et progressions individualisées.</div>
-    </div>
-    <div class="amenity-card">
-      <div class="amenity-icon">🎯</div>
-      <div class="amenity-name">Entraînement privé</div>
-      <div class="amenity-desc">100 % focalisé sur vous — séances sur mesure avec votre coach.</div>
-    </div>
-    <div class="amenity-card">
-      <div class="amenity-icon">📋</div>
-      <div class="amenity-name">Programmes personnalisés</div>
-      <div class="amenity-desc">Plans d'entraînement adaptés à vos objectifs et votre niveau.</div>
-    </div>
-    <div class="amenity-card">
-      <div class="amenity-icon">🅿️</div>
-      <div class="amenity-name">Stationnement gratuit</div>
-      <div class="amenity-desc">Places disponibles directement sur place, sans stress.</div>
-    </div>
-    <div class="amenity-card">
-      <div class="amenity-icon">📍</div>
-      <div class="amenity-name">Emplacement central</div>
-      <div class="amenity-desc">40 Rue Turgeon, Sainte-Thérèse — facilement accessible.</div>
-    </div>
-    <div class="amenity-card">
-      <div class="amenity-icon">⏰</div>
-      <div class="amenity-name">Horaires flexibles</div>
-      <div class="amenity-desc">Disponible 6 jours sur 7 pour s'adapter à votre agenda.</div>
+</section>
+<div class="visionneuse" aria-hidden="true" role="dialog" aria-label="Photo agrandie"><button type="button" aria-label="Fermer">&times;</button><img alt=""><p></p></div>
+
+<section style="padding-top:0">
+  <div class="contenu">
+    <div class="centre" data-anim="haut"><span class="surtitre">Ce qu'on offre</span><h2 class="titre">Tout pour <span class="grad">performer</span></h2></div>
+    <div class="services" data-cascade="haut">
+      <div class="service"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg></span><h3>Entraînement semi-privé</h3><p>Petits groupes, encadrement serré et progressions individualisées.</p></div>
+      <div class="service"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></span><h3>Entraînement privé</h3><p>Des séances sur mesure, seul avec votre coach.</p></div>
+      <div class="service"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg></span><h3>Programmes personnalisés</h3><p>Plans d'entraînement adaptés à vos objectifs et à votre niveau.</p></div>
+      <div class="service"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9.5 17V7h3.2a3 3 0 0 1 0 6H9.5"/></svg></span><h3>Stationnement gratuit</h3><p>Des places directement sur place, sans stress.</p></div>
+      <div class="service"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><h3>Emplacement central</h3><p>40 Rue Turgeon, Sainte-Thérèse, facile d'accès.</p></div>
+      <div class="service"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><h3>Horaires flexibles</h3><p>Ouvert 7 jours sur 7 pour s'adapter à votre agenda.</p></div>
     </div>
   </div>
-</div>
+</section>
 
-<!-- ── CTA ── -->
-<div class="cta-banner">
-  <h2>Prêt à <span>commencer</span> ?</h2>
-  <p>Venez découvrir l'installation et rencontrer nos coachs. La première séance vous attend.</p>
-  <a href="index.html#location" class="btn-primary">Nous contacter</a>
-</div>
-
-<footer>
-  <div class="logo">MG<span>Fitness</span></div>
-  <p>40 Rue Turgeon, Sainte-Thérèse, QC J7E 3H2</p>
-  <p style="color:#444;">&copy; 2025 MGFitness. Tous droits réservés.</p>
+<section class="appel">
+  <h2 data-anim="zoom">Prêt à<br><span>commencer ?</span></h2>
+  <p data-anim="haut">Viens découvrir l'installation et rencontrer nos coachs. La première séance t'attend.</p>
+  <a class="btn" href="index.html#joindre" data-anim="haut">Nous contacter <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+</section>
+</main>
+<footer class="pied">
+  <div class="pied-grille">
+    <div><img src="mgf-logo.png" alt="MGFitness" width="817" height="202" loading="lazy"><p>Gym d'entraînement semi-privé et privé à Sainte-Thérèse. Propulsé par la performance.</p></div>
+    <div><h4>Le gym</h4><ul><li><a href="index.html">Accueil</a></li><li><a href="coach.html">Coachs</a></li><li><a href="installation.html">Installation</a></li><li><a href="index.html#joindre">Nous joindre</a></li></ul></div>
+    <div><h4>Nous trouver</h4><ul><li>40 Rue Turgeon</li><li>Sainte-Thérèse, QC J7E 3H2</li><li><a href="tel:+14500000000">(450) 000-0000</a></li><li><a href="mailto:info@mgfitness.ca">info@mgfitness.ca</a></li></ul></div>
+  </div>
+  <div class="pied-bas"><span>&copy; <span class="annee">2026</span> MGFitness. Tous droits réservés.</span><span>Sainte-Thérèse, Québec</span></div>
 </footer>
-
+<button class="haut" type="button" aria-label="Retour en haut"><svg class="anneau-p" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="23"/></svg><svg class="fleche" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+<script src="mg.js?v=2" defer></script>
 </body>
 </html>
