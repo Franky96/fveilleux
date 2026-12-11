@@ -79,14 +79,6 @@
   auDefil();
 
   if (doux && fin) {
-    /* lueur qui suit la souris */
-    const lueur = document.createElement('div'); lueur.className = 'lueur'; body.appendChild(lueur);
-    let lx = innerWidth / 2, ly = innerHeight / 2, cx = lx, cy = ly, anime = false;
-    const suivre = () => { cx += (lx - cx) * 0.12; cy += (ly - cy) * 0.12; lueur.style.transform = `translate(${cx - 260}px, ${cy - 260}px)`;
-      if (Math.abs(lx - cx) + Math.abs(ly - cy) > 0.5) requestAnimationFrame(suivre); else anime = false; };
-    addEventListener('pointermove', e => { lx = e.clientX; ly = e.clientY; body.classList.add('souris'); if (!anime) { anime = true; requestAnimationFrame(suivre); } }, { passive: true });
-    document.addEventListener('pointerleave', () => body.classList.remove('souris'));
-
     /* boutons magnétiques */
     $$('.btn').forEach(b => {
       b.addEventListener('pointermove', e => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.25}px, ${(e.clientY - r.top - r.height / 2) * 0.35}px)`; });
