@@ -88,8 +88,8 @@ body.menu .burger span:nth-child(3) { transform: translateY(-6px) rotate(-45deg)
 .btn-ligne:hover { border-color: var(--v1); box-shadow: 0 0 0 4px rgba(162,59,255,.15); }
 
 /* ── héros (accueil) ── */
-.heros { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: center; overflow: hidden; padding: 7rem clamp(1.2rem, 5vw, 3rem) 6rem; }
-.heros-fond { position: absolute; inset: 0; background: url('mgf-interieur.jpg') center / cover no-repeat; }   /* photo fixe : ni zoom ni parallaxe (demande de l'utilisateur) */
+.heros { position: relative; min-height: 100vh; min-height: 100svh; display: flex; align-items: center; overflow: hidden; padding: 7rem clamp(1.2rem, 5vw, 3rem) 6rem; clip-path: inset(0); }   /* découpe la photo fixe à la hauteur du héros */
+.heros-fond { position: fixed; inset: 0; height: 100vh; height: 100lvh; background: url('mgf-interieur.jpg') center / cover no-repeat; }   /* photo collée à l'écran, le site défile devant (demande de l'utilisateur) ; position: fixed plutôt que background-attachment, ignoré sur iPhone */
 .heros-voile { position: absolute; inset: 0; background:
   radial-gradient(ellipse at 80% 20%, rgba(162,59,255,.35), transparent 55%),
   linear-gradient(100deg, rgba(7,6,10,.94) 25%, rgba(7,6,10,.72) 55%, rgba(40,10,80,.55)),
