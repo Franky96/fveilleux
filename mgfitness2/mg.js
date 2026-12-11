@@ -39,7 +39,6 @@
     avant = y;
     progres.style.transform = `scaleX(${k})`;
     if (haut) { haut.classList.toggle('montre', y > 700); haut.style.setProperty('--reste', String(145 * (1 - k))); }
-    parallaxe();
   };
   addEventListener('scroll', () => { if (!prevu) { prevu = true; requestAnimationFrame(auDefil); } }, { passive: true });
   if (haut) haut.addEventListener('click', () => scrollTo({ top: 0, behavior: doux ? 'smooth' : 'auto' }));
@@ -65,17 +64,7 @@
   const compteurs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { compter(e.target); compteurs.unobserve(e.target); } }), { threshold: 0.6 });
   $$('[data-compte]').forEach(el => { el.textContent = '0' + (el.dataset.suffixe || ''); compteurs.observe(el); });
 
-  /* parallaxe : fond du héros, en-têtes et photos de l'installation */
-  const heros = $('.heros-fond'), entete = $('.entete-fond'), photos = $$('.bloc-photo img');
-  function parallaxe() {
-    if (!doux) return;
-    const y = scrollY;
-    if (heros && y < innerHeight * 1.2) heros.style.translate = `0 ${y * 0.3}px`;
-    if (entete && y < 800) entete.style.translate = `0 ${y * 0.35}px`;
-    photos.forEach(img => { const r = img.parentNode.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return;
-      const extra = img.offsetHeight - r.height, k = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height)));   // 0 en entrant par le bas, 1 en sortant par le haut
-      img.style.setProperty('--para', `${(-k * extra).toFixed(1)}px`); });
-  }
+  /* parallaxe : en CSS (animation-timeline), gérée par le navigateur hors du fil JavaScript ; voir mg.css */
   auDefil();
 
   if (doux && fin) {

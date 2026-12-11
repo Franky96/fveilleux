@@ -292,7 +292,7 @@ section, .section { position: relative; padding: clamp(4rem, 9vw, 7rem) clamp(1.
 .bloc + .bloc { margin-top: clamp(4rem, 9vw, 7rem); }
 .bloc.inverse .bloc-photo { order: 2; }
 .bloc-photo { position: relative; aspect-ratio: 4 / 3; border-radius: 24px; overflow: hidden; border: 1px solid var(--ligne2); background: var(--noir3); }
-.bloc-photo img { width: 100%; height: 118%; object-fit: cover; transform: translateY(var(--para, 0px)); scale: var(--zoom, 1.02); will-change: transform; transition: scale .8s var(--ease); }
+.bloc-photo img { width: 100%; height: 118%; object-fit: cover; scale: var(--zoom, 1.02); will-change: translate; transition: scale .8s var(--ease); }
 .bloc-photo:hover img { scale: calc(var(--zoom, 1.02) * 1.05); }
 .bloc-photo .marque { position: absolute; left: 1rem; bottom: 1rem; padding: .35rem .8rem; border-radius: 999px; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; background: rgba(7,6,10,.7); backdrop-filter: blur(6px); border: 1px solid var(--ligne2); }
 .bloc-photo::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(140deg, rgba(162,59,255,.25), transparent 45%); }
@@ -326,6 +326,19 @@ section, .section { position: relative; padding: clamp(4rem, 9vw, 7rem) clamp(1.
 @keyframes angle { to { --angle: 360deg; } }
 .service h3 { margin-top: 1.1rem; font-size: 1.08rem; font-weight: 800; }
 .service p { margin-top: .4rem; font-size: .9rem; color: var(--gris); }
+
+/* ── parallaxe au défilement : animations liées au défilement (animation-timeline), calculées par le navigateur
+   au même rythme que le défilement, donc sans saccade. Le JavaScript le faisait avant, et l'image sautait sur téléphone.
+   Navigateurs sans animation-timeline (Safari, Firefox) : images fixes. ── */
+@supports (animation-timeline: scroll()) {
+  .heros-fond { animation: kenburns 24s ease-in-out infinite alternate, paraHeros linear both; animation-timeline: auto, scroll(root); animation-range: normal, 0 100vh; }
+  .entete-fond { animation: paraEntete linear both; animation-timeline: scroll(root); animation-range: 0 80vh; }
+  .bloc-photo { view-timeline: --photo block; }   /* le cadre (overflow hidden) serait sinon le défileur de view() */
+  .bloc-photo img { animation: paraPhoto linear both; animation-timeline: --photo; }
+  @keyframes paraHeros { to { translate: 0 30vh; } }
+  @keyframes paraEntete { to { translate: 0 28vh; } }
+  @keyframes paraPhoto { from { translate: 0 0; } to { translate: 0 -15%; } }   /* l'image dépasse de 18 % : 18 / 118 ≈ 15 % de sa hauteur */
+}
 
 /* ── page d'inscription temporaire ── */
 .temporaire { min-height: 100vh; min-height: 100svh; display: grid; place-content: center; text-align: center; gap: 1rem; }
@@ -401,5 +414,6 @@ body.arrive .voile-page { transform: scaleY(1); transform-origin: 50% 0; animati
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
   .intro, .heros-traits, .appel::before, .appel::after { display: none !important; }
+  .heros-fond, .entete-fond, .bloc-photo img { animation: none !important; }
   [data-anim] { opacity: 1 !important; transform: none !important; clip-path: none !important; }
 }
