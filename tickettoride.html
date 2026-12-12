@@ -204,6 +204,20 @@
     .ticket-input::-webkit-inner-spin-button,
     .ticket-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
     .ticket-input { -moz-appearance: textfield; }
+    /* Valeur du ticket : pavé de chiffres dans la page (le clavier du téléphone n'est pas nécessaire) */
+    .ticket-aff { display: flex; align-items: center; justify-content: center; min-height: 2.6rem; color: #f0ede6; }
+    .ticket-aff:empty::before { content: 'pts'; color: #556; font-weight: normal; }
+    .pave { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; width: 100%; max-width: 11rem; }
+    .pave button {
+      width: auto; margin: 0; padding: 0.45rem 0; min-height: 2.3rem;
+      border-radius: 7px; border: 1px solid #2a3a4a; background: rgba(255,255,255,0.04);
+      color: #f0ede6; font-size: 1rem; font-weight: bold; cursor: pointer;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+    .pave button:active { background: rgba(255,255,255,0.14); border-color: #80cc80; }
+    .pave button.p-eff { color: #e67e22; font-size: 0.85rem; }
+    html.light .ticket-aff { color: #1a1a1a; }
+    html.light .pave button { background: #fff; border-color: #e0d0d0; color: #1a1a1a; }
     .ticket-btns { display: flex; gap: 0.3rem; width: 100%; justify-content: center; }
     .btn-ticket-ok {
       flex: 1; padding: 0.45rem 0.1rem;
@@ -584,10 +598,7 @@ function renderTableau() {
     cell.className = 'ticket-cell';
     const lbl = document.createElement('div');
     lbl.className = 'ticket-lbl'; lbl.textContent = 'valeur du ticket';
-    const inp = document.createElement('input');
-    inp.type = 'text'; inp.inputMode = 'numeric';
-    inp.className = 'ticket-input'; inp.id = `ttr-ticket-${i}`;
-    inp.placeholder = 'pts';
+    const inp = creerSaisieTicket(`ttr-ticket-${i}`);
     const btns = document.createElement('div');
     btns.className = 'ticket-btns';
     const btnOk = document.createElement('button');
@@ -599,8 +610,8 @@ function renderTableau() {
     btns.appendChild(btnOk); btns.appendChild(btnFail);
     const hint = document.createElement('div');
     hint.style.cssText = 'font-size:0.6rem;color:#445544;text-align:center;line-height:1.4;';
-    hint.textContent = 'Entrer la valeur du ticket puis ✓ pour ajouter ou ✗ pour soustraire';
-    cell.appendChild(lbl); cell.appendChild(inp); cell.appendChild(btns); cell.appendChild(hint);
+    hint.textContent = 'Taper la valeur du ticket puis ✓ pour l\'ajouter ou ✗ pour la soustraire';
+    cell.appendChild(lbl); cell.appendChild(inp); cell.appendChild(inp.pave); cell.appendChild(btns); cell.appendChild(hint);
     td.appendChild(cell);
     trTickets.appendChild(td);
   });
@@ -635,14 +646,37 @@ function ajouterRoute(i, pts, wagons, btn) {
   mettreAJour();
 }
 
+// Affichage de la valeur + pavé de chiffres : pas de champ texte, donc pas de clavier du téléphone
+function creerSaisieTicket(id) {
+  const aff = document.createElement('div');
+  aff.className = 'ticket-input ticket-aff'; aff.id = id;
+  aff.setAttribute('role', 'status'); aff.setAttribute('aria-label', 'Valeur du ticket');
+  const pave = document.createElement('div'); pave.className = 'pave';
+  ['1','2','3','4','5','6','7','8','9','C','0','⌫'].forEach(t => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = t;
+    if (t === 'C' || t === '⌫') { b.className = 'p-eff'; b.setAttribute('aria-label', t === 'C' ? 'Effacer' : 'Retirer un chiffre'); }
+    b.onclick = () => {
+      let v = aff.textContent;
+      if (t === 'C') v = '';
+      else if (t === '⌫') v = v.slice(0, -1);
+      else if (v.length < 3 && !(v === '' && t === '0')) v += t;
+      aff.textContent = v;
+    };
+    pave.appendChild(b);
+  });
+  aff.pave = pave;
+  return aff;
+}
+
 function ajouterTicket(i, sign) {
-  const inp = document.getElementById(`ttr-ticket-${i}`);
-  const val = parseInt(inp.value) || 0;
+  const aff = document.getElementById(`ttr-ticket-${i}`);
+  const val = parseInt(aff.textContent, 10) || 0;
   if (val <= 0) return;
   const pts = sign * val;
   joueurs[i].history.push({ pts, type: 'ticket' });
   joueurs[i].total += pts;
-  inp.value = '';
+  aff.textContent = '';
   mettreAJour();
 }
 
