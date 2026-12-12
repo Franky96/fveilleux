@@ -48,6 +48,56 @@
       color: #f0ede6; font-size: 0.95rem; margin: 0;
     }
     .player-name-input:focus { border-color: #80cc80; outline: none; }
+    /* ── Points par longueur ── */
+    .presets { display: flex; gap: 0.4rem; margin-bottom: 0.6rem; flex-wrap: wrap; }
+    .preset {
+      width: auto; margin: 0; flex: 0 0 auto;
+      padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid #2a3a2a;
+      background: transparent; color: #80cc80; font-size: 0.8rem; font-weight: bold; cursor: pointer;
+    }
+    .preset:hover, .preset:focus { background: transparent; }
+    .preset.active, .preset.active:hover { border-color: #c0392b; color: #c0392b; background: rgba(192,57,43,0.1); }
+    .pts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
+    .pts-case {
+      display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem;
+      padding: 0.35rem 0.45rem 0.45rem; border: 1px solid #2a3a2a; border-radius: 8px; background: #0f1a0f;
+    }
+    .pts-case .pc-len { font-weight: bold; color: #f0ede6; font-size: 0.95rem; text-align: center; line-height: 1.1; }
+    .pts-case .pc-len small { font-size: 0.62rem; color: #556655; font-weight: normal; letter-spacing: .03em; margin-left: 0.15rem; }
+    .pts-case input {
+      width: 100%; min-width: 0; padding: 0.35rem 0.2rem; margin: 0; text-align: center;
+      background: #0a0f0a; border: 1px solid #2a3a2a; border-radius: 6px;
+      color: #80cc80; font-size: 1rem; font-weight: bold;
+    }
+    .pts-case input:placeholder-shown { color: #445544; }
+    .pts-case input:focus { border-color: #80cc80; outline: none; }
+    .pts-case.erreur { border-color: #c0392b; }
+    .pts-case.erreur input { border-color: #c0392b; color: #e74c3c; }
+    .pts-aide { font-size: 0.72rem; color: #556655; margin-top: 0.45rem; line-height: 1.4; }
+    .pts-erreur { font-size: 0.78rem; color: #e74c3c; margin-top: 0.4rem; min-height: 1.1em; font-weight: bold; }
+    .btn-start:disabled { opacity: 0.4; cursor: not-allowed; }
+    .reglage-row { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
+    .reglage-row input { max-width: 5rem; text-align: center; }
+    .reglage-row span.unite { font-size: 0.8rem; color: #556655; }
+
+    /* ── Dernier tour ── */
+    .dernier-tour {
+      margin: 0.5rem 0.75rem 0; padding: 0.6rem 0.8rem; border-radius: 10px;
+      background: rgba(243,156,18,0.12); border: 1px solid #f39c12; color: #f5b041;
+      font-size: 0.85rem; font-weight: bold; text-align: center; line-height: 1.35;
+      animation: dt-pouls 1.6s ease-in-out infinite;
+    }
+    @keyframes dt-pouls { 50% { box-shadow: 0 0 0 4px rgba(243,156,18,0.18); } }
+    @media (prefers-reduced-motion: reduce) { .dernier-tour { animation: none; } }
+
+    /* ── Journal ── */
+    .journal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem; padding: 0.1rem 0.25rem 0.3rem; min-height: 1.3rem; }
+    .journal span {
+      font-size: 0.68rem; font-weight: bold; padding: 0.05rem 0.4rem; border-radius: 999px;
+      background: rgba(128,204,128,0.1); color: #80cc80;
+    }
+    .journal span.neg { background: rgba(192,57,43,0.12); color: #e74c3c; }
+
     .btn-start {
       display: block; width: 100%; margin-top: 1.25rem;
       padding: 0.9rem; background: #c0392b; color: #fff;
@@ -65,7 +115,7 @@
       background: #0f1a0f; border-bottom: 2px solid #2a3a2a;
     }
     .ttr-table tbody td {
-      padding: 0.4rem 0.3rem; text-align: center;
+      padding: 0.4rem 0.3rem; text-align: center; vertical-align: top;
       border-bottom: 1px solid #1a2a1a; background: #0a0f0a;
     }
 
@@ -94,10 +144,9 @@
     .btn-route .r-len { font-size: 1.1rem; font-weight: bold; color: #f0ede6; line-height: 1; }
     .btn-route .r-pts { font-size: 0.65rem; color: #80cc80; font-weight: bold; letter-spacing: 0.02em; }
     @keyframes route-flash {
-      0%   { background: rgba(39,174,96,0.35); border-color: #27ae60; }
-      100% { background: #0f1a0f; border-color: #2a3a2a; }
+      0% { background: rgba(39,174,96,0.35); border-color: #27ae60; }
     }
-    .btn-route.flash { animation: route-flash 0.45s ease-out forwards; }
+    .btn-route.flash { animation: route-flash 0.45s ease-out; }
 
     /* ── Undo + compteur wagons ── */
     .undo-wagon-cell { display: flex; align-items: center; justify-content: center; gap: 0.4rem; }
@@ -136,7 +185,6 @@
     }
     .ttr-divider td:hover { color: #80cc80; }
     .ttr-chevron { display: inline-block; transition: transform 0.2s; margin-right: 0.4rem; }
-    .ttr-divider.open .ttr-chevron { transform: rotate(90deg); }
 
     /* ── Destination Tickets ── */
     .ticket-cell {
@@ -204,6 +252,24 @@
     html.light .btn-ticket-ok  { background: rgba(39,174,96,0.06); }
     html.light .btn-ticket-fail { background: rgba(192,57,43,0.06); }
     html.light .btn-new-game { border-color: #e0d0d0; color: #7a5050; }
+    html.light .pts-case { background: #fff; border-color: #e0d0d0; }
+    html.light .pts-case input { background: #f5f0f0; border-color: #e0d0d0; color: #1e7a3e; }
+    html.light .pts-case .pc-len { color: #2a0a0a; }
+    html.light .preset { border-color: #e0d0d0; color: #1e7a3e; }
+    html.light .btn-route { background: #fff; border-color: #e0d0d0; }
+    html.light .btn-route .r-len { color: #2a0a0a; }
+    html.light .btn-route .r-pts { color: #1e7a3e; }
+    html.light .btn-route:active { background: #e6f5ea; }
+    html.light .wagon-badge { background: #fff; border-color: #e0d0d0; }
+    html.light .wagon-badge .wb-count { color: #5a4a4a; }
+    html.light .wagon-badge.warning { border-color: #f39c12; }
+    html.light .wagon-badge.danger { border-color: #c0392b; }
+    html.light .ttr-btn-undo { border-color: #e0d0d0; color: #7a5050; background: #fff; }
+    html.light .ttr-divider td { background: #ece0e0 !important; color: #7a5050; border-top-color: #e0d0d0 !important; border-bottom-color: #e0d0d0 !important; }
+    html.light .ticket-input { background: #fff; border-color: #e0d0d0; color: #2a0a0a; }
+    html.light .ticket-lbl { color: #7a5050; }
+    html.light .dernier-tour { background: #fff4e0; color: #a85d00; }
+    html.light .journal span { background: rgba(39,174,96,0.1); color: #1e7a3e; }
   </style>
 <link rel="stylesheet" href="fond.css">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=40bed6c7">
@@ -225,17 +291,29 @@
     <div class="setup-lbl">Noms des joueurs</div>
     <div id="ttr-noms"></div>
     <div class="setup-lbl" style="margin-top:1.25rem;">Trains par joueur</div>
-    <div class="name-row" style="margin-bottom:0;">
+    <div class="reglage-row">
       <span style="font-size:1.2rem;">🚂</span>
-      <input type="text" inputmode="numeric" id="ttr-max-trains"
-        class="player-name-input" style="max-width:5rem; text-align:center;"
-        value="45" placeholder="45" />
-      <span style="font-size:0.8rem; color:#556655;">wagons au départ</span>
+      <input type="text" inputmode="numeric" id="ttr-max-trains" class="player-name-input" value="45" placeholder="45" />
+      <span class="unite">wagons au départ</span>
     </div>
-    <button class="btn-start" onclick="demarrer()">Commencer ▶</button>
+
+    <div class="setup-lbl" style="margin-top:1.25rem;">Points par longueur de route</div>
+    <div class="presets" id="ttr-presets"></div>
+    <div class="pts-grid" id="ttr-pts"></div>
+    <div class="pts-aide">Laisser vide une longueur qui n'existe pas sur la carte. Les points doivent augmenter avec la longueur.</div>
+    <div class="pts-erreur" id="ttr-pts-erreur" role="alert"></div>
+
+    <div class="setup-lbl" style="margin-top:0.75rem;">Chemin le plus long</div>
+    <div class="reglage-row">
+      <span style="font-size:1.2rem;">🏅</span>
+      <input type="text" inputmode="numeric" id="ttr-bonus" class="player-name-input" value="10" placeholder="10" />
+      <span class="unite">points de bonus</span>
+    </div>
+    <button class="btn-start" id="ttr-start" onclick="demarrer()">Commencer ▶</button>
   </div>
 
   <div id="ttr-game" style="display:none;">
+    <div class="dernier-tour" id="ttr-dernier" hidden></div>
     <div class="score-outer">
       <table class="ttr-table" id="ttr-table"></table>
     </div>
@@ -246,19 +324,94 @@
 
 <script>
 const COULEURS = ['#c0392b','#3498db','#27ae60','#f1c40f','#a89f94'];
-const ROUTES = [
-  { len: 1, pts: 1 },
-  { len: 2, pts: 2 },
-  { len: 3, pts: 4 },
-  { len: 4, pts: 7 },
-  { len: 6, pts: 15 },
-  { len: 8, pts: 21 },
-];
+const LONGUEURS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+// Barèmes connus (points par longueur ; null = longueur absente de la carte)
+const PRESETS = {
+  'Europe':   { 1: 1, 2: 2, 3: 4, 4: 7, 6: 15, 8: 21 },
+  'USA':      { 1: 1, 2: 2, 3: 4, 4: 7, 5: 10, 6: 15 },
+  'Complet':  { 1: 1, 2: 2, 3: 4, 4: 7, 5: 10, 6: 15, 7: 18, 8: 21, 9: 27 },
+};
+let ROUTES = [];          // [{ len, pts }] de la partie en cours
+let bonusTrain = 10;
 
 let nbJ = 2, joueurs = [], maxTrains = 45;
 let trainOwners = new Set(); // plusieurs joueurs peuvent l'avoir en cas d'égalité
 
+/* ── mémoire (cet appareil seulement) ── */
+const CLE_REGLAGES = 'ttr-reglages', CLE_PARTIE = 'ttr-partie';
+function lire(cle) { try { return JSON.parse(localStorage.getItem(cle)); } catch (e) { return null; } }
+function ecrire(cle, v) { try { if (v === null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} }
+function sauverPartie() {
+  ecrire(CLE_PARTIE, { joueurs, maxTrains, ROUTES, bonusTrain, trainOwners: [...trainOwners] });
+}
+
+/* ── barème des points ── */
+function renderPoints(bareme) {
+  const grid = document.getElementById('ttr-pts');
+  grid.innerHTML = '';
+  LONGUEURS.forEach(len => {
+    const c = document.createElement('label');
+    c.className = 'pts-case';
+    c.innerHTML = `<span class="pc-len">${len}<small>${len > 1 ? 'wagons' : 'wagon'}</small></span>`;
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.inputMode = 'numeric'; inp.dataset.len = len;
+    inp.placeholder = '—'; inp.setAttribute('aria-label', `Points pour une route de ${len} wagon${len > 1 ? 's' : ''}`);
+    inp.value = bareme[len] != null ? bareme[len] : '';
+    inp.oninput = () => { inp.value = inp.value.replace(/[^0-9]/g, ''); validerPoints(); };
+    c.appendChild(inp);
+    grid.appendChild(c);
+  });
+  validerPoints();
+}
+
+function lirePoints() {
+  return [...document.querySelectorAll('#ttr-pts input')]
+    .filter(i => i.value !== '')
+    .map(i => ({ len: +i.dataset.len, pts: parseInt(i.value, 10), inp: i }));
+}
+
+// Les points doivent augmenter strictement avec la longueur
+function validerPoints() {
+  const routes = lirePoints();
+  document.querySelectorAll('#ttr-pts .pts-case').forEach(c => c.classList.remove('erreur'));
+  let msg = '';
+  if (!routes.length) msg = 'Entrer les points d\'au moins une longueur.';
+  routes.forEach((r, k) => {
+    if (msg) return;
+    if (!(r.pts > 0)) { msg = `La route de ${r.len} doit valoir au moins 1 point.`; r.inp.parentElement.classList.add('erreur'); return; }
+    const prec = routes[k - 1];
+    if (prec && r.pts <= prec.pts) {
+      msg = `${r.len} wagons doit valoir plus que ${prec.len} wagon${prec.len > 1 ? 's' : ''} (${prec.pts} pt${prec.pts > 1 ? 's' : ''}).`;
+      r.inp.parentElement.classList.add('erreur');
+    }
+  });
+  document.getElementById('ttr-pts-erreur').textContent = msg;
+  document.getElementById('ttr-start').disabled = !!msg;
+  // le préréglage actif suit les valeurs entrées
+  const cle = JSON.stringify(Object.fromEntries(routes.map(r => [r.len, r.pts])));
+  document.querySelectorAll('#ttr-presets .preset').forEach(b =>
+    b.classList.toggle('active', JSON.stringify(PRESETS[b.dataset.nom]) === cle));
+  return !msg;
+}
+
+function renderPresets() {
+  const box = document.getElementById('ttr-presets');
+  box.innerHTML = '';
+  Object.keys(PRESETS).forEach(nom => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'preset'; b.dataset.nom = nom; b.textContent = nom;
+    b.onclick = () => renderPoints(PRESETS[nom]);
+    box.appendChild(b);
+  });
+}
+
 function initSetup() {
+  const reg = lire(CLE_REGLAGES) || {};
+  if (reg.nbJ) nbJ = reg.nbJ;
+  if (reg.maxTrains) document.getElementById('ttr-max-trains').value = reg.maxTrains;
+  if (reg.bonus != null) document.getElementById('ttr-bonus').value = reg.bonus;
+  renderPresets();
+  renderPoints(reg.points || PRESETS['Europe']);
   const btns = document.getElementById('ttr-nb-btns');
   btns.innerHTML = '';
   [2,3,4,5].forEach(n => {
@@ -289,15 +442,25 @@ function renderNoms() {
     num.textContent = i + 1;
     const inp = document.createElement('input');
     inp.className = 'player-name-input'; inp.type = 'text';
-    inp.placeholder = `Joueur ${i+1}`; inp.value = vals[i] || '';
+    inp.placeholder = `Joueur ${i+1}`;
+    inp.value = vals[i] != null ? vals[i] : ((lire(CLE_REGLAGES) || {}).noms || [])[i] || '';
     row.appendChild(num); row.appendChild(inp);
     div.appendChild(row);
   }
 }
 
 function demarrer() {
+  if (!validerPoints()) return;
   maxTrains = parseInt(document.getElementById('ttr-max-trains').value) || 45;
+  const b = parseInt(document.getElementById('ttr-bonus').value, 10);
+  bonusTrain = isNaN(b) ? 10 : b;
+  ROUTES = lirePoints().map(({ len, pts }) => ({ len, pts }));
   const inputs = document.querySelectorAll('#ttr-noms input');
+  ecrire(CLE_REGLAGES, {
+    nbJ, maxTrains, bonus: bonusTrain,
+    points: Object.fromEntries(ROUTES.map(r => [r.len, r.pts])),
+    noms: [...inputs].map(i => i.value.trim()),
+  });
   joueurs = Array.from(inputs).map((inp, i) => ({
     nom: inp.value.trim() || `Joueur ${i+1}`,
     couleur: COULEURS[i],
@@ -309,6 +472,7 @@ function demarrer() {
   document.getElementById('ttr-setup').style.display = 'none';
   document.getElementById('ttr-game').style.display = '';
   renderTableau();
+  mettreAJour();
 }
 
 function renderTableau() {
@@ -347,11 +511,13 @@ function renderTableau() {
     const td = document.createElement('td');
     const grid = document.createElement('div');
     grid.className = 'route-grid';
+    const n = ROUTES.length;
+    grid.style.gridTemplateColumns = `repeat(${n <= 3 ? n : n === 4 ? 2 : (n === 7 || n === 8) ? 4 : 3}, 1fr)`;
     ROUTES.forEach(r => {
       const btn = document.createElement('button');
       btn.className = 'btn-route';
       btn.id = `ttr-route-${i}-${r.len}`;
-      btn.innerHTML = `<span class="r-len">${r.len}</span><span class="r-pts">${r.pts} pt</span>`;
+      btn.innerHTML = `<span class="r-len">${r.len}</span><span class="r-pts">${r.pts} pt${r.pts > 1 ? 's' : ''}</span>`;
       btn.onclick = () => ajouterRoute(i, r.pts, r.len, btn);
       grid.appendChild(btn);
     });
@@ -379,6 +545,18 @@ function renderTableau() {
   });
   tbody.appendChild(trUndo);
 
+  // Journal : dernières actions
+  const trJournal = document.createElement('tr');
+  joueurs.forEach((j, i) => {
+    const td = document.createElement('td');
+    td.style.paddingTop = '0';
+    const jr = document.createElement('div');
+    jr.className = 'journal'; jr.id = `ttr-journal-${i}`;
+    td.appendChild(jr);
+    trJournal.appendChild(td);
+  });
+  tbody.appendChild(trJournal);
+
   // Séparateur Fin de partie (collapsible)
   const trDiv = document.createElement('tr');
   trDiv.className = 'ttr-divider';
@@ -388,6 +566,7 @@ function renderTableau() {
   tdDiv.innerHTML = '<span class="ttr-chevron">▶</span>🏁 Fin de partie — Destination Tickets';
   tdDiv.onclick = () => {
     const open = trDiv.classList.toggle('open');
+    tdDiv.querySelector('.ttr-chevron').textContent = open ? '▼' : '▶';
     document.getElementById('ttr-tr-tickets').style.display = open ? '' : 'none';
     document.getElementById('ttr-tr-train').style.display   = open ? '' : 'none';
   };
@@ -435,7 +614,7 @@ function renderTableau() {
     const btn = document.createElement('button');
     btn.className = 'ttr-btn-train' + (trainOwners.has(i) ? ' active' : '');
     btn.id = `ttr-btn-train-${i}`;
-    btn.innerHTML = '🚂 Chemin le plus long<br>+10 pts';
+    btn.innerHTML = `🚂 Chemin le plus long<br>+${bonusTrain} pts`;
     btn.onclick = () => toggleTrain(i);
     td.appendChild(btn);
     trTrain.appendChild(td);
@@ -469,12 +648,12 @@ function ajouterTicket(i, sign) {
 function toggleTrain(i) {
   if (trainOwners.has(i)) {
     trainOwners.delete(i);
-    joueurs[i].history.push({ pts: -10, type: 'train' });
-    joueurs[i].total -= 10;
+    joueurs[i].history.push({ pts: -bonusTrain, type: 'train', retrait: true });
+    joueurs[i].total -= bonusTrain;
   } else {
     trainOwners.add(i);
-    joueurs[i].history.push({ pts: 10, type: 'train' });
-    joueurs[i].total += 10;
+    joueurs[i].history.push({ pts: bonusTrain, type: 'train' });
+    joueurs[i].total += bonusTrain;
   }
   mettreAJour();
 }
@@ -485,8 +664,7 @@ function annuler(i) {
   joueurs[i].total -= entry.pts;
   if (entry.wagons) joueurs[i].trains = Math.min(maxTrains, joueurs[i].trains + entry.wagons);
   if (entry.type === 'train') {
-    if (entry.pts === 10)  trainOwners.delete(i);
-    if (entry.pts === -10) trainOwners.add(i);
+    if (entry.retrait) trainOwners.add(i); else trainOwners.delete(i);
   }
   mettreAJour();
 }
@@ -515,19 +693,43 @@ function mettreAJour() {
       const btn = document.getElementById(`ttr-route-${i}-${r.len}`);
       if (btn) btn.disabled = j.trains < r.len;
     });
+    const jr = document.getElementById(`ttr-journal-${i}`);
+    if (jr) jr.innerHTML = j.history.slice(-4).map(h => {
+      const quoi = h.type === 'route' ? `🚃${h.wagons}` : h.type === 'ticket' ? '🎫' : '🏅';
+      return `<span class="${h.pts < 0 ? 'neg' : ''}">${quoi} ${h.pts > 0 ? '+' : ''}${h.pts}</span>`;
+    }).join('');
   });
+  // Dernier tour : un joueur a 2 wagons ou moins (règle du jeu)
+  const bas = joueurs.filter(j => j.trains <= 2);
+  const dt = document.getElementById('ttr-dernier');
+  dt.hidden = !bas.length;
+  if (bas.length) dt.textContent = `⚠️ Dernier tour ! ${bas.map(j => `${j.nom} (${j.trains} wagon${j.trains > 1 ? 's' : ''})`).join(', ')} : chaque joueur joue encore un tour, puis on compte les destinations.`;
+  sauverPartie();
 }
 
 function reinitialiser() {
   if (!confirm('Commencer une nouvelle partie ?')) return;
   joueurs = [];
   trainOwners = new Set();
+  ecrire(CLE_PARTIE, null);
   document.getElementById('ttr-game').style.display = 'none';
   document.getElementById('ttr-setup').style.display = '';
   initSetup();
 }
 
 initSetup();
+// Reprendre une partie en cours (page rechargée, téléphone verrouillé…)
+(function reprendre() {
+  const g = lire(CLE_PARTIE);
+  if (!g || !Array.isArray(g.joueurs) || !g.joueurs.length || !Array.isArray(g.ROUTES) || !g.ROUTES.length) return;
+  joueurs = g.joueurs; maxTrains = g.maxTrains || 45; ROUTES = g.ROUTES;
+  bonusTrain = g.bonusTrain != null ? g.bonusTrain : 10;
+  trainOwners = new Set(g.trainOwners || []);
+  document.getElementById('ttr-setup').style.display = 'none';
+  document.getElementById('ttr-game').style.display = '';
+  renderTableau();
+  mettreAJour();
+})();
 </script>
 
 <div data-version-badge style="position:fixed;bottom:1rem;left:1rem;background:red;color:white;font-weight:bold;font-size:0.8rem;padding:0.3rem 0.6rem;border-radius:5px;z-index:9999;"></div>
