@@ -87,6 +87,7 @@ Archive des cours de l'AEC en avionique de Frank (ÉNA, Cégep Édouard-Montpeti
 
 - **Jeux** : 7 Wonders, Qwirkle, Ticket to Ride (et version RS), Flip 7, La Dame de Pique, Compteur général (`cg-tournoi.js`).
 - **Hors ligne** : mis en cache par le service worker `sw.js`. Changer `CACHE_NAME` après une modification.
+- **Qwirkle** (`qwirkle.html`) : le bouton « 🎯 Qwirkle ! » ajoute 12 points (6 avant le 12 décembre 2026, changé à la demande de l'utilisateur).
 - **Ticket to Ride** (`tickettoride.html`, revu le 12 décembre 2026 à la demande de l'utilisateur) :
   - Préparation : nombre de joueurs, noms, wagons au départ, **points par longueur de route** (cases de 1 à 9 wagons, vide = longueur absente de la carte ; préréglages Europe, USA, Complet ; les points doivent augmenter strictement avec la longueur, sinon la case est en rouge et « Commencer » est désactivé) et bonus du chemin le plus long (10 par défaut).
   - Réglages et noms mémorisés sur l'appareil (`localStorage` `ttr-reglages`) ; partie en cours aussi (`ttr-partie`), reprise au rechargement, effacée par « Nouvelle partie ».

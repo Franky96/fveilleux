@@ -313,7 +313,7 @@ function renderTableau() {
     const td = document.createElement('td');
     const btn = document.createElement('button');
     btn.className = 'qwk-btn-qwirkle'; btn.id = `qwk-btn-q-${i}`;
-    btn.textContent = '🎯 Qwirkle ! +6';
+    btn.textContent = '🎯 Qwirkle ! +12';
     btn.onclick = () => faireQwirkle(i);
     td.appendChild(btn);
     trQ.appendChild(td);
@@ -334,8 +334,8 @@ function ajouterPoints(i) {
 }
 
 function faireQwirkle(i) {
-  joueurs[i].history.push(6);
-  joueurs[i].total += 6;
+  joueurs[i].history.push(12);
+  joueurs[i].total += 12;
   const btn = document.getElementById(`qwk-btn-q-${i}`);
   btn.classList.remove('flash');
   void btn.offsetWidth;
