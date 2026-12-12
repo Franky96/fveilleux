@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jeux-v29';
+const CACHE_NAME = 'jeux-v30';
 const FILES_TO_CACHE = [
   '/jeuxdesociete.html',
   '/categorie.js',

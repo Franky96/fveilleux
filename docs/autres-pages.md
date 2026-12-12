@@ -92,7 +92,7 @@ Archive des cours de l'AEC en avionique de Frank (ÉNA, Cégep Édouard-Montpeti
   - Préparation : nombre de joueurs, noms, wagons au départ, **points par longueur de route** (cases de 1 à 9 wagons, vide = longueur absente de la carte ; préréglages Europe, USA, Complet ; les points doivent augmenter strictement avec la longueur, sinon la case est en rouge et « Commencer » est désactivé) et bonus du chemin le plus long (10 par défaut).
   - Réglages et noms mémorisés sur l'appareil (`localStorage` `ttr-reglages`) ; partie en cours aussi (`ttr-partie`), reprise au rechargement, effacée par « Nouvelle partie ».
   - En jeu : boutons de route selon le barème choisi (grille de 2, 3 ou 4 colonnes), journal des 4 dernières actions par joueur, bandeau « Dernier tour » dès qu'un joueur a 2 wagons ou moins (règle du jeu).
-  - `tickettoride-rs.html` (Rails & Sails) n'a pas ces changements.
+- **Rails & Sails** (`tickettoride-rs.html`, mêmes changements le 12 décembre 2026, à la demande de l'utilisateur) : un seul barème pour les trains et les bateaux (préréglages « Rails & Sails », de 1 à 8, et « Complet », de 1 à 9 ; mêmes règles de validation) ; réglages, répartition trains / bateaux et partie en cours (ports compris) mémorisés (`rs-reglages`, `rs-partie`) ; journal des 4 dernières actions ; bandeau « Dernier tour » à 6 pièces ou moins, trains et bateaux ensemble (chaque joueur joue encore deux tours, règle du jeu) ; mode clair corrigé. Pas de bonus de chemin le plus long : il n'existe pas dans ce jeu.
 
 ## Chandail des Canadiens (`chandail-canadiens.html`, `chandail-canadiens.js`, `chandail-forme.js`, `chandail/`, permission `chandail`)
 

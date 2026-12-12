@@ -70,6 +70,52 @@
     .split-train-val { font-size: 0.82rem; font-weight: bold; color: #c0392b; min-width: 3rem; text-align: center; }
     .split-ship-val  { font-size: 0.82rem; font-weight: bold; color: #5fb3ff; min-width: 3rem; text-align: center; }
 
+    /* ── Points par longueur ── */
+    .presets { display: flex; gap: 0.4rem; margin-bottom: 0.6rem; flex-wrap: wrap; }
+    .preset {
+      width: auto; margin: 0; flex: 0 0 auto;
+      padding: 0.35rem 0.9rem; border-radius: 999px; border: 1px solid #1a2a3a;
+      background: transparent; color: #5fb3ff; font-size: 0.8rem; font-weight: bold; cursor: pointer;
+    }
+    .preset:hover, .preset:focus { background: transparent; }
+    .preset.active, .preset.active:hover { border-color: #3498db; color: #fff; background: rgba(52,152,219,0.25); }
+    .pts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem; }
+    .pts-case {
+      display: flex; flex-direction: column; align-items: stretch; gap: 0.25rem;
+      padding: 0.35rem 0.45rem 0.45rem; border: 1px solid #1a2a3a; border-radius: 8px; background: #080f1a;
+    }
+    .pts-case .pc-len { font-weight: bold; color: #f0ede6; font-size: 0.95rem; text-align: center; line-height: 1.1; }
+    .pts-case .pc-len small { font-size: 0.62rem; color: #4a6a80; font-weight: normal; letter-spacing: .03em; margin-left: 0.15rem; }
+    .pts-case input {
+      width: 100%; min-width: 0; padding: 0.35rem 0.2rem; margin: 0; text-align: center;
+      background: #050c14; border: 1px solid #1a2a3a; border-radius: 6px;
+      color: #5fb3ff; font-size: 1rem; font-weight: bold;
+    }
+    .pts-case input:focus { border-color: #3498db; outline: none; }
+    .pts-case.erreur { border-color: #c0392b; }
+    .pts-case.erreur input { border-color: #c0392b; color: #e74c3c; }
+    .pts-aide { font-size: 0.72rem; color: #4a6a80; margin-top: 0.45rem; line-height: 1.4; }
+    .pts-erreur { font-size: 0.78rem; color: #e74c3c; margin-top: 0.4rem; min-height: 1.1em; font-weight: bold; }
+    .btn-start:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Dernier tour ── */
+    .dernier-tour {
+      margin: 0.5rem 0.75rem 0; padding: 0.6rem 0.8rem; border-radius: 10px;
+      background: rgba(243,156,18,0.12); border: 1px solid #f39c12; color: #f5b041;
+      font-size: 0.85rem; font-weight: bold; text-align: center; line-height: 1.35;
+      animation: dt-pouls 1.6s ease-in-out infinite;
+    }
+    @keyframes dt-pouls { 50% { box-shadow: 0 0 0 4px rgba(243,156,18,0.18); } }
+    @media (prefers-reduced-motion: reduce) { .dernier-tour { animation: none; } }
+
+    /* ── Journal ── */
+    .journal { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem; padding: 0.1rem 0.25rem 0.3rem; min-height: 1.3rem; }
+    .journal span {
+      font-size: 0.68rem; font-weight: bold; padding: 0.05rem 0.4rem; border-radius: 999px;
+      background: rgba(95,179,255,0.12); color: #5fb3ff;
+    }
+    .journal span.neg { background: rgba(192,57,43,0.12); color: #e74c3c; }
+
     .btn-start {
       display: block; width: 100%; margin-top: 1.25rem;
       padding: 0.9rem; background: #3498db; color: #fff;
@@ -85,7 +131,7 @@
       background: #080f1a; border-bottom: 2px solid #1a2a3a;
     }
     .rs-table tbody td {
-      padding: 0.4rem 0.3rem; text-align: center;
+      padding: 0.4rem 0.3rem; text-align: center; vertical-align: top;
       border-bottom: 1px solid #0d1a26; background: #050c14;
     }
 
@@ -137,10 +183,10 @@
     .btn-route .r-pts { font-size: 0.6rem; font-weight: bold; }
     .btn-route.train .r-pts { color: #e67e22; }
     .btn-route.ship  .r-pts { color: #5fb3ff; }
-    @keyframes flash-train { 0% { background: rgba(211,84,0,0.45); border-color:#e67e22; } 100% { background:rgba(211,84,0,0.08); border-color:rgba(211,84,0,0.4); } }
-    @keyframes flash-ship  { 0% { background: rgba(52,152,219,0.35); border-color:#3498db; } 100% { background:rgba(52,152,219,0.08); border-color:rgba(52,152,219,0.4); } }
-    .btn-route.train.flash { animation: flash-train 0.45s ease-out forwards; }
-    .btn-route.ship.flash  { animation: flash-ship  0.45s ease-out forwards; }
+    @keyframes flash-train { 0% { background: rgba(211,84,0,0.45); border-color:#e67e22; } }
+    @keyframes flash-ship  { 0% { background: rgba(52,152,219,0.35); border-color:#3498db; } }
+    .btn-route.train.flash { animation: flash-train 0.45s ease-out; }
+    .btn-route.ship.flash  { animation: flash-ship  0.45s ease-out; }
     .btn-route:disabled { opacity: 0.25; cursor: not-allowed; }
 
     /* Undo + counters */
@@ -152,6 +198,7 @@
       display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s;
     }
     .rs-btn-undo:not(:disabled):hover { border-color: #c0392b; color: #c0392b; }
+    .rs-btn-undo:focus:not(:focus-visible) { background: transparent; }
     .rs-btn-undo:disabled { opacity: 0.25; cursor: default; }
     .piece-badge {
       display: inline-flex; flex-direction: column; align-items: center;
@@ -185,7 +232,6 @@
     }
     .rs-divider td:hover { color: #5fb3ff; }
     .rs-chevron { display: inline-block; transition: transform 0.2s; margin-right: 0.4rem; }
-    .rs-divider.open .rs-chevron { transform: rotate(90deg); }
 
     /* Tickets */
     .ticket-cell { display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0.3rem 0.25rem; }
@@ -249,6 +295,26 @@
     html.light .rs-total-cell { color: #0a1a2a; }
     html.light .btn-new-game { border-color: #ccd8e5; color: #4a6070; }
     html.light .btn-harbor .h-label { color: #5a7080; }
+    html.light .pts-case { background: #fff; border-color: #ccd8e5; }
+    html.light .pts-case input { background: #f0f4f8; border-color: #ccd8e5; color: #1a5a8a; }
+    html.light .pts-case .pc-len { color: #0a1a2a; }
+    html.light .preset { border-color: #ccd8e5; color: #1a5a8a; }
+    html.light .preset.active { color: #0a1a2a; }
+    html.light .btn-route .r-len { color: #0a1a2a; }
+    html.light .btn-route.train .r-pts { color: #b85a00; }
+    html.light .btn-route.ship .r-pts { color: #1a6aaa; }
+    html.light .piece-badge { background: #fff; border-color: #ccd8e5; }
+    html.light .piece-badge .pb-count { color: #4a5a6a; }
+    html.light .piece-badge.warning { border-color: #f39c12; }
+    html.light .piece-badge.danger { border-color: #c0392b; }
+    html.light .rs-btn-undo { background: #fff; border-color: #ccd8e5; color: #4a6070; }
+    html.light .btn-exchange { background: #fff; border-color: #ccd8e5; }
+    html.light .rs-divider td { background: #e0e8f0 !important; color: #3a5a7a; border-top-color: #ccd8e5 !important; border-bottom-color: #ccd8e5 !important; }
+    html.light .ticket-input { background: #fff; border-color: #ccd8e5; color: #0a1a2a; }
+    html.light .ticket-lbl { color: #4a6070; }
+    html.light .btn-harbor { background: #fff; }
+    html.light .dernier-tour { background: #fff4e0; color: #a85d00; }
+    html.light .journal span { background: rgba(52,152,219,0.12); color: #1a5a8a; }
   </style>
 <link rel="stylesheet" href="fond.css">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=40bed6c7">
@@ -288,12 +354,19 @@
       </div>
     </div>
 
+    <div class="setup-lbl">Points par longueur de route (trains et bateaux)</div>
+    <div class="presets" id="rs-presets"></div>
+    <div class="pts-grid" id="rs-pts"></div>
+    <div class="pts-aide">Laisser vide une longueur qui n'existe pas sur la carte. Les points doivent augmenter avec la longueur.</div>
+    <div class="pts-erreur" id="rs-pts-erreur" role="alert"></div>
+
     <div class="setup-lbl">Joueurs &amp; répartition trains / bateaux</div>
     <div id="rs-noms"></div>
-    <button class="btn-start" onclick="demarrer()">Commencer ▶</button>
+    <button class="btn-start" id="rs-start" onclick="demarrer()">Commencer ▶</button>
   </div>
 
   <div id="rs-game" style="display:none;">
+    <div class="dernier-tour" id="rs-dernier" hidden></div>
     <div class="score-outer">
       <table class="rs-table" id="rs-table"></table>
     </div>
@@ -303,7 +376,13 @@
 </div>
 <script>
 const COULEURS   = ['#c0392b','#3498db','#27ae60','#f1c40f','#a89f94'];
-const ROUTE_PTS  = [0,1,2,4,7,10,15,18,21]; // index = longueur
+const LONGUEURS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+// Barèmes (points par longueur ; absent = longueur qui n'existe pas sur la carte)
+const PRESETS = {
+  'Rails & Sails': { 1: 1, 2: 2, 3: 4, 4: 7, 5: 10, 6: 15, 7: 18, 8: 21 },
+  'Complet':       { 1: 1, 2: 2, 3: 4, 4: 7, 5: 10, 6: 15, 7: 18, 8: 21, 9: 27 },
+};
+let ROUTES = [];   // [{ len, pts }] de la partie en cours, pour les trains et les bateaux
 const HARBOR_CYCLE  = ['null','0','1','2','3'];
 const HARBOR_PT_MAP = { 'null':0, '0':-4, '1':20, '2':30, '3':40 };
 const HARBOR_LABELS = {
@@ -318,6 +397,73 @@ let nbJ = 2, nbHarbors = 3, totalPieces = 60, maxTrainsG = 25, maxShipsG = 50;
 let joueurs = [];
 let trainSplits = {};
 
+/* ── mémoire (cet appareil seulement) ── */
+const CLE_REGLAGES = 'rs-reglages', CLE_PARTIE = 'rs-partie';
+function lire(cle) { try { return JSON.parse(localStorage.getItem(cle)); } catch (e) { return null; } }
+function ecrire(cle, v) { try { if (v === null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} }
+function sauverPartie() {
+  ecrire(CLE_PARTIE, { joueurs, ROUTES, totalPieces, maxTrainsG, maxShipsG, nbHarbors });
+}
+
+/* ── barème des points ── */
+function renderPoints(bareme) {
+  const grid = document.getElementById('rs-pts');
+  grid.innerHTML = '';
+  LONGUEURS.forEach(len => {
+    const c = document.createElement('label');
+    c.className = 'pts-case';
+    c.innerHTML = `<span class="pc-len">${len}<small>${len > 1 ? 'pièces' : 'pièce'}</small></span>`;
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.inputMode = 'numeric'; inp.dataset.len = len;
+    inp.placeholder = '—'; inp.setAttribute('aria-label', `Points pour une route de ${len}`);
+    inp.value = bareme[len] != null ? bareme[len] : '';
+    inp.oninput = () => { inp.value = inp.value.replace(/[^0-9]/g, ''); validerPoints(); };
+    c.appendChild(inp);
+    grid.appendChild(c);
+  });
+  validerPoints();
+}
+
+function lirePoints() {
+  return [...document.querySelectorAll('#rs-pts input')]
+    .filter(i => i.value !== '')
+    .map(i => ({ len: +i.dataset.len, pts: parseInt(i.value, 10), inp: i }));
+}
+
+// Les points doivent augmenter strictement avec la longueur
+function validerPoints() {
+  const routes = lirePoints();
+  document.querySelectorAll('#rs-pts .pts-case').forEach(c => c.classList.remove('erreur'));
+  let msg = '';
+  if (!routes.length) msg = 'Entrer les points d\'au moins une longueur.';
+  routes.forEach((r, k) => {
+    if (msg) return;
+    if (!(r.pts > 0)) { msg = `La route de ${r.len} doit valoir au moins 1 point.`; r.inp.parentElement.classList.add('erreur'); return; }
+    const prec = routes[k - 1];
+    if (prec && r.pts <= prec.pts) {
+      msg = `Une route de ${r.len} doit valoir plus qu'une route de ${prec.len} (${prec.pts} pt${prec.pts > 1 ? 's' : ''}).`;
+      r.inp.parentElement.classList.add('erreur');
+    }
+  });
+  document.getElementById('rs-pts-erreur').textContent = msg;
+  document.getElementById('rs-start').disabled = !!msg;
+  const cle = JSON.stringify(Object.fromEntries(routes.map(r => [r.len, r.pts])));
+  document.querySelectorAll('#rs-presets .preset').forEach(b =>
+    b.classList.toggle('active', JSON.stringify(PRESETS[b.dataset.nom]) === cle));
+  return !msg;
+}
+
+function renderPresets() {
+  const box = document.getElementById('rs-presets');
+  box.innerHTML = '';
+  Object.keys(PRESETS).forEach(nom => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'preset'; b.dataset.nom = nom; b.textContent = nom;
+    b.onclick = () => renderPoints(PRESETS[nom]);
+    box.appendChild(b);
+  });
+}
+
 function getConfig() {
   return {
     total: parseInt(document.getElementById('rs-total').value)      || 60,
@@ -328,6 +474,15 @@ function getConfig() {
 }
 
 function initSetup() {
+  const reg = lire(CLE_REGLAGES) || {};
+  if (reg.nbJ) nbJ = reg.nbJ;
+  if (reg.total) document.getElementById('rs-total').value = reg.total;
+  if (reg.ports) document.getElementById('rs-harbors').value = reg.ports;
+  if (reg.maxT) document.getElementById('rs-max-trains').value = reg.maxT;
+  if (reg.maxS) document.getElementById('rs-max-ships').value = reg.maxS;
+  if (reg.splits && !Object.keys(trainSplits).length) reg.splits.forEach((t, k) => { if (t != null) trainSplits[k] = t; });
+  renderPresets();
+  renderPoints(reg.points || PRESETS['Rails & Sails']);
   const btns = document.getElementById('rs-nb-btns');
   btns.innerHTML = '';
   [2,3,4,5].forEach(n => {
@@ -369,7 +524,8 @@ function renderNoms() {
 
     const inp = document.createElement('input');
     inp.className = 'player-name-input'; inp.type = 'text';
-    inp.placeholder = `Joueur ${i+1}`; inp.value = prevNames[i] || '';
+    inp.placeholder = `Joueur ${i+1}`;
+    inp.value = prevNames[i] != null ? prevNames[i] : ((lire(CLE_REGLAGES) || {}).noms || [])[i] || '';
 
     const ctrl = document.createElement('div');
     ctrl.className = 'split-ctrl';
@@ -407,9 +563,17 @@ function renderNoms() {
 }
 
 function demarrer() {
+  if (!validerPoints()) return;
   const cfg = getConfig();
   totalPieces = cfg.total; maxTrainsG = cfg.maxT; maxShipsG = cfg.maxS; nbHarbors = cfg.ports;
+  ROUTES = lirePoints().map(({ len, pts }) => ({ len, pts }));
   const inputs = document.querySelectorAll('#rs-noms .player-name-input');
+  ecrire(CLE_REGLAGES, {
+    nbJ, total: cfg.total, ports: cfg.ports, maxT: cfg.maxT, maxS: cfg.maxS,
+    points: Object.fromEntries(ROUTES.map(r => [r.len, r.pts])),
+    noms: [...inputs].map(i => i.value.trim()),
+    splits: [...inputs].map((_, k) => trainSplits[k] ?? null),
+  });
   joueurs = Array.from(inputs).map((inp, i) => {
     const t = trainSplits[i] ?? 20;
     return {
@@ -423,6 +587,12 @@ function demarrer() {
   document.getElementById('rs-setup').style.display = 'none';
   document.getElementById('rs-game').style.display = '';
   renderTableau();
+  mettreAJour();
+}
+
+function colonnesRoutes() {
+  const n = ROUTES.length;
+  return `repeat(${n <= 4 ? n : n <= 6 ? 3 : n <= 8 ? 4 : 3}, 1fr)`;
 }
 
 function renderTableau() {
@@ -458,14 +628,15 @@ function renderTableau() {
   joueurs.forEach((j, i) => {
     const td = document.createElement('td');
     const grid = document.createElement('div'); grid.className = 'route-grid';
-    for (let len = 1; len <= 8; len++) {
+    grid.style.gridTemplateColumns = colonnesRoutes();
+    ROUTES.forEach(({ len, pts }) => {
       const btn = document.createElement('button');
       btn.className = 'btn-route train';
       btn.id = `rs-rt-${i}-${len}`;
-      btn.innerHTML = `<span class="r-len">${len}</span><span class="r-pts">${ROUTE_PTS[len]}pt</span>`;
-      btn.onclick = () => ajouterRoute(i, ROUTE_PTS[len], len, 'train', btn);
+      btn.innerHTML = `<span class="r-len">${len}</span><span class="r-pts">${pts} pt${pts > 1 ? 's' : ''}</span>`;
+      btn.onclick = () => ajouterRoute(i, pts, len, 'train', btn);
       grid.appendChild(btn);
-    }
+    });
     td.appendChild(grid); trRT.appendChild(td);
   });
   tbody.appendChild(trRT);
@@ -479,14 +650,15 @@ function renderTableau() {
   joueurs.forEach((j, i) => {
     const td = document.createElement('td');
     const grid = document.createElement('div'); grid.className = 'route-grid';
-    for (let len = 1; len <= 8; len++) {
+    grid.style.gridTemplateColumns = colonnesRoutes();
+    ROUTES.forEach(({ len, pts }) => {
       const btn = document.createElement('button');
       btn.className = 'btn-route ship';
       btn.id = `rs-rs-${i}-${len}`;
-      btn.innerHTML = `<span class="r-len">${len}</span><span class="r-pts">${ROUTE_PTS[len]}pt</span>`;
-      btn.onclick = () => ajouterRoute(i, ROUTE_PTS[len], len, 'ship', btn);
+      btn.innerHTML = `<span class="r-len">${len}</span><span class="r-pts">${pts} pt${pts > 1 ? 's' : ''}</span>`;
+      btn.onclick = () => ajouterRoute(i, pts, len, 'ship', btn);
       grid.appendChild(btn);
-    }
+    });
     td.appendChild(grid); trRS.appendChild(td);
   });
   tbody.appendChild(trRS);
@@ -510,6 +682,17 @@ function renderTableau() {
     td.appendChild(cell); trUndo.appendChild(td);
   });
   tbody.appendChild(trUndo);
+
+  // Journal : dernières actions
+  const trJournal = document.createElement('tr');
+  joueurs.forEach((j, i) => {
+    const td = document.createElement('td');
+    td.style.paddingTop = '0';
+    const jr = document.createElement('div');
+    jr.className = 'journal'; jr.id = `rs-journal-${i}`;
+    td.appendChild(jr); trJournal.appendChild(td);
+  });
+  tbody.appendChild(trJournal);
 
   // Échange de pièces
   const trEx = document.createElement('tr');
@@ -535,6 +718,7 @@ function renderTableau() {
   tdDiv.innerHTML = '<span class="rs-chevron">▶</span>🏁 Fin de partie — Tickets &amp; Ports';
   tdDiv.onclick = () => {
     const open = trDiv.classList.toggle('open');
+    tdDiv.querySelector('.rs-chevron').textContent = open ? '▼' : '▶';
     const d = open ? '' : 'none';
     document.getElementById('rs-tr-ticket-lbl').style.display = d;
     document.getElementById('rs-tr-tickets').style.display    = d;
@@ -592,7 +776,7 @@ function renderTableau() {
     for (let h = 0; h < nbHarbors; h++) {
       const btn = document.createElement('button');
       btn.className = 'btn-harbor'; btn.id = `rs-h-${i}-${h}`;
-      updateHarborBtn(btn, 'null');
+      updateHarborBtn(btn, j.harborStates[h] || 'null');
       btn.onclick = () => cyclerPort(i, h);
       cell.appendChild(btn);
     }
@@ -699,24 +883,48 @@ function mettreAJour() {
         badge.classList.toggle('warning', total > 6 && total <= 10);
       }
     });
-    for (let len = 1; len <= 8; len++) {
+    ROUTES.forEach(({ len }) => {
       const bt = document.getElementById(`rs-rt-${i}-${len}`);
       if (bt) bt.disabled = j.trains < len;
       const bs = document.getElementById(`rs-rs-${i}-${len}`);
       if (bs) bs.disabled = j.ships < len;
-    }
+    });
+    const jr = document.getElementById(`rs-journal-${i}`);
+    if (jr) jr.innerHTML = j.history.slice(-4).map(h => {
+      const quoi = h.type === 'route' ? (h.subtype === 'train' ? '🚂' : '⛵') + h.wagons
+                 : h.type === 'ticket' ? '🎫' : h.type === 'exchange' ? '🔁' : '⚓';
+      return `<span class="${h.pts < 0 ? 'neg' : ''}">${quoi} ${h.pts > 0 ? '+' : ''}${h.pts}</span>`;
+    }).join('');
   });
+  // Dernier tour : un joueur a 6 pièces ou moins, trains et bateaux ensemble (règle de Rails & Sails)
+  const bas = joueurs.filter(j => j.trains + j.ships <= 6);
+  const dt = document.getElementById('rs-dernier');
+  dt.hidden = !bas.length;
+  if (bas.length) dt.textContent = `⚠️ Dernier tour ! ${bas.map(j => { const n = j.trains + j.ships; return `${j.nom} (${n} pièce${n > 1 ? 's' : ''})`; }).join(', ')} : chaque joueur joue encore deux tours, puis on compte les tickets et les ports.`;
+  sauverPartie();
 }
 
 function reinitialiser() {
   if (!confirm('Commencer une nouvelle partie ?')) return;
   joueurs = []; trainSplits = {};
+  ecrire(CLE_PARTIE, null);
   document.getElementById('rs-game').style.display = 'none';
   document.getElementById('rs-setup').style.display = '';
   initSetup();
 }
 
 initSetup();
+// Reprendre une partie en cours (page rechargée, téléphone verrouillé…)
+(function reprendre() {
+  const g = lire(CLE_PARTIE);
+  if (!g || !Array.isArray(g.joueurs) || !g.joueurs.length || !Array.isArray(g.ROUTES) || !g.ROUTES.length) return;
+  joueurs = g.joueurs; ROUTES = g.ROUTES;
+  totalPieces = g.totalPieces || 60; maxTrainsG = g.maxTrainsG || 25; maxShipsG = g.maxShipsG || 50; nbHarbors = g.nbHarbors || 3;
+  document.getElementById('rs-setup').style.display = 'none';
+  document.getElementById('rs-game').style.display = '';
+  renderTableau();
+  mettreAJour();
+})();
 </script>
 
 <div data-version-badge style="position:fixed;bottom:1rem;left:1rem;background:red;color:white;font-weight:bold;font-size:0.8rem;padding:0.3rem 0.6rem;border-radius:5px;z-index:9999;"></div>
