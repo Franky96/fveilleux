@@ -45,7 +45,12 @@
       text-align: center; margin: 0; width: 100%; box-sizing: border-box;
     }
     .config-input:focus { border-color: #3498db; outline: none; }
-    .config-hint { font-size: 0.7rem; color: #2a4a5a; margin: 0.3rem 0 0.5rem; }
+    .config-hint { font-size: 0.7rem; color: #6a8aa0; margin: 0.4rem 0 0.2rem; line-height: 1.4; }
+    .ports-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+    .ports-grid .config-item { justify-content: flex-end; }
+    .ports-grid .config-item label { text-align: center; text-transform: none; letter-spacing: 0; font-size: 0.68rem; }
+    .btn-exchange:disabled { opacity: 0.3; cursor: not-allowed; }
+    .boite { font-size: 0.62rem; color: #6a8aa0; text-align: center; padding-bottom: 0.2rem; }
 
     .player-setup-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; flex-wrap: wrap; }
     .name-num {
@@ -285,6 +290,7 @@
     html.light .setup-lbl { color: #0a1a2a; }
     html.light .config-item label { color: #0a1a2a; }
     html.light .config-hint { color: #5a7080; }
+    html.light .boite { color: #5a7080; }
     html.light .nb-btn { border-color: #ccd8e5; color: #4a6070; }
     html.light .nb-btn.active { border-color: #3498db; color: #3498db; background: rgba(52,152,219,0.08); }
     html.light .player-name-input,
@@ -334,6 +340,10 @@
     <div class="setup-lbl">Nombre de joueurs</div>
     <div class="nb-btns" id="rs-nb-btns"></div>
 
+    <div class="setup-lbl">Plateau</div>
+    <div class="presets" id="rs-plateaux"></div>
+    <div class="config-hint" id="rs-plateau-note"></div>
+
     <div class="setup-lbl">Configuration des pièces</div>
     <div class="config-grid">
       <div class="config-item">
@@ -352,6 +362,14 @@
         <label>Max ⛵ bateaux</label>
         <input type="text" inputmode="numeric" id="rs-max-ships" class="config-input" value="50" oninput="renderNoms()">
       </div>
+    </div>
+
+    <div class="setup-lbl">Points des ports (fin de partie)</div>
+    <div class="ports-grid">
+      <div class="config-item"><label>Non construit (−)</label><input type="text" inputmode="numeric" id="rs-port-0" class="config-input" value="4"></div>
+      <div class="config-item"><label>1 ticket</label><input type="text" inputmode="numeric" id="rs-port-1" class="config-input" value="20"></div>
+      <div class="config-item"><label>2 tickets</label><input type="text" inputmode="numeric" id="rs-port-2" class="config-input" value="30"></div>
+      <div class="config-item"><label>3 tickets +</label><input type="text" inputmode="numeric" id="rs-port-3" class="config-input" value="40"></div>
     </div>
 
     <div class="setup-lbl">Points par longueur de route (trains et bateaux)</div>
@@ -379,18 +397,32 @@ const COULEURS   = ['#c0392b','#3498db','#27ae60','#f1c40f','#a89f94'];
 const LONGUEURS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 // Barèmes (points par longueur ; absent = longueur qui n'existe pas sur la carte)
 const PRESETS = {
-  'Rails & Sails': { 1: 1, 2: 2, 3: 4, 4: 7, 5: 10, 6: 15, 7: 18, 8: 21 },
-  'Complet':       { 1: 1, 2: 2, 3: 4, 4: 7, 5: 10, 6: 15, 7: 18, 8: 21, 9: 27 },
+  '1 à 8': { 1: 1, 2: 2, 3: 4, 4: 7, 5: 10, 6: 15, 7: 18, 8: 21 },
+  '1 à 9': { 1: 1, 2: 2, 3: 4, 4: 7, 5: 10, 6: 15, 7: 18, 8: 21, 9: 27 },
 };
+// Plateaux de la boîte « Autour du monde » (règles des livrets)
+const PLATEAUX = {
+  'Monde': {
+    total: 60, maxT: 25, maxS: 50, ports: 3, defT: 20, portPts: [-4, 20, 30, 40], bareme: '1 à 8',
+    note: '60 pièces par joueur, choisies parmi 25 trains et 50 bateaux. Ports : 20, 30 ou 40 points ; −4 s\'il n\'est pas construit.',
+  },
+  'Grands Lacs': {
+    total: 50, maxT: 33, maxS: 32, ports: 3, defT: 27, portPts: [-4, 10, 20, 30], bareme: '1 à 9',
+    note: '50 pièces par joueur, choisies parmi 33 wagons et 32 bateaux (première partie : 27 wagons et 23 bateaux). Ports : 10, 20 ou 30 points ; −4 s\'il n\'est pas construit.',
+  },
+};
+let plateau = 'Monde';
 let ROUTES = [];   // [{ len, pts }] de la partie en cours, pour les trains et les bateaux
 const HARBOR_CYCLE  = ['null','0','1','2','3'];
-const HARBOR_PT_MAP = { 'null':0, '0':-4, '1':20, '2':30, '3':40 };
+let portPts = [-4, 20, 30, 40];   // non construit, 1, 2, 3+ tickets
+const HARBOR_PT = st => st === 'null' ? 0 : portPts[+st];
+const signe = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n) + ' pts';
 const HARBOR_LABELS = {
-  'null': { icon:'🏛',    label:'Port',          pts:'' },
-  '0':   { icon:'🏚',    label:'Non construit',  pts:'−4 pts' },
-  '1':   { icon:'⚓',    label:'1 ticket',       pts:'+20 pts' },
-  '2':   { icon:'⚓⚓',  label:'2 tickets',      pts:'+30 pts' },
-  '3':   { icon:'⚓⚓⚓', label:'3+ tickets',     pts:'+40 pts' },
+  'null': { icon:'🏛',    label:'Port' },
+  '0':   { icon:'🏚',    label:'Non construit' },
+  '1':   { icon:'⚓',    label:'1 ticket' },
+  '2':   { icon:'⚓⚓',  label:'2 tickets' },
+  '3':   { icon:'⚓⚓⚓', label:'3+ tickets' },
 };
 
 let nbJ = 2, nbHarbors = 3, totalPieces = 60, maxTrainsG = 25, maxShipsG = 50;
@@ -402,7 +434,7 @@ const CLE_REGLAGES = 'rs-reglages', CLE_PARTIE = 'rs-partie';
 function lire(cle) { try { return JSON.parse(localStorage.getItem(cle)); } catch (e) { return null; } }
 function ecrire(cle, v) { try { if (v === null) localStorage.removeItem(cle); else localStorage.setItem(cle, JSON.stringify(v)); } catch (e) {} }
 function sauverPartie() {
-  ecrire(CLE_PARTIE, { joueurs, ROUTES, totalPieces, maxTrainsG, maxShipsG, nbHarbors });
+  ecrire(CLE_PARTIE, { joueurs, ROUTES, totalPieces, maxTrainsG, maxShipsG, nbHarbors, portPts, plateau });
 }
 
 /* ── barème des points ── */
@@ -464,6 +496,50 @@ function renderPresets() {
   });
 }
 
+function renderPlateaux() {
+  const box = document.getElementById('rs-plateaux');
+  box.innerHTML = '';
+  Object.keys(PLATEAUX).forEach(nom => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'preset' + (nom === plateau ? ' active' : ''); b.dataset.nom = nom; b.textContent = nom;
+    b.onclick = () => choisirPlateau(nom, true);
+    box.appendChild(b);
+  });
+  document.getElementById('rs-plateau-note').textContent = PLATEAUX[plateau] ? PLATEAUX[plateau].note : 'Réglages personnalisés.';
+}
+
+// Applique les règles d'un plateau à tous les réglages
+function choisirPlateau(nom, remettreRepartition) {
+  const P = PLATEAUX[nom]; if (!P) return;
+  plateau = nom;
+  document.getElementById('rs-total').value = P.total;
+  document.getElementById('rs-max-trains').value = P.maxT;
+  document.getElementById('rs-max-ships').value = P.maxS;
+  document.getElementById('rs-harbors').value = P.ports;
+  P.portPts.forEach((v, k) => document.getElementById(`rs-port-${k}`).value = Math.abs(v));
+  renderPoints(PRESETS[P.bareme]);
+  if (remettreRepartition) trainSplits = {};
+  renderPlateaux();
+  renderNoms();
+}
+
+function plateauPersonnalise() {
+  // un réglage changé à la main qui ne correspond plus au plateau choisi
+  const P = PLATEAUX[plateau]; if (!P) return;
+  const c = getConfig(), pp = lirePortPts();
+  const meme = c.total === P.total && c.maxT === P.maxT && c.maxS === P.maxS && c.ports === P.ports
+    && pp.every((v, k) => v === P.portPts[k]);
+  if (!meme) { plateau = ''; renderPlateaux(); }
+}
+
+function lirePortPts() {
+  return [0, 1, 2, 3].map(k => {
+    const v = Math.abs(parseInt(document.getElementById(`rs-port-${k}`).value, 10));
+    if (isNaN(v)) return PLATEAUX.Monde.portPts[k];
+    return k === 0 ? -v : v;   // un port non construit fait perdre des points
+  });
+}
+
 function getConfig() {
   return {
     total: parseInt(document.getElementById('rs-total').value)      || 60,
@@ -481,8 +557,12 @@ function initSetup() {
   if (reg.maxT) document.getElementById('rs-max-trains').value = reg.maxT;
   if (reg.maxS) document.getElementById('rs-max-ships').value = reg.maxS;
   if (reg.splits && !Object.keys(trainSplits).length) reg.splits.forEach((t, k) => { if (t != null) trainSplits[k] = t; });
+  if (Array.isArray(reg.portPts)) reg.portPts.forEach((v, k) => document.getElementById(`rs-port-${k}`).value = Math.abs(v));
+  plateau = reg.plateau != null ? reg.plateau : 'Monde';
+  if (!PLATEAUX[plateau]) plateau = '';
   renderPresets();
-  renderPoints(reg.points || PRESETS['Rails & Sails']);
+  renderPlateaux();
+  renderPoints(reg.points || PRESETS['1 à 8']);
   const btns = document.getElementById('rs-nb-btns');
   btns.innerHTML = '';
   [2,3,4,5].forEach(n => {
@@ -504,7 +584,7 @@ function renderNoms() {
   const cfg = getConfig();
   const minT = Math.max(0, cfg.total - cfg.maxS);
   const maxT = Math.min(cfg.maxT, cfg.total);
-  const defT = Math.max(minT, Math.min(20, maxT));
+  const defT = Math.max(minT, Math.min(PLATEAUX[plateau] ? PLATEAUX[plateau].defT : 20, maxT));
 
   const div = document.getElementById('rs-noms');
   const prevNames = Array.from(div.querySelectorAll('.player-name-input')).map(i => i.value);
@@ -566,10 +646,11 @@ function demarrer() {
   if (!validerPoints()) return;
   const cfg = getConfig();
   totalPieces = cfg.total; maxTrainsG = cfg.maxT; maxShipsG = cfg.maxS; nbHarbors = cfg.ports;
+  portPts = lirePortPts();
   ROUTES = lirePoints().map(({ len, pts }) => ({ len, pts }));
   const inputs = document.querySelectorAll('#rs-noms .player-name-input');
   ecrire(CLE_REGLAGES, {
-    nbJ, total: cfg.total, ports: cfg.ports, maxT: cfg.maxT, maxS: cfg.maxS,
+    nbJ, plateau, portPts, total: cfg.total, ports: cfg.ports, maxT: cfg.maxT, maxS: cfg.maxS,
     points: Object.fromEntries(ROUTES.map(r => [r.len, r.pts])),
     noms: [...inputs].map(i => i.value.trim()),
     splits: [...inputs].map((_, k) => trainSplits[k] ?? null),
@@ -580,6 +661,8 @@ function demarrer() {
       nom: inp.value.trim() || `Joueur ${i+1}`,
       couleur: COULEURS[i], total: 0,
       trains: t, ships: totalPieces - t,
+      // pièces laissées dans la boîte, disponibles pour les échanges
+      boiteT: Math.max(0, maxTrainsG - t), boiteS: Math.max(0, maxShipsG - (totalPieces - t)),
       harborStates: Array(nbHarbors).fill('null'),
       history: [],
     };
@@ -700,13 +783,15 @@ function renderTableau() {
     const td = document.createElement('td');
     const cell = document.createElement('div'); cell.className = 'exchange-cell';
     const bt = document.createElement('button');
-    bt.className = 'btn-exchange t2s'; bt.innerHTML = '🚂→⛵<br><small>−1pt</small>';
+    bt.className = 'btn-exchange t2s'; bt.id = `rs-ex-t-${i}`; bt.innerHTML = '🚂→⛵<br><small>−1 pt</small>';
     bt.onclick = () => echangerPiece(i, 'train');
     const bs = document.createElement('button');
-    bs.className = 'btn-exchange s2t'; bs.innerHTML = '⛵→🚂<br><small>−1pt</small>';
+    bs.className = 'btn-exchange s2t'; bs.id = `rs-ex-s-${i}`; bs.innerHTML = '⛵→🚂<br><small>−1 pt</small>';
     bs.onclick = () => echangerPiece(i, 'ship');
     cell.appendChild(bt); cell.appendChild(bs);
-    td.appendChild(cell); trEx.appendChild(td);
+    const boite = document.createElement('div');
+    boite.className = 'boite'; boite.id = `rs-boite-${i}`;
+    td.appendChild(cell); td.appendChild(boite); trEx.appendChild(td);
   });
   tbody.appendChild(trEx);
 
@@ -795,7 +880,8 @@ function addSectionLabel(tbody, text, cls) {
 
 function updateHarborBtn(btn, state) {
   const lbl = HARBOR_LABELS[state] || HARBOR_LABELS['null'];
-  btn.innerHTML = `<span class="h-icon">${lbl.icon}</span><span class="h-label">${lbl.label}</span>${lbl.pts ? `<span class="h-pts">${lbl.pts}</span>` : ''}`;
+  const pts = state === 'null' ? '' : signe(HARBOR_PT(state));
+  btn.innerHTML = `<span class="h-icon">${lbl.icon}</span><span class="h-label">${lbl.label}</span>${pts ? `<span class="h-pts">${pts}</span>` : ''}`;
   btn.dataset.state = state;
 }
 
@@ -819,12 +905,13 @@ function ajouterTicket(i, sign) {
   mettreAJour();
 }
 
+// Échange : la pièce rendue retourne dans la boîte, la nouvelle doit y être disponible (règle du jeu)
 function echangerPiece(i, from) {
   const j = joueurs[i];
-  if (from === 'train' && j.trains <= 0) return;
-  if (from === 'ship'  && j.ships  <= 0) return;
-  if (from === 'train') { j.trains--; j.ships++;  }
-  else                  { j.ships--;  j.trains++; }
+  if (from === 'train' && (j.trains <= 0 || j.boiteS <= 0)) return;
+  if (from === 'ship'  && (j.ships  <= 0 || j.boiteT <= 0)) return;
+  if (from === 'train') { j.trains--; j.boiteT++; j.boiteS--; j.ships++;  }
+  else                  { j.ships--;  j.boiteS++; j.boiteT--; j.trains++; }
   j.total -= 1;
   j.history.push({ pts: -1, type: 'exchange', from });
   mettreAJour();
@@ -834,7 +921,7 @@ function cyclerPort(playerIdx, harborIdx) {
   const j = joueurs[playerIdx];
   const cur  = j.harborStates[harborIdx];
   const next = HARBOR_CYCLE[(HARBOR_CYCLE.indexOf(cur) + 1) % HARBOR_CYCLE.length];
-  const delta = (HARBOR_PT_MAP[next] ?? 0) - (HARBOR_PT_MAP[cur] ?? 0);
+  const delta = HARBOR_PT(next) - HARBOR_PT(cur);
   j.harborStates[harborIdx] = next;
   j.total += delta;
   j.history.push({ pts: delta, type: 'harbor', hIdx: harborIdx, from: cur, to: next });
@@ -852,8 +939,8 @@ function annuler(i) {
     if (e.subtype === 'train') j.trains = Math.min(maxTrainsG, j.trains + e.wagons);
     else                       j.ships  = Math.min(maxShipsG,  j.ships  + e.wagons);
   } else if (e.type === 'exchange') {
-    if (e.from === 'train') { j.trains++; j.ships--;  }
-    else                    { j.ships++;  j.trains--; }
+    if (e.from === 'train') { j.trains++; j.boiteT--; j.boiteS++; j.ships--;  }
+    else                    { j.ships++;  j.boiteS--; j.boiteT++; j.trains--; }
   } else if (e.type === 'harbor') {
     j.harborStates[e.hIdx] = e.from;
     const btn = document.getElementById(`rs-h-${i}-${e.hIdx}`);
@@ -889,6 +976,11 @@ function mettreAJour() {
       const bs = document.getElementById(`rs-rs-${i}-${len}`);
       if (bs) bs.disabled = j.ships < len;
     });
+    const exT = document.getElementById(`rs-ex-t-${i}`), exS = document.getElementById(`rs-ex-s-${i}`);
+    if (exT) exT.disabled = j.trains <= 0 || j.boiteS <= 0;
+    if (exS) exS.disabled = j.ships <= 0 || j.boiteT <= 0;
+    const bx = document.getElementById(`rs-boite-${i}`);
+    if (bx) bx.textContent = `Dans la boîte : 🚂 ${j.boiteT} · ⛵ ${j.boiteS}`;
     const jr = document.getElementById(`rs-journal-${i}`);
     if (jr) jr.innerHTML = j.history.slice(-4).map(h => {
       const quoi = h.type === 'route' ? (h.subtype === 'train' ? '🚂' : '⛵') + h.wagons
@@ -914,12 +1006,21 @@ function reinitialiser() {
 }
 
 initSetup();
+plateauPersonnalise();
+['rs-total', 'rs-max-trains', 'rs-max-ships', 'rs-harbors', 'rs-port-0', 'rs-port-1', 'rs-port-2', 'rs-port-3']
+  .forEach(id => document.getElementById(id).addEventListener('input', plateauPersonnalise));
 // Reprendre une partie en cours (page rechargée, téléphone verrouillé…)
 (function reprendre() {
   const g = lire(CLE_PARTIE);
   if (!g || !Array.isArray(g.joueurs) || !g.joueurs.length || !Array.isArray(g.ROUTES) || !g.ROUTES.length) return;
   joueurs = g.joueurs; ROUTES = g.ROUTES;
   totalPieces = g.totalPieces || 60; maxTrainsG = g.maxTrainsG || 25; maxShipsG = g.maxShipsG || 50; nbHarbors = g.nbHarbors || 3;
+  if (Array.isArray(g.portPts)) portPts = g.portPts;
+  plateau = g.plateau || plateau;
+  joueurs.forEach(j => {   // parties gardées avant le suivi de la boîte
+    if (j.boiteT == null) j.boiteT = Math.max(0, maxTrainsG - j.trains);
+    if (j.boiteS == null) j.boiteS = Math.max(0, maxShipsG - j.ships);
+  });
   document.getElementById('rs-setup').style.display = 'none';
   document.getElementById('rs-game').style.display = '';
   renderTableau();
