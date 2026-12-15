@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MGFitness — Visite 3D de la salle</title>
+  <meta name="description" content="MGFitness, gym d'entraînement semi-privé et privé à Sainte-Thérèse. Fais le tour de la salle en 3D, appareil par appareil.">
+  <meta name="theme-color" content="#07060a">
+  <meta property="og:title" content="MGFitness — Visite 3D de la salle">
+  <meta property="og:description" content="Fais le tour du gym avant même d'y mettre les pieds : visite guidée et salle à explorer en 3D.">
+  <meta property="og:image" content="mgf-interieur-800.jpg">
+  <link rel="icon" href="mgf-logo.png">
+  <link rel="preload" href="mgf-logo.png" as="image">
+  <link rel="stylesheet" href="mg3.css?v=1">
+  <noscript><style>[data-anim] { opacity: 1 !important; transform: none !important; clip-path: none !important; } .scene3d { background: linear-gradient(rgba(7,6,10,.55), rgba(7,6,10,.8)), url('mgf-interieur.jpg') center / cover; } .chargement, [data-explorer] { display: none !important; }</style></noscript>
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+
+<!-- la salle en 3D, collée à l'écran : le haut de la page défile devant (gym3d.js) -->
+<div class="scene3d" id="scene3d">
+  <div class="chargement" aria-hidden="true"><i></i><span>Construction de la salle…</span></div>
+</div>
+
+<header class="nav">
+  <a class="nav-logo" href="#heros" aria-label="MGFitness, haut de la page"><img src="mgf-logo.png" alt="MGFitness" width="817" height="202"></a>
+  <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span></span><span></span><span></span></button>
+  <ul class="nav-liens" id="menu">
+    <li><a href="#visite">Visite 3D</a></li>
+    <li><a href="#formule">La formule</a></li>
+    <li><a href="#coachs">Coachs</a></li>
+    <li><a href="#horaires">Horaires</a></li>
+    <li><a href="#joindre">Nous joindre</a></li>
+    <li><a class="btn" href="inscription.html">Je m'inscris</a></li>
+  </ul>
+</header>
+
+<main id="contenu">
+<section class="heros" id="heros">
+  <div class="heros-contenu">
+    <span class="etiquette apparait"><span class="point"></span>Sainte-Thérèse, QC</span>
+    <h1><span class="ligne"><span>Propulsé par</span></span><span class="ligne"><span class="grad">la performance.</span></span></h1>
+    <p class="chapo apparait d1">Fais le tour du gym avant même d'y mettre les pieds<span class="long"> : défile pour la visite guidée, ou explore la salle en 3D, appareil par appareil</span>.</p>
+    <div class="heros-cta apparait d2">
+      <a class="btn" href="inscription.html">Je m'inscris</a>
+      <button class="btn btn-ligne" type="button" data-explorer=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 3.5 7v10l8.5 4.5 8.5-4.5V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg>Explorer en 3D</button>
+    </div>
+    <p class="heros-note apparait d3"><span class="provisoire">Plan provisoire</span><span>Placement des appareils extrapolé<span class="long"> d'une photo, en attendant les vrais plans</span>.</span></p>
+  </div>
+  <a class="defile apparait d3" href="#visite"><i></i><span class="chevrons" aria-hidden="true"><span></span><span></span><span></span></span>Défile pour la visite</a>
+</section>
+
+<section class="visite" id="visite" aria-label="Visite guidée de la salle">
+  <div class="etapes"><!-- une étape par zone de plan.js (mg3.js) --></div>
+  <div class="etape-fin">
+    <div class="fin-contenu" data-anim="haut">
+      <span class="surtitre">À toi de jouer</span>
+      <h2 class="titre">Fais le tour <span class="grad">à ta façon</span></h2>
+      <p>Tourne autour de la salle, zoome sur un appareil pour voir à quoi il sert, ou passe en vue de plan.</p>
+      <button class="btn" type="button" data-explorer=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 3.5 7v10l8.5 4.5 8.5-4.5V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg>Explorer en 3D</button>
+    </div>
+  </div>
+</section>
+
+<div class="apres">
+<div class="bandeau" aria-hidden="true"><div class="bandeau-piste"><span>Force</span><span>Cardio</span><span>HIIT</span><span>Powerlifting</span><span>Mobilité</span><span>Semi-privé</span><span>Privé</span><span>Boot camp</span><span>Force</span><span>Cardio</span><span>HIIT</span><span>Powerlifting</span><span>Mobilité</span><span>Semi-privé</span><span>Privé</span><span>Boot camp</span></div></div>
+
+<div class="chiffres" id="chiffres" data-cascade="haut">
+  <div class="chiffre"><b class="grad" data-compte="2">2</b><span>Coachs</span></div>
+  <div class="chiffre"><b class="grad" data-compte="80" data-suffixe="+">80+</b><span>Membres actifs</span></div>
+  <div class="chiffre"><b class="grad" data-compte="7" data-suffixe="/7">7/7</b><span>Jours d'ouverture</span></div>
+</div>
+
+<section class="pourquoi">
+  <div class="contenu">
+    <div data-anim="haut"><span class="surtitre">Pourquoi MGFitness</span><h2 class="titre">Pas un gym <span class="grad">comme les autres</span></h2></div>
+    <div class="atouts" data-cascade="haut">
+      <div class="atout"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg></span><h3>Petits groupes</h3><p>Au plus six personnes en semi-privé : le coach voit chacun de tes mouvements.</p></div>
+      <div class="atout"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg></span><h3>Tes objectifs</h3><p>Force, perte de poids, retour au sport : le plan part de toi, pas d'un modèle.</p></div>
+      <div class="atout"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><h3>Intensité encadrée</h3><p>On pousse fort, mais toujours avec une technique propre et sécuritaire.</p></div>
+      <div class="atout"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2c0 5.4 8.8 11 8.8 11s8.8-5.6 8.8-11z"/></svg></span><h3>Sans jugement</h3><p>Débutant ou athlète, l'ambiance est la même : on s'entraîne ensemble.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="formule" id="formule">
+  <div class="contenu">
+    <div class="centre" data-anim="haut"><span class="surtitre">La formule</span><h2 class="titre">Trois façons <span class="grad">de t'entraîner</span></h2>
+      <p class="intro-texte">Peu importe la formule, c'est un coach de MGFitness qui bâtit ton plan et qui le fait évoluer.</p></div>
+    <div class="formules" data-cascade="haut">
+      <article class="formule-carte" data-formule="groupe">
+        <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg></span>
+        <span class="formule-tag">Jusqu'à 6 personnes</span>
+        <h3>Semi-privé</h3>
+        <p>Le coach mène la séance et corrige chacun de tes mouvements. L'énergie du groupe, l'attention du privé.</p>
+        <ul class="puces"><li>Petit groupe</li><li>Horaire fixe</li><li>Motivation</li></ul>
+      </article>
+      <article class="formule-carte" data-formule="seul">
+        <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.6"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span>
+        <span class="formule-tag">1 avec 1</span>
+        <h3>Privé</h3>
+        <p>Toi et ton coach, toute la séance : un plan bâti pour toi, au rythme qui te convient.</p>
+        <ul class="puces"><li>Sur mesure</li><li>Horaire flexible</li><li>Suivi serré</li></ul>
+      </article>
+      <article class="formule-carte" data-formule="autonome">
+        <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/></svg></span>
+        <span class="formule-tag">En autonomie</span>
+        <h3>Programme personnalisé</h3>
+        <p>Ton coach bâtit ton programme et le met à jour. Tu t'entraînes quand tu veux, aux heures d'ouverture.</p>
+        <ul class="puces"><li>À ton rythme</li><li>7 jours sur 7</li><li>Suivi mensuel</li></ul>
+      </article>
+    </div>
+
+    <div class="quiz" id="quiz" data-anim="haut">
+      <div class="quiz-tete"><span class="surtitre">En 30 secondes</span><h3>Trouve ta formule</h3></div>
+      <fieldset class="quiz-q" data-q="but">
+        <legend><b>1</b> Ton objectif ?</legend>
+        <div class="quiz-choix">
+          <button type="button" data-v="force" aria-pressed="false">Force et muscle</button>
+          <button type="button" data-v="cardio" aria-pressed="false">Cardio et perte de poids</button>
+          <button type="button" data-v="retour" aria-pressed="false">Remise en forme</button>
+        </div>
+      </fieldset>
+      <fieldset class="quiz-q" data-q="style">
+        <legend><b>2</b> Tu préfères t'entraîner…</legend>
+        <div class="quiz-choix">
+          <button type="button" data-v="groupe" aria-pressed="false">En petit groupe</button>
+          <button type="button" data-v="seul" aria-pressed="false">Seul avec un coach</button>
+          <button type="button" data-v="autonome" aria-pressed="false">À mon rythme</button>
+        </div>
+      </fieldset>
+      <div class="quiz-resultat" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="parcours" id="parcours">
+  <div class="contenu">
+    <div class="centre" data-anim="haut"><span class="surtitre">Comment ça marche</span><h2 class="titre">Trois étapes, <span class="grad">c'est parti</span></h2></div>
+    <ol class="etapes-parcours">
+      <li data-anim="haut"><span class="pastille">1</span><h3>Tu t'inscris</h3><p>En ligne, en deux minutes. On te rappelle pour fixer ta première rencontre.</p><a class="lien-fleche" href="inscription.html">Je m'inscris</a></li>
+      <li data-anim="haut"><span class="pastille">2</span><h3>Évaluation avec ton coach</h3><p>Au bureau des coachs : tes objectifs, ton historique et quelques tests de mouvement.</p><button class="lien-fleche" type="button" data-explorer="bureau">Voir le bureau en 3D</button></li>
+      <li data-anim="haut"><span class="pastille">3</span><h3>Tes séances commencent</h3><p>En semi-privé, en privé ou en autonomie, avec un programme qui évolue avec toi.</p><a class="lien-fleche" href="#formule">Voir les formules</a></li>
+    </ol>
+  </div>
+</section>
+
+<section class="coachs" id="coachs">
+  <div class="contenu centre">
+    <div data-anim="haut"><span class="surtitre">L'équipe</span><h2 class="titre">Les <span class="grad">coachs</span></h2></div>
+    <p class="intro-texte" data-anim="haut">Deux coachs, deux styles, un même objectif : te faire progresser.</p>
+  </div>
+  <div class="grille-coachs" data-cascade="haut">
+    <article class="carte" id="coach1">
+      <div class="carte-visuel" data-initiales="P1"><svg viewBox="0 0 120 140" fill="none" aria-hidden="true"><defs><linearGradient id="s1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4a70"/><stop offset="1" stop-color="#2a2236"/></linearGradient></defs>
+<circle cx="60" cy="32" r="22" fill="url(#s1)"/><path d="M20 100 C20 68 100 68 100 100 L105 140 H15 Z" fill="url(#s1)"/>
+<rect x="6" y="74" width="18" height="46" rx="9" fill="url(#s1)"/><rect x="96" y="74" width="18" height="46" rx="9" fill="url(#s1)"/>
+<rect x="2" y="95" width="12" height="10" rx="3" fill="#a23bff"/><rect x="106" y="95" width="12" height="10" rx="3" fill="#a23bff"/>
+<rect x="0" y="97" width="6" height="6" rx="2" fill="#6a1fd1"/><rect x="114" y="97" width="6" height="6" rx="2" fill="#6a1fd1"/></svg></div>
+      <div class="carte-texte">
+        <h3>Prénom1 Nom1</h3><div class="role">Fondateur &amp; coach principal</div>
+        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+        <ul class="puces"><li>Musculation</li><li>Force</li><li>Powerlifting</li></ul>
+        <div class="dispo">
+          <span class="dispo-titre">En salle</span>
+          <div class="jours-coach" role="group" aria-label="Disponibilités de Prénom1 Nom1">
+            <button type="button" data-j="1" data-h="6 h – 20 h">L</button><button type="button" data-j="2" data-h="6 h – 20 h">M</button><button type="button" data-j="3" data-h="6 h – 20 h">M</button><button type="button" data-j="4" data-h="6 h – 20 h">J</button><button type="button" data-j="5" data-h="6 h – 20 h">V</button><button type="button" data-j="6" data-h="8 h – 14 h">S</button><button type="button" data-j="0" data-h="Pas en salle" class="ferme">D</button>
+          </div>
+          <p class="jours-detail" aria-live="polite">Lundi au vendredi : 6 h – 20 h</p>
+        </div>
+      </div>
+    </article>
+    <article class="carte" id="coach2">
+      <div class="carte-visuel" data-initiales="P2"><svg viewBox="0 0 120 140" fill="none" aria-hidden="true"><defs><linearGradient id="s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4a70"/><stop offset="1" stop-color="#2a2236"/></linearGradient></defs>
+<circle cx="60" cy="32" r="22" fill="url(#s2)"/><path d="M22 100 C22 70 98 70 98 100 L103 140 H17 Z" fill="url(#s2)"/>
+<rect x="8" y="72" width="16" height="38" rx="8" fill="url(#s2)" transform="rotate(15 16 91)"/><rect x="96" y="72" width="16" height="38" rx="8" fill="url(#s2)" transform="rotate(-15 104 91)"/>
+<path d="M44 86h32" stroke="#a23bff" stroke-width="4" stroke-linecap="round"/></svg></div>
+      <div class="carte-texte">
+        <h3>Prénom2 Nom2</h3><div class="role">Coach certifié</div>
+        <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+        <ul class="puces"><li>Cardio</li><li>HIIT</li><li>Boot camp</li></ul>
+        <div class="dispo">
+          <span class="dispo-titre">En salle</span>
+          <div class="jours-coach" role="group" aria-label="Disponibilités de Prénom2 Nom2">
+            <button type="button" data-j="1" data-h="9 h – 19 h">L</button><button type="button" data-j="2" data-h="9 h – 19 h">M</button><button type="button" data-j="3" data-h="9 h – 19 h">M</button><button type="button" data-j="4" data-h="9 h – 19 h">J</button><button type="button" data-j="5" data-h="9 h – 15 h">V</button><button type="button" data-j="6" data-h="Pas en salle" class="ferme">S</button><button type="button" data-j="0" data-h="Pas en salle" class="ferme">D</button>
+          </div>
+          <p class="jours-detail" aria-live="polite">Lundi au jeudi : 9 h – 19 h</p>
+        </div>
+      </div>
+    </article>
+  </div>
+</section>
+
+<div class="bandeau sombre" aria-hidden="true"><div class="bandeau-piste"><span>Propulsé par la performance</span><span>MGFitness</span><span>Sainte-Thérèse</span><span>Propulsé par la performance</span><span>MGFitness</span><span>Sainte-Thérèse</span></div></div>
+
+<section class="horaires" id="horaires">
+  <div class="contenu horaires-grille">
+    <div data-anim="gauche">
+      <span class="surtitre">Horaires</span>
+      <h2 class="titre">Ouvert <span class="grad">7 jours sur 7</span></h2>
+      <div class="etat">
+        <span class="statut"><i></i><span class="statut-texte">Heures d'ouverture</span></span>
+        <p class="compte-rebours" aria-live="polite"></p>
+      </div>
+      <p class="horaires-texte">Lundi au vendredi : <b>6 h – 22 h</b><br>Samedi et dimanche : <b>8 h – 20 h</b></p>
+    </div>
+    <div class="semaine" data-anim="droite" role="img" aria-label="Heures d'ouverture : du lundi au vendredi de 6 h à 22 h, samedi et dimanche de 8 h à 20 h.">
+      <div class="semaine-echelle" aria-hidden="true"><span>0 h</span><span>6 h</span><span>12 h</span><span>18 h</span><span>24 h</span></div>
+      <div class="jour" data-j="1"><span class="jour-nom">Lun</span><span class="jour-piste"><i class="jour-barre" style="--de:25%;--a:91.667%"></i></span><span class="jour-h">6 – 22</span></div>
+      <div class="jour" data-j="2"><span class="jour-nom">Mar</span><span class="jour-piste"><i class="jour-barre" style="--de:25%;--a:91.667%"></i></span><span class="jour-h">6 – 22</span></div>
+      <div class="jour" data-j="3"><span class="jour-nom">Mer</span><span class="jour-piste"><i class="jour-barre" style="--de:25%;--a:91.667%"></i></span><span class="jour-h">6 – 22</span></div>
+      <div class="jour" data-j="4"><span class="jour-nom">Jeu</span><span class="jour-piste"><i class="jour-barre" style="--de:25%;--a:91.667%"></i></span><span class="jour-h">6 – 22</span></div>
+      <div class="jour" data-j="5"><span class="jour-nom">Ven</span><span class="jour-piste"><i class="jour-barre" style="--de:25%;--a:91.667%"></i></span><span class="jour-h">6 – 22</span></div>
+      <div class="jour" data-j="6"><span class="jour-nom">Sam</span><span class="jour-piste"><i class="jour-barre" style="--de:33.333%;--a:83.333%"></i></span><span class="jour-h">8 – 20</span></div>
+      <div class="jour" data-j="0"><span class="jour-nom">Dim</span><span class="jour-piste"><i class="jour-barre" style="--de:33.333%;--a:83.333%"></i></span><span class="jour-h">8 – 20</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="joindre" id="joindre">
+  <div class="contenu joindre-grille">
+    <div class="carte-geo" data-anim="gauche">
+      <iframe title="MGFitness sur la carte, 40 Rue Turgeon, Sainte-Thérèse" src="https://maps.google.com/maps?q=40+Rue+Turgeon%2C+Sainte-Th%C3%A9r%C3%A8se%2C+QC+J7E+3H2&amp;output=embed&amp;hl=fr&amp;z=16" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    </div>
+    <div data-anim="droite">
+      <span class="surtitre">Où nous trouver</span>
+      <h2 class="titre">Viens nous <span class="grad">rendre visite</span></h2>
+      <div class="infos" data-cascade="droite">
+        <div class="info"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span><div><strong>Adresse</strong>40 Rue Turgeon<br>Sainte-Thérèse, QC J7E 3H2</div></div>
+        <div class="info"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><div><strong>Maintenant</strong><span class="statut"><i></i><span class="statut-texte">Heures d'ouverture</span></span></div></div>
+        <div class="info"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></span><div><strong>Contact</strong><a href="tel:+14500000000">(450) 000-0000</a><br><a href="mailto:info@mgfitness.ca">info@mgfitness.ca</a></div></div>
+      </div>
+      <a class="btn" style="margin-top:1.8rem" href="https://maps.google.com/?q=40+Rue+Turgeon,+Sainte-Th%C3%A9r%C3%A8se,+QC+J7E+3H2" target="_blank" rel="noopener">Itinéraire dans Google Maps <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </div>
+</section>
+
+<section class="appel">
+  <h2 data-anim="zoom">Ta première séance<br>t'attend.</h2>
+  <p data-anim="haut">Viens rencontrer les coachs et voir le gym pour vrai. On s'occupe du reste.</p>
+  <div class="appel-boutons" data-anim="haut"><a class="btn violet" href="inscription.html">Je m'inscris</a><a class="btn" href="tel:+14500000000">Appeler le gym</a></div>
+</section>
+</div>
+</main>
+
+<footer class="pied">
+  <div class="pied-grille">
+    <div><img src="mgf-logo.png" alt="MGFitness" width="817" height="202" loading="lazy"><p>Gym d'entraînement semi-privé et privé à Sainte-Thérèse. Propulsé par la performance.</p></div>
+    <div><h4>La page</h4><ul><li><a href="#visite">Visite 3D</a></li><li><a href="#formule">La formule</a></li><li><a href="#coachs">Coachs</a></li><li><a href="#horaires">Horaires</a></li><li><a href="#joindre">Nous joindre</a></li></ul></div>
+    <div><h4>Nous trouver</h4><ul><li>40 Rue Turgeon</li><li>Sainte-Thérèse, QC J7E 3H2</li><li><a href="tel:+14500000000">(450) 000-0000</a></li><li><a href="mailto:info@mgfitness.ca">info@mgfitness.ca</a></li></ul></div>
+  </div>
+  <div class="pied-bas"><span>&copy; <span class="annee">2026</span> MGFitness. Tous droits réservés.</span><span>Plan 3D provisoire : placement des appareils extrapolé d'une photo.</span></div>
+</footer>
+
+<nav class="rail" aria-label="Zones de la visite"><ol></ol></nav>
+
+<!-- mode Explorer : par-dessus la salle 3D (gym3d.js) -->
+<div class="explo" id="explo" role="dialog" aria-modal="true" aria-label="Explorer la salle en 3D" hidden>
+  <div class="explo-haut">
+    <div class="explo-titre"><span class="provisoire">Plan provisoire</span><strong>Explorer la salle</strong></div>
+    <div class="explo-outils">
+      <div class="explo-vues" role="group" aria-label="Type de vue">
+        <button type="button" data-vue="3d" aria-pressed="true">3D</button>
+        <button type="button" data-vue="plan" aria-pressed="false">Plan</button>
+      </div>
+      <button type="button" class="explo-auto" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="lecture" d="M8 5.5v13l10.5-6.5z"/><path class="pause" d="M7.5 5.5h3.2v13H7.5zM13.3 5.5h3.2v13h-3.2z"/></svg><span>Visite guidée</span></button>
+      <button type="button" class="explo-fermer" aria-label="Fermer et revenir à la page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+  </div>
+  <aside class="explo-fiche" aria-live="polite" hidden></aside>
+  <p class="explo-aide"><span class="aide-3d">Glisse pour tourner · pince ou molette pour zoomer · touche un appareil</span><span class="aide-plan">Glisse pour te déplacer · touche une zone ou un appareil</span></p>
+  <div class="explo-zones" role="group" aria-label="Zones de la salle"></div>
+  <p class="explo-annonce visuellement-cache" aria-live="polite"></p>
+</div>
+
+<button class="haut" type="button" aria-label="Retour en haut"><svg class="anneau-p" viewBox="0 0 50 50" aria-hidden="true"><circle cx="25" cy="25" r="23"/></svg><svg class="fleche" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" integrity="sha384-vV17nr/rMaJqmeZkFUzXLpHdQ+ME5QHKdydaqqN+3Ga39RJlNrTatJxHwGV4ml2C" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js" integrity="sha384-NG9Vjao8FDKsRPhzsQGvMRSCrkgzJlysZlYZ69P52mH1tEpkurCHq0M8jbSP7/gl" crossorigin="anonymous" defer></script>
+<script src="plan.js?v=1" defer></script>
+<script src="mg3.js?v=1" defer></script>
+<script src="gym3d.js?v=1" defer></script>
+</body>
+</html>
