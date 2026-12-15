@@ -1,4 +1,4 @@
-const CACHE_NAME = 'jeux-v34';
+const CACHE_NAME = 'jeux-v35';
 const FILES_TO_CACHE = [
   '/jeuxdesociete.html',
   '/categorie.js',
@@ -42,6 +42,22 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
   if (!CACHED_PATHS.has(url.pathname)) return;
+
+  // Pages : le réseau d'abord (une mise à jour se voit tout de suite), le cache seulement hors ligne
+  if (e.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
+    e.respondWith(
+      caches.open(CACHE_NAME).then(async (cache) => {
+        try {
+          const res = await fetch(e.request, { cache: 'no-store' });
+          if (res.ok && !res.redirected) cache.put(e.request, res.clone());
+          return res;
+        } catch (err) {
+          return (await cache.match(e.request, { ignoreSearch: true })) || Response.error();
+        }
+      })
+    );
+    return;
+  }
 
   e.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
