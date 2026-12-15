@@ -14,12 +14,13 @@
   const etapes = $('#visite .etapes');
   if (P && etapes) {
     const zs = P.zones.filter(z => z.visite), deux = i => String(i).padStart(2, '0');
+    const niveau = z => { const n = (P.niveaux || []).find(v => v.id === z.niveau); return n ? n.nom : 'Visite'; };
     const groupes = id => { const g = new Map();
-      P.machines.filter(m => m.zone === id).forEach(m => { const t = m.type === 'rack' && m.demi ? 'demi' : m.type; g.set(t, (g.get(t) || 0) + 1); });
+      P.machines.filter(m => m.zone === id && !m.decor).forEach(m => { const t = m.type === 'rack' && m.demi ? 'demi' : m.type; g.set(t, (g.get(t) || 0) + 1); });
       return [...g].map(([t, n]) => { const i = P.types[t] || { nom: t }; return { n, nom: n > 1 && i.pluriel ? i.pluriel : i.nom }; }); };
     etapes.innerHTML = zs.map((z, i) => `<article class="etape" data-zone="${esc(z.id)}" id="zone-${esc(z.id)}" aria-labelledby="titre-${esc(z.id)}">
   <div class="fiche-visite" data-anim="haut">
-    <span class="fiche-num"><b>${deux(i + 1)}</b> / ${deux(zs.length)} · Visite</span>
+    <span class="fiche-num"><b>${deux(i + 1)}</b> / ${deux(zs.length)} · ${esc(niveau(z))}</span>
     <h3 id="titre-${esc(z.id)}">${esc(z.nom)}</h3>
     <p>${esc(z.texte)}</p>
     <ul class="fiche-equip">${groupes(z.id).map(g => `<li><b>${g.n}</b>${esc(g.nom)}</li>`).join('')}</ul>

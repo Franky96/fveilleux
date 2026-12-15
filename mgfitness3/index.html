@@ -11,7 +11,7 @@
   <meta property="og:image" content="mgf-interieur-800.jpg">
   <link rel="icon" href="mgf-logo.png">
   <link rel="preload" href="mgf-logo.png" as="image">
-  <link rel="stylesheet" href="mg3.css?v=1">
+  <link rel="stylesheet" href="mg3.css?v=2">
   <noscript><style>[data-anim] { opacity: 1 !important; transform: none !important; clip-path: none !important; } .scene3d { background: linear-gradient(rgba(7,6,10,.55), rgba(7,6,10,.8)), url('mgf-interieur.jpg') center / cover; } .chargement, [data-explorer] { display: none !important; }</style></noscript>
 </head>
 <body>
@@ -19,7 +19,7 @@
 
 <!-- la salle en 3D, collée à l'écran : le haut de la page défile devant (gym3d.js) -->
 <div class="scene3d" id="scene3d">
-  <div class="chargement" aria-hidden="true"><i></i><span>Construction de la salle…</span></div>
+  <div class="chargement" aria-hidden="true"><i></i><span>Construction du gym…</span></div>
 </div>
 
 <header class="nav">
@@ -40,23 +40,23 @@
   <div class="heros-contenu">
     <span class="etiquette apparait"><span class="point"></span>Sainte-Thérèse, QC</span>
     <h1><span class="ligne"><span>Propulsé par</span></span><span class="ligne"><span class="grad">la performance.</span></span></h1>
-    <p class="chapo apparait d1">Fais le tour du gym avant même d'y mettre les pieds<span class="long"> : défile pour la visite guidée, ou explore la salle en 3D, appareil par appareil</span>.</p>
+    <p class="chapo apparait d1">Fais le tour des deux étages du gym avant même d'y mettre les pieds<span class="long"> : défile pour la visite guidée, ou explore-le en 3D, appareil par appareil</span>.</p>
     <div class="heros-cta apparait d2">
       <a class="btn" href="inscription.html">Je m'inscris</a>
       <button class="btn btn-ligne" type="button" data-explorer=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 3.5 7v10l8.5 4.5 8.5-4.5V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg>Explorer en 3D</button>
     </div>
-    <p class="heros-note apparait d3"><span class="provisoire">Plan provisoire</span><span>Placement des appareils extrapolé<span class="long"> d'une photo, en attendant les vrais plans</span>.</span></p>
+    <p class="heros-note apparait d3"><span class="provisoire">Aménagement provisoire</span><span>D'après les plans de l'architecte<span class="long"> ; emplacement des appareils à confirmer</span>.</span></p>
   </div>
   <a class="defile apparait d3" href="#visite"><i></i><span class="chevrons" aria-hidden="true"><span></span><span></span><span></span></span>Défile pour la visite</a>
 </section>
 
-<section class="visite" id="visite" aria-label="Visite guidée de la salle">
+<section class="visite" id="visite" aria-label="Visite guidée du gym">
   <div class="etapes"><!-- une étape par zone de plan.js (mg3.js) --></div>
   <div class="etape-fin">
     <div class="fin-contenu" data-anim="haut">
       <span class="surtitre">À toi de jouer</span>
       <h2 class="titre">Fais le tour <span class="grad">à ta façon</span></h2>
-      <p>Tourne autour de la salle, zoome sur un appareil pour voir à quoi il sert, ou passe en vue de plan.</p>
+      <p>Tourne autour du gym, passe d'un étage à l'autre, zoome sur un appareil pour voir à quoi il sert, ou passe en vue de plan.</p>
       <button class="btn" type="button" data-explorer=""><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 3.5 7v10l8.5 4.5 8.5-4.5V7z"/><path d="M3.5 7 12 11.5 20.5 7M12 11.5v10"/></svg>Explorer en 3D</button>
     </div>
   </div>
@@ -139,7 +139,7 @@
     <div class="centre" data-anim="haut"><span class="surtitre">Comment ça marche</span><h2 class="titre">Trois étapes, <span class="grad">c'est parti</span></h2></div>
     <ol class="etapes-parcours">
       <li data-anim="haut"><span class="pastille">1</span><h3>Tu t'inscris</h3><p>En ligne, en deux minutes. On te rappelle pour fixer ta première rencontre.</p><a class="lien-fleche" href="inscription.html">Je m'inscris</a></li>
-      <li data-anim="haut"><span class="pastille">2</span><h3>Évaluation avec ton coach</h3><p>Au bureau des coachs : tes objectifs, ton historique et quelques tests de mouvement.</p><button class="lien-fleche" type="button" data-explorer="bureau">Voir le bureau en 3D</button></li>
+      <li data-anim="haut"><span class="pastille">2</span><h3>Évaluation avec ton coach</h3><p>Dans un des bureaux du rez-de-chaussée : tes objectifs, ton historique et quelques tests de mouvement.</p><button class="lien-fleche" type="button" data-explorer="bureaux">Voir les bureaux en 3D</button></li>
       <li data-anim="haut"><span class="pastille">3</span><h3>Tes séances commencent</h3><p>En semi-privé, en privé ou en autonomie, avec un programme qui évolue avec toi.</p><a class="lien-fleche" href="#formule">Voir les formules</a></li>
     </ol>
   </div>
@@ -249,15 +249,15 @@
     <div><h4>La page</h4><ul><li><a href="#visite">Visite 3D</a></li><li><a href="#formule">La formule</a></li><li><a href="#coachs">Coachs</a></li><li><a href="#horaires">Horaires</a></li><li><a href="#joindre">Nous joindre</a></li></ul></div>
     <div><h4>Nous trouver</h4><ul><li>40 Rue Turgeon</li><li>Sainte-Thérèse, QC J7E 3H2</li><li><a href="tel:+14500000000">(450) 000-0000</a></li><li><a href="mailto:info@mgfitness.ca">info@mgfitness.ca</a></li></ul></div>
   </div>
-  <div class="pied-bas"><span>&copy; <span class="annee">2026</span> MGFitness. Tous droits réservés.</span><span>Plan 3D provisoire : placement des appareils extrapolé d'une photo.</span></div>
+  <div class="pied-bas"><span>&copy; <span class="annee">2026</span> MGFitness. Tous droits réservés.</span><span>Gym en 3D d'après les plans de l'architecte ; emplacement des appareils à confirmer.</span></div>
 </footer>
 
 <nav class="rail" aria-label="Zones de la visite"><ol></ol></nav>
 
 <!-- mode Explorer : par-dessus la salle 3D (gym3d.js) -->
-<div class="explo" id="explo" role="dialog" aria-modal="true" aria-label="Explorer la salle en 3D" hidden>
+<div class="explo" id="explo" role="dialog" aria-modal="true" aria-label="Explorer le gym en 3D" hidden>
   <div class="explo-haut">
-    <div class="explo-titre"><span class="provisoire">Plan provisoire</span><strong>Explorer la salle</strong></div>
+    <div class="explo-titre"><span class="provisoire">Aménagement provisoire</span><strong>Explorer le gym</strong></div>
     <div class="explo-outils">
       <div class="explo-vues" role="group" aria-label="Type de vue">
         <button type="button" data-vue="3d" aria-pressed="true">3D</button>
@@ -269,7 +269,7 @@
   </div>
   <aside class="explo-fiche" aria-live="polite" hidden></aside>
   <p class="explo-aide"><span class="aide-3d">Glisse pour tourner · pince ou molette pour zoomer · touche un appareil</span><span class="aide-plan">Glisse pour te déplacer · touche une zone ou un appareil</span></p>
-  <div class="explo-zones" role="group" aria-label="Zones de la salle"></div>
+  <div class="explo-zones" role="group" aria-label="Étages et zones du gym"></div>
   <p class="explo-annonce visuellement-cache" aria-live="polite"></p>
 </div>
 
@@ -278,8 +278,8 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" integrity="sha384-vV17nr/rMaJqmeZkFUzXLpHdQ+ME5QHKdydaqqN+3Ga39RJlNrTatJxHwGV4ml2C" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js" integrity="sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js" integrity="sha384-NG9Vjao8FDKsRPhzsQGvMRSCrkgzJlysZlYZ69P52mH1tEpkurCHq0M8jbSP7/gl" crossorigin="anonymous" defer></script>
-<script src="plan.js?v=1" defer></script>
-<script src="mg3.js?v=1" defer></script>
-<script src="gym3d.js?v=1" defer></script>
+<script src="plan.js?v=2" defer></script>
+<script src="mg3.js?v=2" defer></script>
+<script src="gym3d.js?v=2" defer></script>
 </body>
 </html>
