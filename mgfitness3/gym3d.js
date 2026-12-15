@@ -1042,6 +1042,8 @@
     if (planActif) return choisirNiveau(niveauExplo || 'rdc');
     choisie = null; zoneChoisie = null; niveauExplo = null; apres(); fiche(null); voler(destEnsemble(), 1.1); dire('Tout le gym');
   };
+  // ✕ de la fiche : en 3D, retour à tout le gym ; en plan, l'étage reste affiché, sans fiche (le plan prend la place libérée)
+  const fermerFiche = () => { if (!planActif) return vueEnsemble(); choisie = null; zoneChoisie = null; apres(); fiche(null); voler(destNiveau(niveauExplo || 'rdc'), 1.0); };
   const choisirNiveau = id => { if (!NIV.has(id)) return; niveauExplo = id; choisie = null; zoneChoisie = null; apres(); ficheNiveau(id); voler(destNiveau(id), 1.1); dire(nomNiveau(id)); };
   const choisirZone = id => { if (!zones.has(id)) return; zoneChoisie = id; choisie = null; niveauExplo = zones.get(id).niveau; apres(); ficheZone(id); voler(destZone(id)); dire('Zone ' + zones.get(id).z.nom); };
   const choisirMachine = m => { if (!m) return; choisie = m; zoneChoisie = m.zone; niveauExplo = m.niveau; apres(); ficheMachine(m); voler(destMachine(m), 0.9); dire(infoType(m).nom); };
@@ -1049,8 +1051,9 @@
   const arreterAuto = () => { if (auto) { clearInterval(auto); auto = null; majAuto(); } };
   const lancerAuto = () => { const ids = P.zones.filter(z => z.visite).map(z => z.id); let i = Math.max(0, ids.indexOf(zoneChoisie) + 1); const pas = () => { choisirZone(ids[i % ids.length]); i++; }; pas(); auto = setInterval(pas, 5600); majAuto(); };
   const majBoutonsVue = () => { if (ui) ui.querySelectorAll('[data-vue]').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.vue === 'plan') === planActif))); majEtiqExplo(); };
+  const aplatirEsc = plan => { escG.scale.y = plan ? 0.06 : 1; rendu.shadowMap.needsUpdate = true; };   // en plan, les escaliers se lisent à plat, comme sur un plan d'architecte
   const basculerPlan = plan => {
-    if (plan === planActif) return; planActif = plan;
+    if (plan === planActif) return; planActif = plan; aplatirEsc(plan);
     if (plan && !niveauExplo) niveauExplo = 'rdc';
     majBoutonsVue(); majPuces();
     ctl.enableRotate = !plan; ctl.touches.ONE = plan ? T.TOUCH.PAN : T.TOUCH.ROTATE; ctl.mouseButtons.LEFT = plan ? T.MOUSE.PAN : T.MOUSE.ROTATE; ctl.maxPolarAngle = plan ? rad(1.5) : rad(84);
@@ -1072,7 +1075,7 @@
   const fermerVraiment = () => {
     if (mode !== 'explo') return;
     arreterAuto(); mode = 'defil'; vol = null; ctl.enabled = false; choisie = survolee = null; zoneChoisie = null; niveauExplo = null;
-    if (planActif) { planActif = false; ctl.enableRotate = true; ctl.touches.ONE = T.TOUCH.ROTATE; ctl.mouseButtons.LEFT = T.MOUSE.ROTATE; ctl.maxPolarAngle = rad(84); ui.classList.remove('en-plan'); }
+    if (planActif) { planActif = false; aplatirEsc(false); ctl.enableRotate = true; ctl.touches.ONE = T.TOUCH.ROTATE; ctl.mouseButtons.LEFT = T.MOUSE.ROTATE; ctl.maxPolarAngle = rad(84); ui.classList.remove('en-plan'); }
     majBoutonsVue(); fiche(null); etiqSurvol.on = etiqChoix.on = false; toileGL.style.cursor = '';
     ui.classList.remove('vis'); racine.classList.remove('explo-ouvert'); setTimeout(() => { if (mode !== 'explo') ui.hidden = true; }, 380);
     if (retourFocus && retourFocus.focus) retourFocus.focus({ preventScroll: true });
@@ -1090,7 +1093,7 @@
       if (b.dataset.vue) { arreterAuto(); return basculerPlan(b.dataset.vue === 'plan'); }
       if (b.classList.contains('explo-auto')) return auto ? arreterAuto() : lancerAuto();
       arreterAuto();
-      if (b.classList.contains('fiche-fermer')) return vueEnsemble();
+      if (b.classList.contains('fiche-fermer')) return fermerFiche();
       if (b.dataset.machine !== undefined) return choisirMachine(machines[+b.dataset.machine]);
       if (b.dataset.niveau) return choisirNiveau(b.dataset.niveau);
       if (b.dataset.zone !== undefined) return b.dataset.zone ? choisirZone(b.dataset.zone) : vueEnsemble();
