@@ -104,23 +104,61 @@ function photoFlip() {
   return m;
 }
 function jouerFlip(avant) {
-  const doux = 'cubic-bezier(.22,.9,.24,1)';
-  let n = 0;
+  // seulement des transformations (calculées par la carte graphique) : la rangée prend tout de suite sa
+  // nouvelle largeur, donc elle ne déborde jamais sur l'autre colonne, et rien n'est recalculé pendant le mouvement
+  const doux = 'cubic-bezier(.25,.85,.3,1)', ent = 'cubic-bezier(.5,0,.3,1)';
+  const items = [];
   app.querySelectorAll('[data-flip]').forEach(el => {
     const a = avant.get(el.dataset.flip), b = el.getBoundingClientRect();
-    if (!a) { el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 260, easing: doux, fill: 'backwards' }); return; }
+    if (!a) { el.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 320, delay: 180, easing: doux, fill: 'backwards' }); return; }
     const dx = a.left - b.left, dy = a.top - b.top;
-    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(a.width - b.width) < 1) return;
-    const eq = el.classList.contains('eq');
-    const delai = eq ? Math.min(n++ * 14, 300) : 0;
-    el.animate(eq ? [
-      { transform: `translate(${dx}px,${dy}px)`, width: a.width + 'px', zIndex: 2, boxShadow: '0 0 0 rgba(0,0,0,0)' },
-      { transform: `translate(${dx * 0.45}px,${dy * 0.45}px) scale(1.025)`, width: (a.width + b.width) / 2 + 'px', zIndex: 2, boxShadow: '0 14px 30px rgba(0,0,0,.35)', offset: 0.45 },
-      { transform: 'none', width: b.width + 'px', zIndex: 2, boxShadow: '0 0 0 rgba(0,0,0,0)' }
-    ] : [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: eq ? 720 : 600, delay: delai, easing: doux, fill: 'backwards' });
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    if (!el.classList.contains('eq')) { el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 480, easing: doux }); return; }
+    items.push({ el, b, dx, dy, versListe: b.width > a.width + 10, coupe: Math.max(0, b.width - a.width) });
   });
-  app.querySelectorAll('.groupe h3, .coupure, .favs a:not([data-flip])').forEach(el =>
-    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: 320, easing: 'ease-out', fill: 'backwards' }));
+  // Changement de colonnes (liste unique ↔ Est | Ouest) : deux temps synchronisés pour toutes les rangées.
+  //  vers deux colonnes : 1) le pas de côté, chacune à sa hauteur ; 2) la montée ou la descente dans sa colonne ;
+  //  vers la liste : l'inverse. L'ordre dans une colonne étant le même, rien ne se croise.
+  // Réordonnancement dans une même colonne : celles qui descendent s'écartent un peu, réduites et pâlies,
+  // et passent sous celles qui montent.
+  const colonnes = items.some(it => Math.abs(it.dx) >= 1);
+  const versListe = items.some(it => it.versListe);
+  // Dans chaque colonne, le plus grand groupe de rangées qui gardent leur ordre de haut en bas (plus longue
+  // sous-suite croissante) reste plein : ces rangées ne peuvent pas se toucher en bougeant ensemble. Les autres,
+  // celles qui doivent en croiser, passent dessous en transparence (le fond des rangées pleines les cache).
+  const parCol = new Map();
+  for (const it of items) { const c = Math.round(it.b.left / 4); parCol.set(c, [...(parCol.get(c) || []), it]); }
+  for (const l of parCol.values()) {
+    l.sort((p, q) => (p.b.top + p.dy) - (q.b.top + q.dy));
+    const lg = l.map(() => 1), prec = l.map(() => -1);
+    for (let i = 0; i < l.length; i++) for (let j = 0; j < i; j++)
+      if (l[j].b.top < l[i].b.top && lg[j] + 1 > lg[i]) { lg[i] = lg[j] + 1; prec[i] = j; }
+    let i = lg.indexOf(Math.max(...lg));
+    l.forEach(it => { it.croise = true; });
+    while (i >= 0) { l[i].croise = false; i = prec[i]; }
+  }
+  const v0 = colonnes ? (versListe ? 0 : 0.48) : 0, v1 = colonnes ? (versListe ? 0.48 : 1) : 1, l = v1 - v0;
+  for (const { el, dx, dy, coupe, croise } of items) {
+    const monte = !croise;
+    let k;
+    if (colonnes) {
+      const mi = versListe ? `translate(${dx}px,0px)` : `translate(0px,${dy}px)`;
+      // vers la liste, la rangée déjà pleine largeur est rognée à son ancienne largeur, puis se déplie en glissant
+      const c0 = `inset(0px ${coupe}px 0px 0px round 12px)`, c1 = 'inset(0px 0px 0px 0px round 12px)';
+      k = [{ transform: `translate(${dx}px,${dy}px)`, clipPath: c0, easing: ent }, { transform: mi, clipPath: c0, offset: 0.48, easing: ent }, { transform: 'none', clipPath: c1 }];
+    } else {
+      const ecart = croise ? 'translateX(14px) scale(.95)' : 'scale(1)';
+      k = [{ transform: `translate(${dx}px,${dy}px)`, easing: ent }, { transform: `translate(0px,${dy * 0.5}px) ${ecart}`, offset: 0.5, easing: ent }, { transform: 'none' }];
+    }
+    const duree = colonnes ? 820 : 620;
+    const anim = el.animate(k, { duration: duree, fill: 'backwards' });
+    if (croise) el.animate([{ opacity: 1, offset: 0 }, { opacity: 1, offset: v0 }, { opacity: 0.3, offset: v0 + l * 0.08 }, { opacity: 0.3, offset: v1 - l * 0.12 }, { opacity: 1, offset: v1 }, { opacity: 1, offset: 1 }], { duration: duree });
+    el.classList.add('en-vol', monte ? 'monte' : 'descend');
+    const fini = () => el.classList.remove('en-vol', 'monte', 'descend');
+    anim.finished.then(fini, fini);
+  }
+  app.querySelectorAll('.groupe h3, .coupure').forEach(el =>
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: colonnes ? 420 : 250, easing: 'ease-out', fill: 'backwards' }));
 }
 const coupure = '<div class="coupure"><span>Ligne des séries</span></div>';
 

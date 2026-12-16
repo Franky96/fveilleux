@@ -59,6 +59,11 @@ a{color:var(--accent)}
 .favs .etoile-t{position:absolute;top:-7px;right:-6px;font-size:16px;line-height:1;color:var(--but);text-shadow:0 0 0 var(--bg),0 1px 3px var(--bg)}
 /* en position de séries : barre à gauche ; favori : étoile dorée déjà dans la rangée */
 .eq.series{box-shadow:inset 3px 0 0 var(--accent)}
+/* pendant l'animation de changement de vue : au-dessus des autres, avec une ombre (posée une fois, pas animée) */
+.eq.en-vol{z-index:3;will-change:transform;box-shadow:0 10px 26px rgba(0,0,0,.38)}
+.eq.en-vol.monte{z-index:4}
+.eq.en-vol.descend{z-index:2;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.eq.series.en-vol{box-shadow:inset 3px 0 0 var(--accent),0 10px 26px rgba(0,0,0,.38)}
 .legende-series{white-space:nowrap}
 .legende-series::before{content:"";display:inline-block;width:3px;height:12px;border-radius:2px;background:var(--accent);margin-right:6px;vertical-align:-1px}
 .coupure{display:flex;align-items:center;gap:10px;color:var(--mauvais);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;margin:2px 0}
