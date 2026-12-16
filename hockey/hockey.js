@@ -197,6 +197,7 @@ function listeEquipes(anime = false) {
     <div class="entete">
       <div><h2>Les 32 équipes</h2><p>Saison ${saison} · classement du ${dateFr(E.maj)} · <span class="legende-series">en position de séries</span>${CONNECTE && !favs.length ? ' · ☆ pour épingler une équipe ici' : ''}</p></div>
       <div class="outils">
+        <a class="st-btn st-lien" href="#strategies">Stratégies</a>
         <input id="q" class="cherche" type="search" placeholder="Chercher une équipe" value="${esc(reg.q)}" aria-label="Chercher une équipe">
         <div class="seg" role="group" aria-label="Ordre">
           ${VUES.map(([k, t]) => `<button type="button" data-tri="${k}" aria-pressed="${reg.tri === k}">${t}</button>`).join('')}
@@ -651,6 +652,15 @@ function blocMatchs() {
 // ================= routes =================
 async function route() {
   const h = decodeURIComponent(location.hash.slice(1)).split('/');
+  if (h[0] === 'strategies') {
+    // page des stratégies : module chargé seulement quand on y va
+    EQ = null;
+    const dejaLa = !!$('.strat');
+    const { vueStrategies } = await import('./strategies.js?v=1');   // monter le numéro à chaque modification de strategies.js
+    vueStrategies(app, h[1], glaceSVG);
+    if (!dejaLa) window.scrollTo(0, 0);
+    return;
+  }
   if (h[0] && PAR[h[0]]) {
     if (!EQ || EQ.abr !== h[0] || !$('#glace')) await ficheEquipe(h[0]);
     if (h[1] && $('#' + h[1])) $('#' + h[1]).scrollIntoView({ block: 'start' });
