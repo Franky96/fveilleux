@@ -40,7 +40,7 @@ Les détails par sujet sont dans les autres fichiers de `docs/`, à ouvrir **seu
 
 ## État au 26 octobre 2026
 
-**Soirées « En direct » de novembre 2026** (une page par soirée, sous-menu de l'onglet En direct). Elles sont prêtes,
+**Soirées « En direct » de novembre 2026** (une page par soirée ; depuis le 16 décembre 2026, plus d'onglet En direct : les cinq sont dans « Anciennes élections »). Elles étaient prêtes,
 mais leurs sources de résultats n'ont pas toutes été vues en vrai. **Le soir de chaque vote, suivre `docs/en-direct.md`.**
 
 | Date (heure du Québec) | Soirée | Page | Point à surveiller |

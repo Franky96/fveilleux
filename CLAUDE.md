@@ -62,7 +62,7 @@ Garder ces documents à jour : quand une demande de l'utilisateur change une rè
   - la bande « Partis en lice », avec chaque nouveau parti ajouté à `partis.js` à sa place sur l'axe ;
   - les axes multiples (2 axes au minimum ; le 3e est facultatif, absent en Alberta faute de source).
 - **Règles des pages En direct** (détails dans `docs/en-direct.md`), distinctes des précédentes (besoins différents, demande de l'utilisateur) : cadre `gen` du gabarit, cartes `lv-*` avec leurs propres contrôles (zooms, modes), non soumises aux contrôles uniformes des pages d'intentions de vote ; fond en dégradé fixe de gauche à droite (bleu → rouge).
-- Soirées En direct de novembre 2026 : une page par soirée dans le sous-menu, cadre `gen`, `DIRECTS` et `PRETES` de pages.py ; voir `docs/en-direct.md`.
+- Soirées En direct de novembre 2026 : une page par soirée, cadre `gen`, `DIRECTS` et `PRETES` de pages.py ; plus d'onglet « En direct » depuis le 16 décembre 2026, toutes dans « Anciennes élections » ; voir `docs/en-direct.md`.
 
 ## Information Monde — règles essentielles
 

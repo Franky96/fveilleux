@@ -1,9 +1,10 @@
 """Section « Intentions de vote et simulations » : une page par onglet, tirées d'un même gabarit (pages.src.html).
 
-    en-direct.html               soirée d'un vote, à gauche de l'Accueil (en ce moment : mi-mandat aux États-Unis, en-direct/direct.js),
-                                 avec un sous-menu des autres soirées (DIRECTS : en-direct-bulgarie.html, -nouvelle-zelande, -taiwan, -espagne),
-                                 toutes dans le même cadre (bloc « gen » du gabarit, {{…}} remplacés ici)
-    election-cb-2026.html        ancienne soirée (élection en Colombie-Britannique, en-direct/cb-2026/direct.js), bouton « Anciennes élections » de l'Accueil
+    en-direct.html               ancienne soirée des élections de novembre 2026 (mi-mandat aux États-Unis, en-direct/direct.js), comme les autres
+                                 soirées de DIRECTS (en-direct-bulgarie.html, -nouvelle-zelande, -taiwan, -espagne) : toutes dans le même cadre
+                                 (bloc « gen » du gabarit, {{…}} remplacés ici), listées par le bouton « Anciennes élections » de l'Accueil
+                                 (plus d'onglet « En direct » depuis le 16 décembre 2026, demande de l'utilisateur)
+    election-cb-2026.html        ancienne soirée (élection en Colombie-Britannique, en-direct/cb-2026/direct.js), idem
     referendum-alberta-2026.html ancienne soirée (référendum en Alberta, en-direct/alberta-2026/direct.js), idem
     intentions-simulations.html  accueil de la section (une carte par page)
     votes-quebec.html            intentions de vote (résultat de l'élection jusqu'au premier sondage)
@@ -24,28 +25,25 @@ FICHIER = {"direct": "en-direct.html", "bg": "en-direct-bulgarie.html", "nz": "e
            "cb2026": "election-cb-2026.html", "ab2026": "referendum-alberta-2026.html", "live": "intentions-simulations.html", "votes": "votes-quebec.html" if BASCULE else "votes-quebec-v2.html", "loi39": "loi39.html",
            "france": "votes-france.html", "canada": "votes-canada.html", "usa": "votes-usa.html",
            "allemagne": "votes-allemagne.html", "suisse": "votes-suisse.html", "alberta": "votes-alberta.html", "royaumeuni": "votes-royaume-uni.html"}
-# soirées « En direct » (sous-menu de l'onglet) : même cadre, le bloc « gen » du gabarit, avec ces textes
+# soirées « En direct » de novembre 2026, toutes archivées (« Anciennes élections » de l'Accueil) : même cadre, le bloc « gen » du gabarit, avec ces textes
 DIRECTS = {
-    "direct": {"FINIE": "Soirée terminée · dépouillement en cours", "H2": "Élections de mi-mandat aux États-Unis · 3 novembre 2026", "SUR": "Chambre des représentants · 435 sièges · majorité 218",
+    "direct": {"FINIE": "Archive · résultats finals", "H2": "Élections de mi-mandat aux États-Unis · 3 novembre 2026", "SUR": "Chambre des représentants · 435 sièges · majorité 218",
                "CHOIX": "Élection affichée", "CARTE": "Carte des résultats, colorée selon le parti en tête", "CLASSEMENT": "Toutes les courses"},
-    "bg": {"FINIE": "Soirée terminée · résultats définitifs", "H2": "Présidentielle en Bulgarie · 2e tour · 1er novembre 2026", "SUR": "Ensemble de la Bulgarie",
+    "bg": {"FINIE": "Archive · résultats finals", "H2": "Présidentielle en Bulgarie · 2e tour · 1er novembre 2026", "SUR": "Ensemble de la Bulgarie",
            "CHOIX": "Tour affiché", "CARTE": "Carte des circonscriptions électorales de la Bulgarie, colorées selon le candidat en tête", "CLASSEMENT": "Les circonscriptions"},
-    "nz": {"FINIE": "Soirée terminée · officiels le 27 novembre", "H2": "Élections générales en Nouvelle-Zélande · 7 novembre 2026", "SUR": "Chambre des représentants · 120 sièges environ · majorité 61",
+    "nz": {"FINIE": "Archive · résultats finals", "H2": "Élections générales en Nouvelle-Zélande · 7 novembre 2026", "SUR": "Chambre des représentants · 120 sièges environ · majorité 61",
            "CHOIX": "Vote affiché", "CARTE": "Carte des circonscriptions de la Nouvelle-Zélande, colorées selon le parti en tête", "CLASSEMENT": "Les circonscriptions"},
-    "tw": {"H2": "Élections locales à Taïwan · 28 novembre 2026", "SUR": "22 maires et chefs de comté",
+    "tw": {"FINIE": "Archive · résultats finals", "H2": "Élections locales à Taïwan · 28 novembre 2026", "SUR": "22 maires et chefs de comté",
            "CHOIX": "Élection affichée", "CARTE": "Carte des municipalités et comtés de Taïwan, colorés selon le parti en tête", "CLASSEMENT": "Les 22 municipalités et comtés"},
-    "es": {"H2": "Élections générales en Espagne · 29 novembre 2026", "SUR": "Congrès des députés · 350 sièges · majorité 176",
+    "es": {"FINIE": "Archive · résultats finals", "H2": "Élections générales en Espagne · 29 novembre 2026", "SUR": "Congrès des députés · 350 sièges · majorité 176",
            "CHOIX": "Chambre affichée", "CARTE": "Carte des 52 circonscriptions (provinces) de l'Espagne, colorées selon le parti en tête", "CLASSEMENT": "Les 52 circonscriptions"},
 }
-# soirées déjà prêtes (module écrit et vérifié) : les autres ne sont ni générées ni dans le sous-menu
+# soirées déjà prêtes (module écrit et vérifié) : les autres ne sont pas générées
 PRETES = {"direct", "bg", "nz", "tw", "es"}
-# soirée « en cours » : celle qu'ouvre l'onglet principal « En direct » (le sous-menu garde toutes les soirées) ;
-# à changer avant chaque vote (6 novembre 2026 : Nouvelle-Zélande, après les États-Unis ; 19 novembre 2026 : Taïwan), avec ARRIVEE de dashboard.js
-COURANTE = "tw"
 BLOCS = ["cb2026", "ab2026", "live", "votes", "loi39"]          # vues qui ont leur propre bloc dans le gabarit (les soirées de DIRECTS prennent « gen »)
 PAGES = list(DIRECTS) + BLOCS          # tirées du gabarit ; « france » et « canada » sont faites à partir de la page Votes Québec (même cadre)
-TITRE = {"direct": "En direct · mi-mandat aux États-Unis", "bg": "En direct · présidentielle en Bulgarie", "nz": "En direct · élections en Nouvelle-Zélande",
-         "tw": "En direct · élections locales à Taïwan", "es": "En direct · élections en Espagne",
+TITRE = {"direct": "Mi-mandat aux États-Unis (2026)", "bg": "Présidentielle en Bulgarie (2026)", "nz": "Élections en Nouvelle-Zélande (2026)",
+         "tw": "Élections locales à Taïwan (2026)", "es": "Élections en Espagne (2026)",
          "cb2026": "Élection en Colombie-Britannique (2026)", "ab2026": "Référendum en Alberta (2026)", "live": "Intentions de vote et simulations", "votes": "Votes Québec", "loi39": "Loi 39"}
 SCRIPTS = {"direct": "en-direct/direct.js", "bg": "en-direct/bulgarie/direct.js", "nz": "en-direct/nouvelle-zelande/direct.js", "tw": "en-direct/taiwan/direct.js",
            "es": "en-direct/espagne/direct.js", "cb2026": "en-direct/cb-2026/direct.js", "ab2026": "en-direct/alberta-2026/direct.js", "live": "votes-quebec/accueil.js", "votes": "votes-quebec/intentions.js", "loi39": "votes-quebec/loi39.js"}
@@ -78,17 +76,12 @@ def page(vue):
         v = re.search(r'data-vue="(\w+)"', attrs).group(1)
         classe = re.search(r'class="([^"]+)"', attrs).group(1)
         # « Votes Québec » (ligne du haut) reste la page courante sur ses simulations (loi 39)
-        courant = ' aria-current="page"' if v == vue or ("sc-sous-tab" not in classe and ((vue == "loi39" and v == "votes") or (vue in DIRECTS and v == "direct"))) else ""
-        href = FICHIER[COURANTE] if v == "direct" and "sc-sous-tab" not in classe else FICHIER[v]
-        return f'<a class="{classe}" href="{href}"{courant}>{contenu}</a>'
+        courant = ' aria-current="page"' if v == vue or ("sc-sous-tab" not in classe and vue == "loi39" and v == "votes") else ""
+        return f'<a class="{classe}" href="{FICHIER[v]}"{courant}>{contenu}</a>'
     s = re.sub(r'<button type="button" role="tab"([^>]*)>(.*?)</button>', onglet, s, flags=re.S)
     s = s.replace('<div class="sc-tabs" role="tablist">', '<div class="sc-tabs">').replace('<div class="sc-sous" role="tablist"', '<div class="sc-sous"')
     # sous-menu du Québec : seulement sur ses pages (intentions de vote, simulations)
     s = re.sub(r"<!-- DEBUT:sous-quebec -->\n(.*?)<!-- FIN:sous-quebec -->\n", (lambda m: m.group(1)) if vue in ("votes", "loi39") else "", s, flags=re.S)
-    # sous-menu « En direct » : seulement sur les soirées
-    s = re.sub(r"<!-- DEBUT:sous-direct -->\n(.*?)<!-- FIN:sous-direct -->\n", (lambda m: m.group(1)) if vue in DIRECTS else "", s, flags=re.S)
-    pas_pretes = {FICHIER[v] for v in DIRECTS if v not in PRETES}
-    s = re.sub(r'      <a class="sc-tab sc-sous-tab" href="([^"]+)".*?</a>\n', lambda m: "" if m.group(1) in pas_pretes else m.group(0), s)
     # barre du haut : seulement le titre de cette page
     for v in PAGES:
         s = re.sub(rf'<span class="t-{v}"( hidden)?>', f'<span class="t-{v}"{"" if v == vue else " hidden"}>', s)

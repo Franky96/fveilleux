@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <style>@view-transition{navigation:auto}@media (prefers-reduced-motion: reduce){@view-transition{navigation:none}}</style>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Outils de Frank — En direct · présidentielle en Bulgarie</title>
+  <title>Outils de Frank — Présidentielle en Bulgarie (2026)</title>
   <script src="topbar.js" defer></script>
   <script src="votes-quebec/anime.js" defer></script>
   <script>
@@ -1171,20 +1171,12 @@ html:not(.vt-theme)::view-transition-new(root){animation:vt-entree .3s ease-out 
 <body>
   <div class="site-top" data-topbar>
     <a href="dashboard.html" class="retour">&#8592; Accueil</a>
-    <p class="titre"><span class="t-loi39" hidden>Simulation · Projet de loi n<sup>o</sup> 39 (2019) × résultats de l'élection du 5 octobre 2026</span><span class="t-live" hidden>Intentions de vote et simulations · accueil</span><span class="t-votes" hidden>Votes Québec · intentions de vote</span><span class="t-direct" hidden>En direct · élections de mi-mandat aux États-Unis du 3 novembre 2026</span><span class="t-bg">En direct · présidentielle en Bulgarie, 2e tour du 1er novembre 2026</span><span class="t-nz" hidden>En direct · élections générales en Nouvelle-Zélande du 7 novembre 2026</span><span class="t-tw" hidden>En direct · élections locales à Taïwan du 28 novembre 2026</span><span class="t-es" hidden>En direct · élections générales en Espagne du 29 novembre 2026</span><span class="t-cb2026" hidden>Anciennes élections · élection générale en Colombie-Britannique du 24 octobre 2026</span><span class="t-ab2026" hidden>Anciennes élections · référendum en Alberta du 19 octobre 2026</span></p>
+    <p class="titre"><span class="t-loi39" hidden>Simulation · Projet de loi n<sup>o</sup> 39 (2019) × résultats de l'élection du 5 octobre 2026</span><span class="t-live" hidden>Intentions de vote et simulations · accueil</span><span class="t-votes" hidden>Votes Québec · intentions de vote</span><span class="t-direct" hidden>Anciennes élections · élections de mi-mandat aux États-Unis du 3 novembre 2026</span><span class="t-bg">Anciennes élections · présidentielle en Bulgarie, 2e tour du 1er novembre 2026</span><span class="t-nz" hidden>Anciennes élections · élections générales en Nouvelle-Zélande du 7 novembre 2026</span><span class="t-tw" hidden>Anciennes élections · élections locales à Taïwan du 28 novembre 2026</span><span class="t-es" hidden>Anciennes élections · élections générales en Espagne du 29 novembre 2026</span><span class="t-cb2026" hidden>Anciennes élections · élection générale en Colombie-Britannique du 24 octobre 2026</span><span class="t-ab2026" hidden>Anciennes élections · référendum en Alberta du 19 octobre 2026</span></p>
   </div>
 
   <!-- Choix du mode de scrutin (d'autres modes viendront s'ajouter ici) + résultats en direct (temporaire) -->
   <nav class="scrutins" aria-label="Pages de la section">
     <div class="sc-tabs">
-      <!-- « En direct » : soirées de vote (en ce moment : les élections de novembre 2026, une page par vote dans le sous-menu « sous-direct »), à gauche de l'Accueil -->
-      <div class="sc-groupe" role="presentation">
-        <div class="sc-groupe-btns">
-          <a class="sc-tab sc-live" href="en-direct-taiwan.html" aria-current="page">
-            <b><i class="sc-dot" aria-hidden="true"></i>En direct</b><small>Élections de novembre 2026</small>
-          </a>
-        </div>
-      </div>
       <div class="sc-groupe" role="presentation">
         <div class="sc-groupe-btns">
           <a class="sc-tab" href="intentions-simulations.html">
@@ -1230,15 +1222,6 @@ html:not(.vt-theme)::view-transition-new(root){animation:vt-entree .3s ease-out 
         </div>
       </div>
     </div>
-    <!-- sous-menu « En direct » : une page par soirée, dans l'ordre des dates (en-direct.html = États-Unis) -->
-    <div class="sc-sous" aria-label="En direct">
-      <span class="sc-sous-titre">Novembre 2026</span>
-      <a class="sc-tab sc-sous-tab" href="en-direct-bulgarie.html" aria-current="page"><b>Bulgarie</b><small>1er nov. · présidentielle, 2e tour</small></a>
-      <a class="sc-tab sc-sous-tab" href="en-direct.html"><b>États-Unis</b><small>3 nov. · mi-mandat</small></a>
-      <a class="sc-tab sc-sous-tab" href="en-direct-nouvelle-zelande.html"><b>Nouvelle-Zélande</b><small>7 nov. · élections générales</small></a>
-      <a class="sc-tab sc-sous-tab" href="en-direct-taiwan.html"><b>Taïwan</b><small>28 nov. · élections locales</small></a>
-      <a class="sc-tab sc-sous-tab" href="en-direct-espagne.html"><b>Espagne</b><small>29 nov. · élections générales</small></a>
-    </div>
   </nav>
   <script>
     // bandes d'onglets : quand les onglets dépassent, défilement à la molette et en glissant à la souris (au doigt, c'est natif),
@@ -1278,7 +1261,7 @@ html:not(.vt-theme)::view-transition-new(root){animation:vt-entree .3s ease-out 
     <div class="lv-wrap">
       <header class="lv-head">
         <div>
-          <span class="live-badge archive">Soirée terminée · résultats définitifs</span>
+          <span class="live-badge archive">Archive · résultats finals</span>
           <h2>Présidentielle en Bulgarie · 2e tour · 1er novembre 2026</h2>
           <p class="lv-etat" id="lvEtat" aria-live="polite">Chargement…</p>
           <p class="lv-heures" id="lvHeures" hidden></p>

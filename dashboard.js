@@ -34,7 +34,7 @@ const GROUPES = [
   ]},
   { nom: 'Politique et monde', ic: '🌎', c: '--c-pol', pages: [
     ['intentions-simulations.html', '🗳️', 'Intentions de vote et simulations', 'Sondages, projections et soirées électorales', 'votes-quebec', [
-      ['Section', [['intentions-simulations.html', 'Accueil', 'votes-quebec'], ['en-direct.html', 'En direct', 'votes-quebec']]],
+      ['Section', [['intentions-simulations.html', 'Accueil', 'votes-quebec']]],
       ['Québec', [['votes-quebec.html', 'Québec', 'votes-quebec'], ['loi39.html', 'Loi 39', 'votes-quebec']]],
       ['Amérique', [['votes-alberta.html', 'Alberta', 'votes-quebec'], ['votes-canada.html', 'Canada', 'votes-quebec'], ['votes-usa.html', 'États-Unis', 'votes-quebec']]],
       ['Europe', [['votes-france.html', 'France', 'votes-quebec'], ['votes-allemagne.html', 'Allemagne', 'votes-quebec'], ['votes-suisse.html', 'Suisse', 'votes-quebec'], ['votes-royaume-uni.html', 'Royaume-Uni', 'votes-quebec']]]]],
@@ -62,7 +62,7 @@ const GROUPES = [
 
 /* ---------- page d'arrivée d'une section, quand elle n'est pas sa page habituelle (ligne et raccourci) :
    ex. { 'intentions-simulations.html': 'en-direct.html' } (utilisé le soir du 3 novembre 2026, retiré : la pastille « En direct » suffit) ---------- */
-const ARRIVEE = { 'en-direct.html': 'en-direct-taiwan.html' };   // « En direct » ouvre la soirée en cours (COURANTE de votes-quebec/outils/pages.py)
+const ARRIVEE = {};   // vide depuis le 16 décembre 2026 : plus de page « En direct » (soirées dans « Anciennes élections »)
 const arrivee = h => ARRIVEE[h] || h;
 
 /* ---------- ce que la personne peut voir : permission de la page (ou d'une de ses sous-pages), hors sections archivées ---------- */
@@ -135,7 +135,7 @@ addEventListener('keydown', e => { if (e.key === '/' && !/INPUT|TEXTAREA/.test(d
 let APERCUS = {};
 const DESC = { 'pt6a21.html': 'Simulateur 3D du turbopropulseur : coupe, flux, démarrage et instruments', 'votes-quebec.html': 'Intentions de vote, carte des 127 circonscriptions et simulation Loi 39',
   'arinc429.html': 'Décodeur de mots de 32 bits', 'helice.html': 'Régulateur, drapeau et inversion, en 3D', 'loi39.html': 'Mode mixte compensatoire régional, simulé', 'csdb.html': 'Décodeur CSDB', 'en-direct.html': 'Soirées électorales en direct' };
-const EMO = { 'pt6a21.html': '🛩️', 'helice.html': '💨', 'arinc429.html': '🔢', 'csdb.html': '📶', 'loi39.html': '⚖️', 'votes-quebec.html': '🗳️', 'en-direct.html': '🔴' };
+const EMO = { 'pt6a21.html': '🛩️', 'helice.html': '💨', 'arinc429.html': '🔢', 'csdb.html': '📶', 'loi39.html': '⚖️', 'votes-quebec.html': '🗳️' };
 const NOMS = { 'votes-quebec.html': 'Votes Québec', 'votes-alberta.html': 'Votes Alberta', 'votes-canada.html': 'Votes Canada', 'votes-usa.html': 'Votes États-Unis', 'votes-france.html': 'Votes France',
   'votes-allemagne.html': 'Votes Allemagne', 'votes-suisse.html': 'Votes Suisse', 'votes-royaume-uni.html': 'Votes Royaume-Uni' };
 const INFOS = {};

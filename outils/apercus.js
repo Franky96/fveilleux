@@ -105,7 +105,7 @@ const REGLAGES = {
   'csdb.html': { attente: 500, defile: 0, cadre: ['.tb2-rangee', '.csdb-container'], pendant: async pg => { await pg.fill('#hex-input', '').catch(() => {}); await tape(pg, '#hex-input', '10 81 50 92 18 00', 140); await clic(pg, '#decode-btn'); } },
   'qr-transfer.html': { attente: 800, defile: 0, cadre: ['.hero', '.mode-btn'] },
   'shape-transfer.html': { attente: 800, defile: 0, cadre: ['.hero', '.mode-btn'] },
-  'intentions-simulations.html': { attente: 0, defile: 0 }, 'loi39.html': { attente: 200, defile: 0 }, 'en-direct.html': { attente: 800, defile: 0 },
+  'intentions-simulations.html': { attente: 0, defile: 0 }, 'loi39.html': { attente: 200, defile: 0 },
   'votes-alberta.html': votes(), 'votes-canada.html': votes(undefined, undefined, 1500), 'votes-usa.html': votes(undefined, undefined, 1500),
   'votes-france.html': votes('#vfCands', ['#vfCands', '#viEvol']), 'votes-allemagne.html': votes(), 'votes-suisse.html': votes(), 'votes-royaume-uni.html': votes(),
   '7wonders.html': jeu(['Frank', 'Julie', 'Alex']), 'flip7.html': jeu(['Frank', 'Julie']), 'qwirkle.html': jeu(['Frank', 'Julie']),
