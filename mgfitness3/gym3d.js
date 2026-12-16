@@ -663,6 +663,22 @@
     CIBLE = g; DECOS[d.type](d); CIBLE = null;
   });
 
+  /* ---------- poteaux d'acier des plans, gainés de mousse comme dans un gym ; ils montent avec les murs et s'abaissent en vue Plan ---------- */
+  const matPoteau = std('#2a2830', { metalness: 0.35, roughness: 0.5 });
+  (P.poteaux || []).forEach((pt, i) => P.niveaux.forEach(n => {
+    if (pt.niveaux && !pt.niveaux.includes(n.id)) return;
+    const pieces = [];
+    const morceau = (l, y0, y1, mat) => {
+      const geo = new T.BoxGeometry(l, y1 - y0, l); geo.translate(0, (y1 - y0) / 2, 0);
+      const me = new T.Mesh(geo, mat); me.position.set(pt.x, y0, pt.z); me.castShadow = me.receiveShadow = true; NIVG[n.id].add(me); obstacles.push(me); pieces.push({ me, y0, y1 });
+    };
+    morceau(0.2, 0, n.hauteur, matPoteau);   // poteau carré de 20 cm
+    morceau(0.36, 0, 1.8, M.mousse);         // protecteur de mousse
+    morceau(0.366, 1.5, 1.58, M.violet);     // bande violette
+    murs.set(`poteau-${n.id}-${i}`, { niveau: n.id, pieces, decos: new T.Group(), led: null, fixe: true, L: 0.36, p: { x: pt.x - 0.18, z: pt.z }, u: { x: 1, z: 0 }, n: { x: 0, z: 1 },
+      Ht: n.hauteur, h: n.hauteur, hv: -1, tol: 0, t0: 0.6 + i * 0.25 });
+  }));
+
   /* ---------- appareils et mobilier ---------- */
   const machines = [], cibles = [];
   const ordreZone = new Map(P.zones.map((z, i) => [z.id, i]));
@@ -935,8 +951,8 @@
     const k = 1 - Math.exp(-dt * 7);
     for (const m of murs.values()) {
       if (!NIVG[m.niveau].visible) continue;
-      let coupe = planActif;
-      if (!coupe) { const sc = (cam.position.x - m.p.x) * m.n.x + (cam.position.z - m.p.z) * m.n.z, st = (c.x - m.p.x) * m.n.x + (c.z - m.p.z) * m.n.z;
+      let coupe = planActif;   // un poteau (fixe) n'est jamais coupé : il est trop mince pour cacher la vue
+      if (!coupe && !m.fixe) { const sc = (cam.position.x - m.p.x) * m.n.x + (cam.position.z - m.p.z) * m.n.z, st = (c.x - m.p.x) * m.n.x + (c.z - m.p.z) * m.n.z;
         if (sc * st < 0) { const k2 = sc / (sc - st), ix = cam.position.x + (c.x - cam.position.x) * k2, iz = cam.position.z + (c.z - cam.position.z) * k2;   // où la ligne de vue croise le mur
           const ui = (ix - m.p.x) * m.u.x + (iz - m.p.z) * m.u.z, ut = (c.x - m.p.x) * m.u.x + (c.z - m.p.z) * m.u.z;
           coupe = (ui > -m.tol && ui < m.L + m.tol) || (ut > -m.tol && ut < m.L + m.tol); } }
@@ -946,6 +962,7 @@
       m.hv = h;
       for (const p of m.pieces) { const haut = Math.min(p.y1, h); if (haut <= p.y0 + 0.002) p.me.visible = false; else { p.me.visible = true; p.me.scale.y = (haut - p.y0) / (p.y1 - p.y0); } }
       if (m.led) m.led.position.y = h + 0.015;
+      if (m.fixe) rendu.shadowMap.needsUpdate = true;   // un poteau projette une ombre : elle suit sa hauteur
       for (const d of m.decos.children) d.visible = h >= d.userData.haut - 0.02;
     }
   };

@@ -9,6 +9,7 @@
    Murs : « de » et « a » sur l'axe du mur ; portes et passages en coordonnée x (mur horizontal) ou z (mur vertical).
      Porte : cote = côté où s'ouvre le battant (1 : côté +z d'un mur horizontal, côté -x d'un mur vertical ; -1 : l'autre),
              charniere = 'de' ou 'a' (bout de l'ouverture où est la charnière).
+   Poteaux : centre (x, z) d'un poteau d'acier, dessiné aux deux étages (ou seulement à ceux de « niveaux »).
    rot des appareils : en degrés, la direction où « regarde » l'appareil (0 = vers le fond (+z), 180 = vers la rue,
      90 = vers la droite (+x), -90 = vers la gauche).
    vue des zones : az = angle de la caméra autour de la zone (0 = caméra côté fond, 180 = côté rue, 90 = côté droit),
@@ -50,7 +51,7 @@ window.MGF_PLAN = {
     { id: 'r-escA', niveau: 'rdc', de: [1.34, 1.92], a: [1.34, 5.6], type: 'int' },
     { id: 'r-escA2', niveau: 'rdc', de: [0, 5.6], a: [1.34, 5.6], type: 'int' },
     { id: 'r-bureaux', niveau: 'rdc', de: [11.37, 0], a: [11.37, 14.77], type: 'int', teinte: 'violet',
-      portes: [{ de: 2.25, a: 3.05, cote: 1, charniere: 'a' }, { de: 5.98, a: 6.78, cote: 1, charniere: 'a' }, { de: 7.02, a: 7.82, cote: 1, charniere: 'de' }, { de: 10.95, a: 11.75, cote: 1, charniere: 'de' }] },
+      portes: [{ de: 2.25, a: 3.05, cote: -1, charniere: 'a' }, { de: 5.98, a: 6.78, cote: -1, charniere: 'a' }, { de: 7.02, a: 7.82, cote: -1, charniere: 'de' }, { de: 10.95, a: 11.75, cote: -1, charniere: 'de' }] },
     { id: 'r-bur1', niveau: 'rdc', de: [11.37, 3.13], a: [15.14, 3.13], type: 'int' },
     { id: 'r-bur2', niveau: 'rdc', de: [11.37, 6.9], a: [15.14, 6.9], type: 'int' },
     { id: 'r-bur3', niveau: 'rdc', de: [11.37, 10.8], a: [15.14, 10.8], type: 'int' },
@@ -66,20 +67,19 @@ window.MGF_PLAN = {
     { id: 's-fond', niveau: 'ss', de: [0, 18.05], a: [25.5, 18.05], type: 'ext' },
     { id: 's-droite', niveau: 'ss', de: [25.5, 0], a: [25.5, 18.05], type: 'ext' },
     { id: 's-mitoyen', niveau: 'ss', de: [15.14, 0], a: [15.14, 18.05], type: 'mitoyen', teinte: 'sombre', passages: [[13.0, 14.5]] },
-    { id: 's-escA', niveau: 'ss', de: [1.34, 2.05], a: [1.34, 6.95], type: 'int' },
-    { id: 's-escA2', niveau: 'ss', de: [0, 6.95], a: [1.34, 6.95], type: 'int', portes: [{ de: 0.25, a: 1.2, cote: -1, charniere: 'de' }] },
-    { id: 's-escB', niveau: 'ss', de: [2.0, 16.62], a: [5.75, 16.62], type: 'int' },
+    { id: 's-escA', niveau: 'ss', de: [1.34, 2.05], a: [1.34, 6.95], type: 'int', portes: [{ de: 6.0, a: 6.89, cote: 1, charniere: 'a' }] },   // PT-A
+    { id: 's-escA2', niveau: 'ss', de: [0, 6.95], a: [1.34, 6.95], type: 'int' },
+    { id: 's-escB', niveau: 'ss', de: [2.0, 16.62], a: [6.88, 16.62], type: 'int', portes: [{ de: 5.84, a: 6.76, cote: 1, charniere: 'a' }] },
     { id: 's-escB2', niveau: 'ss', de: [2.0, 16.62], a: [2.0, 18.05], type: 'int' },
-    { id: 's-escB3', niveau: 'ss', de: [5.75, 16.62], a: [5.75, 18.05], type: 'int', portes: [{ de: 16.75, a: 17.65, cote: -1, charniere: 'a' }] },
     { id: 's-cabines', niveau: 'ss', de: [6.88, 14.86], a: [15.14, 14.86], type: 'int',
       portes: [{ de: 6.97, a: 7.87, cote: 1, charniere: 'de' }, { de: 9.95, a: 10.85, cote: 1, charniere: 'a' }, { de: 11.08, a: 11.98, cote: 1, charniere: 'de' }, { de: 14.02, a: 14.92, cote: 1, charniere: 'a' }] },
     { id: 's-cab0', niveau: 'ss', de: [6.88, 14.86], a: [6.88, 18.05], type: 'int' },
     { id: 's-cab1', niveau: 'ss', de: [8.83, 14.86], a: [8.83, 18.05], type: 'int' },
     { id: 's-cab2', niveau: 'ss', de: [10.95, 14.86], a: [10.95, 18.05], type: 'int' },
     { id: 's-cab3', niveau: 'ss', de: [13.0, 14.86], a: [13.0, 18.05], type: 'int' },
-    { id: 's-escC', niveau: 'ss', de: [24.15, 2.0], a: [24.15, 7.1], type: 'int' },
-    { id: 's-escC2', niveau: 'ss', de: [24.15, 7.1], a: [25.5, 7.1], type: 'int', portes: [{ de: 24.42, a: 25.3, cote: -1, charniere: 'a' }] },
-    { id: 's-escD', niveau: 'ss', de: [20.35, 16.62], a: [25.5, 16.62], type: 'int', portes: [{ de: 24.45, a: 25.3, cote: -1, charniere: 'a' }] },
+    { id: 's-escC', niveau: 'ss', de: [24.15, 2.0], a: [24.15, 7.1], type: 'int', portes: [{ de: 6.16, a: 7.04, cote: -1, charniere: 'a' }] },   // PT-B
+    { id: 's-escC2', niveau: 'ss', de: [24.15, 7.1], a: [25.5, 7.1], type: 'int' },
+    { id: 's-escD', niveau: 'ss', de: [20.35, 16.62], a: [25.5, 16.62], type: 'int', portes: [{ de: 24.4, a: 25.3, cote: 1, charniere: 'a' }] },
     { id: 's-escD2', niveau: 'ss', de: [20.35, 16.62], a: [20.35, 18.05], type: 'int' },
   ],
 
@@ -90,6 +90,9 @@ window.MGF_PLAN = {
     { id: 'C', bas: [24.79, 6.2], haut: [24.79, 2.1], larg: 1.1 },
     { id: 'D', bas: [23.6, 17.3], haut: [20.5, 17.3], larg: 1.18 },
   ],
+
+  /* poteaux d'acier : sur les plans, aux mêmes endroits aux deux étages, sur la ligne du milieu du gym */
+  poteaux: [{ x: 7.62, z: 6.04 }, { x: 7.62, z: 12.0 }],
 
   /* décor accroché aux murs ; face = direction vers laquelle il est tourné */
   decors: [
@@ -184,7 +187,7 @@ window.MGF_PLAN = {
     { type: 'lavabo', zone: 'toilette', x: 12.9, z: 17.62, rot: 180 },
     // Vestiaires (sous-sol) : 20 + 22 + 22 casiers, bancs, quatre cabines toilette-lavabo-douche
     { type: 'casiers', zone: 'vestiaires', x: 0.42, z: 15.75, rot: 90, long: 4.1, colonnes: 10, rangees: 2 },
-    { type: 'banquette', zone: 'vestiaires', x: 1.08, z: 15.75, rot: 90, long: 3.4 },
+    { type: 'banquette', zone: 'vestiaires', x: 0.9, z: 15.75, rot: 90, long: 3.4 },
     { type: 'casiers', zone: 'vestiaires', x: 3.85, z: 13.8, rot: 0, long: 3.5, colonnes: 11, rangees: 2 },
     { type: 'banquette', zone: 'vestiaires', x: 3.85, z: 14.33, rot: 0, long: 3.1 },
     { type: 'casiers', zone: 'vestiaires', x: 3.85, z: 16.37, rot: 180, long: 3.5, colonnes: 11, rangees: 2 },
