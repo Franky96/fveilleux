@@ -69,14 +69,16 @@ const memo = {};
 const equipe = abr => memo[abr] || (memo[abr] = json(`hockey/donnees/${abr}.json`));
 
 // réglages de la liste (gardés pour la visite)
-const reg = { tri: 'classement', q: '' };
+const reg = { tri: 'ligue', q: '' };
 try { Object.assign(reg, JSON.parse(sessionStorage.getItem('hockey.liste')) || {}); reg.q = ''; } catch (e) {}
+if (!['ligue', 'conference', 'division', 'wildcard'].includes(reg.tri)) reg.tri = reg.tri === 'divisions' ? 'division' : 'ligue';
+const VUES = [['ligue', 'Ligue'], ['conference', 'Conférences'], ['division', 'Divisions'], ['wildcard', 'Wild card']];
 
 // ================= liste des équipes =================
 function ligneEquipe(e, rangAff) {
   const [dv, dd, ddp] = e.dix;
   const serie = e.serie ? `<b class="serie-${e.serie[0] === 'W' ? 'V' : e.serie[0] === 'L' ? 'D' : 'DP'}">${e.serie[0] === 'W' ? 'V' : e.serie[0] === 'L' ? 'D' : 'DP'}${e.serie.slice(1)}</b>` : '<b>–</b>';
-  return `<div class="eq">
+  return `<div class="eq${e.rang.wc <= 2 ? ' series' : ''}${FAV.includes(e.abr) ? ' fav' : ''}">
     <span class="rg">${rangAff ?? ''}</span>
     ${boutonEtoile(e.abr) || '<span></span>'}
     ${logo(e.abr, 'logo')}
@@ -90,37 +92,48 @@ function ligneEquipe(e, rangAff) {
 }
 const parClassement = (a, b) => a.rang.ligue - b.rang.ligue;
 
+// une équipe = une rangée ; les favoris restent à leur place et sont aussi épinglés en logos tout en haut
+const groupe = (titre, l, rang, apres = '') => l.length ? `<div class="groupe">${titre ? `<h3>${titre}</h3>` : ''}<div class="liste">${l.map(e => ligneEquipe(e, rang(e))).join('')}${apres}</div></div>` : '';
+const coupure = '<div class="coupure"><span>Ligne des séries</span></div>';
+
 function listeEquipes() {
   document.title = 'Hockey — Outils de Frank';
   const q = reg.q.trim().toLowerCase();
   const filtre = e => !q || (e.nom + ' ' + e.abr + ' ' + e.ville).toLowerCase().includes(q);
   const toutes = E.equipes.filter(filtre);
-  const fav = toutes.filter(e => FAV.includes(e.abr)).sort(parClassement);
-  const autres = toutes.filter(e => !FAV.includes(e.abr));
+  const favs = CONNECTE ? FAV.map(a => E.equipes.find(e => e.abr === a)).filter(Boolean) : [];
   let blocs = '';
-  if (fav.length) blocs += `<div class="groupe"><h3><span class="etoile-t">★</span>Mes favoris</h3><div class="liste">${fav.map(e => ligneEquipe(e, e.rang.ligue)).join('')}</div></div>`;
-  if (reg.tri === 'divisions') {
-    for (const conf of ['Eastern', 'Western']) for (const div of Object.keys(DIV)) {
-      const l = autres.filter(e => e.div === div && e.conf === conf).sort((a, b) => a.rang.div - b.rang.div);
-      if (l.length) blocs += `<div class="groupe"><h3>${DIV[div]} <span class="petit">· ${CONF[conf]}</span></h3><div class="liste">${l.map(e => ligneEquipe(e, e.rang.div)).join('')}</div></div>`;
+  if (reg.tri === 'ligue') blocs = groupe('', [...toutes].sort(parClassement), e => e.rang.ligue);
+  else for (const conf of ['Eastern', 'Western']) {
+    const dc = toutes.filter(e => e.conf === conf);
+    const divs = Object.keys(DIV).filter(d => E.equipes.some(e => e.div === d && e.conf === conf));
+    if (reg.tri === 'conference') blocs += groupe(`Association de l'${CONF[conf]}`, dc.sort((a, b) => a.rang.conf - b.rang.conf), e => e.rang.conf);
+    else if (reg.tri === 'division') for (const div of divs)
+      blocs += groupe(`${DIV[div]} <span class="petit">· ${CONF[conf]}</span>`, dc.filter(e => e.div === div).sort((a, b) => a.rang.div - b.rang.div), e => e.rang.div);
+    else {
+      let s = '';
+      for (const div of divs) s += groupe(`${DIV[div]} <span class="petit">· top 3</span>`, dc.filter(e => e.div === div && !e.rang.wc).sort((a, b) => a.rang.div - b.rang.div), e => e.rang.div);
+      const wc = dc.filter(e => e.rang.wc).sort((a, b) => a.rang.wc - b.rang.wc);
+      const dedans = wc.filter(e => e.rang.wc <= 2), dehors = wc.filter(e => e.rang.wc > 2);
+      s += groupe(`Wild card <span class="petit">· ${CONF[conf]}</span>`, dedans, e => 'WC' + e.rang.wc, (dedans.length && dehors.length ? coupure : '') + dehors.map(e => ligneEquipe(e, e.rang.wc)).join(''));
+      if (s) blocs += `<section class="conf"><h2 class="conf-t">Association de l'${CONF[conf]}</h2>${s}</section>`;
     }
-  } else {
-    const l = reg.tri === 'alpha' ? [...autres].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')) : [...autres].sort(parClassement);
-    if (l.length) blocs += `<div class="groupe">${fav.length ? '<h3>Toutes les équipes</h3>' : ''}<div class="liste">${l.map(e => ligneEquipe(e, reg.tri === 'alpha' ? '' : e.rang.ligue)).join('')}</div></div>`;
   }
-  if (!fav.length && !autres.length) blocs = '<p class="vide">Aucune équipe ne correspond.</p>';
+  if (!toutes.length) blocs = '<p class="vide">Aucune équipe ne correspond.</p>';
+  const epingles = favs.length ? `<nav class="favs" aria-label="Mes favoris">${favs.map(e => `<a href="#${e.abr}" title="${esc(e.nom)}">${logo(e.abr, 'logo')}<span class="etoile-t" aria-hidden="true">★</span><span class="sr">${esc(e.nom)}</span></a>`).join('')}</nav>` : '';
   const saison = String(E.saison).slice(0, 4) + '-' + String(E.saison).slice(4);
   const actif = document.activeElement && document.activeElement.id === 'q';
   app.innerHTML = `
     <div class="entete">
-      <div><h2>Les 32 équipes</h2><p>Saison ${saison} · classement du ${dateFr(E.maj)}${CONNECTE ? ' · ☆ pour garder une équipe en haut de la liste' : ''}</p></div>
+      <div><h2>Les 32 équipes</h2><p>Saison ${saison} · classement du ${dateFr(E.maj)} · <span class="legende-series">en position de séries</span>${CONNECTE && !favs.length ? ' · ☆ pour épingler une équipe ici' : ''}</p></div>
       <div class="outils">
         <input id="q" class="cherche" type="search" placeholder="Chercher une équipe" value="${esc(reg.q)}" aria-label="Chercher une équipe">
         <div class="seg" role="group" aria-label="Ordre">
-          ${[['classement', 'Classement'], ['divisions', 'Divisions'], ['alpha', 'A → Z']].map(([k, t]) => `<button type="button" data-tri="${k}" aria-pressed="${reg.tri === k}">${t}</button>`).join('')}
+          ${VUES.map(([k, t]) => `<button type="button" data-tri="${k}" aria-pressed="${reg.tri === k}">${t}</button>`).join('')}
         </div>
       </div>
     </div>
+    ${epingles}
     ${blocs}
     ${nuageLigue()}`;
   const champ = $('#q');

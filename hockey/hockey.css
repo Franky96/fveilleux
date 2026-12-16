@@ -50,6 +50,21 @@ a{color:var(--accent)}
 .groupe h3{font-size:18px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:0 0 8px;display:flex;align-items:center;gap:8px}
 .groupe h3 .etoile-t{color:var(--but)}
 .liste{display:grid;gap:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* favoris épinglés : juste les logos, avec une étoile */
+.favs{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.favs a{position:relative;display:grid;place-items:center;width:68px;height:56px;background:var(--panel);border:1px solid var(--line);border-radius:14px;transition:border-color .15s,transform .15s}
+.favs a:hover{border-color:var(--but);transform:translateY(-2px)}
+.favs .logo{width:48px;height:36px;object-fit:contain}
+.favs .etoile-t{position:absolute;top:-7px;right:-6px;font-size:16px;line-height:1;color:var(--but);text-shadow:0 0 0 var(--bg),0 1px 3px var(--bg)}
+/* en position de séries : barre à gauche ; favori : étoile dorée déjà dans la rangée */
+.eq.series{box-shadow:inset 3px 0 0 var(--accent)}
+.legende-series{white-space:nowrap}
+.legende-series::before{content:"";display:inline-block;width:3px;height:12px;border-radius:2px;background:var(--accent);margin-right:6px;vertical-align:-1px}
+.coupure{display:flex;align-items:center;gap:10px;color:var(--mauvais);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;margin:2px 0}
+.coupure::before,.coupure::after{content:"";flex:1;border-top:2px dashed var(--mauvais);opacity:.6}
+.conf{margin:0 0 26px}
+.conf-t{font-size:22px;margin:0 0 10px}
 .eq{display:grid;grid-template-columns:28px 34px 44px minmax(0,1fr) repeat(5,auto);align-items:center;gap:10px;padding:8px 12px 8px 8px;
   background:var(--panel);border:1px solid var(--line);border-radius:12px;transition:border-color .15s,transform .15s}
 .eq:hover{border-color:var(--line2)}
@@ -63,7 +78,7 @@ a{color:var(--accent)}
 .eq{position:relative}
 .eq .etoile{position:relative;z-index:1}
 .eq a.nom b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.eq a.nom small{color:var(--muted);font-size:12.5px}
+.eq a.nom small{color:var(--muted);font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .eq .c{text-align:right;min-width:44px}
 .eq .c b{display:block;font:600 19px/1.1 var(--f-display)}
 .eq .c small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.05em}
