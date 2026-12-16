@@ -9,6 +9,7 @@ a changé (sinon rien n'est écrit). Seulement la bibliothèque standard : relan
 Usage : /usr/bin/python3 canada.py [--force]   (dans le dossier outils/)
 """
 import html, json, os, re, sys, time, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 
 def verifie(page):
@@ -35,8 +36,14 @@ def get(url):
     # --cache : garde les pages dans brut/ (essais locaux sans retélécharger les 343 fiches)
     f = os.path.join(ICI, "brut", "pages", re.sub(r"\W", "_", url)) if "--cache" in sys.argv else None
     if f and os.path.exists(f): return open(f, encoding="utf-8").read()
-    with urllib.request.urlopen(urllib.request.Request(url, headers=HDR), timeout=60) as r:
-        s = r.read().decode("utf-8", "ignore")
+    for k in range(3):   # une fiche qui ne répond pas ne doit pas faire échouer toute la projection
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=HDR), timeout=40) as r:
+                s = r.read().decode("utf-8", "ignore")
+            break
+        except Exception:
+            if k == 2: raise
+            time.sleep(5 * (k + 1))
     if f: os.makedirs(os.path.dirname(f), exist_ok=True); open(f, "w", encoding="utf-8").write(s)
     return s
 
@@ -112,9 +119,17 @@ if len(act) != 343: raise SystemExit(f"{len(act)} députés lus sur la carte (34
 liste = get("https://qc125.com/canada/districts.htm")
 liens = list(dict.fromkeys(re.findall(r"href='https://qc125.com/canada/(\d{5})f\.htm'", liste)))
 if len(liens) != 343: raise SystemExit(f"{len(liens)} circonscriptions dans la liste (343 attendues)")
+# 343 fiches : lues quatre à la fois (une à une, elles dépassaient les 30 minutes du pipeline le 15 décembre 2026)
+def fiche(num):
+    page = get(f"https://qc125.com/canada/{num}f.htm")
+    if "--cache" not in sys.argv: time.sleep(0.4)
+    return page
+t0 = time.time()
+with ThreadPoolExecutor(4) as ex: pages = dict(zip(liens, ex.map(fiche, liens)))
+print(f"{len(pages)} fiches lues en {time.time() - t0:.0f} s", flush=True)
 circ, erreurs = {}, []
 for num in liens:
-    page = get(f"https://qc125.com/canada/{num}f.htm")
+    page = pages[num]
     i = page.find("<svg id='ridinghisto")
     svg = page[i: page.find("</svg>", i)]
     cols = {}
@@ -135,7 +150,6 @@ for num in liens:
         if m5: e25[lab] = float(m5[1].replace(",", "."))
     if not 90 <= sum(v[0] for v in s.values()) <= 110 or not 90 <= sum(e25.values()) <= 101: erreurs.append(f"{num} {s} {e25}")
     circ[num] = {"s": dict(sorted(s.items(), key=lambda kv: -kv[1][0])), "e25": dict(sorted(e25.items(), key=lambda kv: -kv[1])), "act": act[num]}
-    if "--cache" not in sys.argv: time.sleep(0.4)
 if erreurs: raise SystemExit("Fiches Qc125 illisibles, projection.json inchangé :\n" + "\n".join(erreurs[:20]))
 json.dump({"source": "Qc125 (qc125.com/canada)", "maj": maj, "national": national, "regions": regions, "circ": circ},
           open(SORTIE, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))

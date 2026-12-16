@@ -11,16 +11,25 @@ douteuse (trop peu de membres), le script se termine en erreur et le fichier res
 import datetime, html, json, os, re, sys, time, urllib.parse, urllib.request
 
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36", "Accept-Language": "fr,en;q=0.8"}
+# Wikimedia refuse (429 « We suspect this request is automated ») un faux navigateur venu des serveurs de GitHub :
+# sa politique demande un User-Agent de robot qui nomme le site (13-14 décembre 2026, France, Suisse, Alberta).
+UA_WIKI = {"User-Agent": "fveilleuxBot/1.0 (https://fveilleux.com)", "Accept-Language": "fr,en;q=0.8"}
 
 
-def lire(url, essais=3):
+def lire(url, essais=4):
+    wiki_ = "wikipedia.org" in url or "wikimedia.org" in url or "wikidata.org" in url
     for k in range(essais):
         try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA_WIKI if wiki_ else UA), timeout=60) as r:
                 return r.read().decode("utf-8", "replace")
-        except Exception:
+        except Exception as e:
             if k == essais - 1: raise
-            time.sleep(3 * (k + 1))
+            attente = 3 * (k + 1)
+            if getattr(e, "code", None) == 429:   # trop de requêtes : attendre ce que le serveur demande (au plus 60 s)
+                try: attente = max(attente, min(60, int(e.headers.get("Retry-After", "0"))))
+                except (TypeError, ValueError): attente = max(attente, 20)
+                attente = max(attente, 10)
+            time.sleep(attente)
 
 
 def wiki(page, langue="fr"):

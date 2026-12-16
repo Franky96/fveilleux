@@ -20,7 +20,7 @@ dans `docs/en-direct.md`.
   - `equilibre.js` : hauteurs de la ligne du haut ;
   - `hemicycle.js` : hémicycles ;
   - `anneau.js` : anneaux des sièges.
-- **Données** : chaque endroit a ses scripts Python dans `votes-<endroit>/outils/`, relancés par le pipeline « Votes Québec · données Qc125 » toutes les 3 heures (la date de vérification n'est publiée qu'une fois par jour au plus, même si le pipeline tourne plus souvent).
+- **Données** : chaque endroit a ses scripts Python dans `votes-<endroit>/outils/`, relancés par le pipeline « Votes Québec · données Qc125 » toutes les 3 heures (la date de vérification n'est publiée qu'une fois par jour au plus, même si le pipeline tourne plus souvent). Pièges connus (16 décembre 2026) : Wikipédia refuse (HTTP 429) les requêtes venues de GitHub avec un faux navigateur, donc `gouv_commun.py` s'identifie comme le robot du site (« fveilleuxBot/1.0 (https://fveilleux.com) ») et attend après un 429 ; `canada.py` lit les 343 fiches de circonscription Qc125 à 4 en parallèle et est borné à 12 minutes (`timeout 720`), sinon une nouvelle projection fédérale faisait dépasser les 30 minutes du travail et annulait tout le pipeline.
 - **Loi 39** : `votes-quebec/loi39.js`, `loi39.css` et `fragment.html` sont générés depuis `outils/page.author.html` par `outils/build_site.py`.
 - **Votes Québec, ajouts récents** :
   - carte actuelle avec le député et sa photo (`deputes.py`, `api/photo-depute.php`) ;

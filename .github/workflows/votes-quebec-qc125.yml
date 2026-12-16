@@ -53,7 +53,7 @@ jobs:
           (cd ../../votes-france/outils && python3 assemblee_fr.py) || echo "::warning::Assemblée nationale non mise à jour"
           # Votes Canada : sondages fédéraux et projection Qc125 (les 343 fiches ne sont relues que si Qc125 a publié une nouvelle projection)
           (cd ../../votes-canada/outils && python3 sondages_ca.py) || echo "::warning::Sondages fédéraux non mis à jour"
-          (cd ../../votes-canada/outils && python3 canada.py) || echo "::warning::Projection fédérale Qc125 non mise à jour"
+          (cd ../../votes-canada/outils && timeout 720 python3 canada.py) || echo "::warning::Projection fédérale Qc125 non mise à jour"
           # Votes États-Unis : consensus de 270toWin, Chambre actuelle (Clerk), vote générique (Silver Bulletin)
           (cd ../../votes-usa/outils && python3 usa.py) || echo "::warning::Votes États-Unis non mis à jour"
           # Votes États-Unis, présidentielle 2028 : sondages des primaires et duels (Wikipédia)
