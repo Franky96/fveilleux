@@ -60,7 +60,7 @@ document.addEventListener('click', e => {
     const on = FAV.includes(x.dataset.fav);
     x.setAttribute('aria-pressed', on); x.textContent = on ? '★' : '☆'; x.title = on ? 'Retirer des favoris' : 'Ajouter aux favoris';
   });
-  if (!location.hash.slice(1)) listeEquipes();
+  if (!location.hash.slice(1)) listeEquipes(true);
 });
 
 // ---------- données ----------
@@ -78,14 +78,14 @@ const VUES = [['ligue', 'Ligue'], ['conference', 'Conférences'], ['division', '
 function ligneEquipe(e, rangAff) {
   const [dv, dd, ddp] = e.dix;
   const serie = e.serie ? `<b class="serie-${e.serie[0] === 'W' ? 'V' : e.serie[0] === 'L' ? 'D' : 'DP'}">${e.serie[0] === 'W' ? 'V' : e.serie[0] === 'L' ? 'D' : 'DP'}${e.serie.slice(1)}</b>` : '<b>–</b>';
-  return `<div class="eq${e.rang.wc <= 2 ? ' series' : ''}${FAV.includes(e.abr) ? ' fav' : ''}">
+  return `<div class="eq${e.rang.wc <= 2 ? ' series' : ''}${FAV.includes(e.abr) ? ' fav' : ''}" data-flip="${e.abr}">
     <span class="rg">${rangAff ?? ''}</span>
     ${boutonEtoile(e.abr) || '<span></span>'}
     ${logo(e.abr, 'logo')}
     <a class="nom" href="#${e.abr}"><b>${esc(e.nom)}</b><small>${e.v}-${e.d}-${e.dp} · ${esc(DIV[e.div] || e.div)}</small></a>
     <span class="c"><b>${e.pts}</b><small>pts</small></span>
     <span class="c"><b>${e.pj}</b><small>pj</small></span>
-    <span class="c op"><b class="num">${e.diff > 0 ? '+' : ''}${e.diff}</b><small>diff.</small></span>
+    <span class="c op1"><b class="num">${e.diff > 0 ? '+' : ''}${e.diff}</b><small>diff.</small></span>
     <span class="c op"><b>${dv}-${dd}-${ddp}</b><small>10 der.</small></span>
     <span class="c op">${serie}<small>série</small></span>
   </div>`;
@@ -94,9 +94,38 @@ const parClassement = (a, b) => a.rang.ligue - b.rang.ligue;
 
 // une équipe = une rangée ; les favoris restent à leur place et sont aussi épinglés en logos tout en haut
 const groupe = (titre, l, rang, apres = '') => l.length ? `<div class="groupe">${titre ? `<h3>${titre}</h3>` : ''}<div class="liste">${l.map(e => ligneEquipe(e, rang(e))).join('')}${apres}</div></div>` : '';
+// animation « FLIP » : chaque équipe glisse de son ancienne place à la nouvelle (et change de largeur),
+// le reste (titres, ligne des séries, logos épinglés nouveaux) apparaît en fondu
+const sansMouvement = matchMedia('(prefers-reduced-motion: reduce)');
+function photoFlip() {
+  if (sansMouvement.matches) return null;
+  const m = new Map();
+  app.querySelectorAll('[data-flip]').forEach(el => m.set(el.dataset.flip, el.getBoundingClientRect()));
+  return m;
+}
+function jouerFlip(avant) {
+  const doux = 'cubic-bezier(.22,.9,.24,1)';
+  let n = 0;
+  app.querySelectorAll('[data-flip]').forEach(el => {
+    const a = avant.get(el.dataset.flip), b = el.getBoundingClientRect();
+    if (!a) { el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 260, easing: doux, fill: 'backwards' }); return; }
+    const dx = a.left - b.left, dy = a.top - b.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(a.width - b.width) < 1) return;
+    const eq = el.classList.contains('eq');
+    const delai = eq ? Math.min(n++ * 14, 300) : 0;
+    el.animate(eq ? [
+      { transform: `translate(${dx}px,${dy}px)`, width: a.width + 'px', zIndex: 2, boxShadow: '0 0 0 rgba(0,0,0,0)' },
+      { transform: `translate(${dx * 0.45}px,${dy * 0.45}px) scale(1.025)`, width: (a.width + b.width) / 2 + 'px', zIndex: 2, boxShadow: '0 14px 30px rgba(0,0,0,.35)', offset: 0.45 },
+      { transform: 'none', width: b.width + 'px', zIndex: 2, boxShadow: '0 0 0 rgba(0,0,0,0)' }
+    ] : [{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: eq ? 720 : 600, delay: delai, easing: doux, fill: 'backwards' });
+  });
+  app.querySelectorAll('.groupe h3, .coupure, .favs a:not([data-flip])').forEach(el =>
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, delay: 320, easing: 'ease-out', fill: 'backwards' }));
+}
 const coupure = '<div class="coupure"><span>Ligne des séries</span></div>';
 
-function listeEquipes() {
+function listeEquipes(anime = false) {
+  const avant = anime ? photoFlip() : null;
   document.title = 'Hockey — Outils de Frank';
   const q = reg.q.trim().toLowerCase();
   const filtre = e => !q || (e.nom + ' ' + e.abr + ' ' + e.ville).toLowerCase().includes(q);
@@ -104,23 +133,26 @@ function listeEquipes() {
   const favs = CONNECTE ? FAV.map(a => E.equipes.find(e => e.abr === a)).filter(Boolean) : [];
   let blocs = '';
   if (reg.tri === 'ligue') blocs = groupe('', [...toutes].sort(parClassement), e => e.rang.ligue);
-  else for (const conf of ['Eastern', 'Western']) {
-    const dc = toutes.filter(e => e.conf === conf);
-    const divs = Object.keys(DIV).filter(d => E.equipes.some(e => e.div === d && e.conf === conf));
-    if (reg.tri === 'conference') blocs += groupe(`Association de l'${CONF[conf]}`, dc.sort((a, b) => a.rang.conf - b.rang.conf), e => e.rang.conf);
-    else if (reg.tri === 'division') for (const div of divs)
-      blocs += groupe(`${DIV[div]} <span class="petit">· ${CONF[conf]}</span>`, dc.filter(e => e.div === div).sort((a, b) => a.rang.div - b.rang.div), e => e.rang.div);
-    else {
+  else {
+    // une colonne par association : l'Est à gauche, l'Ouest à droite (empilées sur téléphone)
+    for (const conf of ['Eastern', 'Western']) {
+      const dc = toutes.filter(e => e.conf === conf);
+      const divs = Object.keys(DIV).filter(d => E.equipes.some(e => e.div === d && e.conf === conf));
       let s = '';
-      for (const div of divs) s += groupe(`${DIV[div]} <span class="petit">· top 3</span>`, dc.filter(e => e.div === div && !e.rang.wc).sort((a, b) => a.rang.div - b.rang.div), e => e.rang.div);
-      const wc = dc.filter(e => e.rang.wc).sort((a, b) => a.rang.wc - b.rang.wc);
-      const dedans = wc.filter(e => e.rang.wc <= 2), dehors = wc.filter(e => e.rang.wc > 2);
-      s += groupe(`Wild card <span class="petit">· ${CONF[conf]}</span>`, dedans, e => 'WC' + e.rang.wc, (dedans.length && dehors.length ? coupure : '') + dehors.map(e => ligneEquipe(e, e.rang.wc)).join(''));
-      if (s) blocs += `<section class="conf"><h2 class="conf-t">Association de l'${CONF[conf]}</h2>${s}</section>`;
+      if (reg.tri === 'conference') s = groupe('', dc.sort((a, b) => a.rang.conf - b.rang.conf), e => e.rang.conf);
+      else if (reg.tri === 'division') for (const div of divs) s += groupe(DIV[div], dc.filter(e => e.div === div).sort((a, b) => a.rang.div - b.rang.div), e => e.rang.div);
+      else {
+        for (const div of divs) s += groupe(`${DIV[div]} <span class="petit">· top 3</span>`, dc.filter(e => e.div === div && !e.rang.wc).sort((a, b) => a.rang.div - b.rang.div), e => e.rang.div);
+        const wc = dc.filter(e => e.rang.wc).sort((a, b) => a.rang.wc - b.rang.wc);
+        const dedans = wc.filter(e => e.rang.wc <= 2), dehors = wc.filter(e => e.rang.wc > 2);
+        s += groupe('Wild card', dedans, e => 'WC' + e.rang.wc, (dedans.length && dehors.length ? coupure : '') + dehors.map(e => ligneEquipe(e, e.rang.wc)).join(''));
+      }
+      blocs += `<section class="conf"><h2 class="conf-t" data-flip="conf-${conf}">Association de l'${CONF[conf]}</h2>${s || '<p class="vide">Aucune équipe.</p>'}</section>`;
     }
+    blocs = `<div class="confs">${blocs}</div>`;
   }
   if (!toutes.length) blocs = '<p class="vide">Aucune équipe ne correspond.</p>';
-  const epingles = favs.length ? `<nav class="favs" aria-label="Mes favoris">${favs.map(e => `<a href="#${e.abr}" title="${esc(e.nom)}">${logo(e.abr, 'logo')}<span class="etoile-t" aria-hidden="true">★</span><span class="sr">${esc(e.nom)}</span></a>`).join('')}</nav>` : '';
+  const epingles = favs.length ? `<nav class="favs" aria-label="Mes favoris">${favs.map(e => `<a href="#${e.abr}" data-flip="fav-${e.abr}" title="${esc(e.nom)}">${logo(e.abr, 'logo')}<span class="etoile-t" aria-hidden="true">★</span><span class="sr">${esc(e.nom)}</span></a>`).join('')}</nav>` : '';
   const saison = String(E.saison).slice(0, 4) + '-' + String(E.saison).slice(4);
   const actif = document.activeElement && document.activeElement.id === 'q';
   app.innerHTML = `
@@ -135,12 +167,14 @@ function listeEquipes() {
     </div>
     ${epingles}
     ${blocs}
-    ${nuageLigue()}`;
+    <div data-flip="nuage">${nuageLigue()}</div>`;
+  if (avant) jouerFlip(avant);
   const champ = $('#q');
   champ.addEventListener('input', () => { reg.q = champ.value; listeEquipes(); });
   if (actif) { champ.focus(); champ.setSelectionRange(champ.value.length, champ.value.length); }
   app.querySelectorAll('[data-tri]').forEach(b => b.addEventListener('click', () => {
-    reg.tri = b.dataset.tri; try { sessionStorage.setItem('hockey.liste', JSON.stringify(reg)); } catch (e) {} listeEquipes();
+    if (reg.tri === b.dataset.tri) return;
+    reg.tri = b.dataset.tri; try { sessionStorage.setItem('hockey.liste', JSON.stringify(reg)); } catch (e) {} listeEquipes(true);
   }));
 }
 
