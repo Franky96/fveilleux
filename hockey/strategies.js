@@ -55,37 +55,38 @@ export const CATEGORIES = [
 // ---------- les trois scènes animées (à confirmer avant de faire les autres) ----------
 // acteurs : camp n (nous), a (adversaires) ; pts : [t, x, y] ; rondelle : [t, x, y] ou [t, 'ID'] (portée par ce joueur)
 const SCENE_212 = {
-  duree: 7.4, zone: 'haut',
+  duree: 7.2, zone: 'haut',
   acteurs: {
-    F1: { camp: 'n', pts: [[0, -10, 40], [1.4, -24, 80], [2.6, -17, 89], [3.4, -7, 91], [5, -10, 84], [7.4, -9, 82]] },
-    F2: { camp: 'n', pts: [[0, 12, 38], [1.8, 20, 72], [3.2, 17, 89], [4, 14, 90], [5.4, 9, 84], [7.4, 8, 83]] },
-    F3: { camp: 'n', pts: [[0, 0, 22], [2, 0, 52], [3.6, 6, 60], [4.6, 6, 63], [7.4, 4, 64]] },
-    D1: { camp: 'n', pts: [[0, -20, 22], [2.4, -18, 30], [4.4, -6, 32], [7.4, -6, 34]] },
-    D2: { camp: 'n', pts: [[0, 20, 22], [2.2, 24, 34], [3.8, 34, 60], [4.3, 37, 65], [5.4, 33, 62], [7.4, 30, 58]] },
-    X1: { camp: 'a', pts: [[0, -8, 80], [1.5, -29, 88], [2.6, -14, 96], [3.4, 8, 96], [4.2, 13, 94], [7.4, 12, 90]] },
-    X2: { camp: 'a', pts: [[0, 15, 75], [2.5, 12, 84], [4.4, 6, 80], [5.4, 3, 82], [7.4, 2, 84]] },
-    X3: { camp: 'a', pts: [[0, -25, 55], [2.5, -30, 66], [5, -20, 70], [7.4, -16, 72]] },
-    X4: { camp: 'a', pts: [[0, 25, 55], [3, 30, 54], [4.4, 28, 58], [6, 22, 64], [7.4, 19, 68]] },
-    X5: { camp: 'a', pts: [[0, 0, 50], [3, -6, 56], [5, 14, 70], [7.4, 13, 72]] },
-    G: { camp: 'ga', pts: [[0, 0, 87]] },
+    F1: { camp: 'n', pts: [[0, -20, 36], [1.4, -22, 74], [2.4, -21, 86], [3.2, -11, 89], [4.4, -9, 82], [5.4, -7, 80], [7.2, -8, 80]] },
+    F2: { camp: 'n', pts: [[0, 14, 36], [1.8, 22, 70], [3, 18, 88], [3.6, 17, 89], [4.6, 13, 86], [5.4, 8, 81], [7.2, 8, 80]] },
+    F3: { camp: 'n', pts: [[0, 0, 28], [0.2, 0, 30], [2, 0, 48], [3.8, 3, 58], [4.8, 4, 60], [7.2, 3, 62]] },
+    D1: { camp: 'n', pts: [[0, -20, 27], [2.4, -16, 30], [4.4, -6, 32], [7.2, -6, 34]] },
+    D2: { camp: 'n', pts: [[0, 20, 27], [2.2, 26, 34], [3.6, 35, 54], [4.2, 37, 62], [4.7, 34, 60], [5.4, 31, 58], [7.2, 30, 56]] },
+    X1: { camp: 'a', pts: [[0, -8, 80], [1.0, -18, 86], [1.5, -26, 89], [2.4, -14, 96], [3.2, 4, 96], [3.6, 12, 96], [4.4, 8, 94], [7.2, 4, 95]] },
+    X2: { camp: 'a', pts: [[0, 15, 75], [2.5, 11, 82], [4.4, 17, 78], [7.2, 18, 79]] },
+    X3: { camp: 'a', pts: [[0, -30, 52], [2.5, -33, 62], [5, -22, 68], [7.2, -18, 70]] },
+    X4: { camp: 'a', pts: [[0, 28, 57], [2.4, 24, 50], [4.2, 22, 46], [6, 18, 52], [7.2, 16, 54]] },
+    X5: { camp: 'a', pts: [[0, 0, 50], [2, -8, 60], [4, -12, 66], [5.2, -12, 71], [7.2, -6, 70]] },
+    G: { camp: 'ga', pts: [[0, 0, 87.5]] },
   },
-  rondelle: [[0, 'F3'], [0.15, 'F3'], [1.3, -31, 90], [1.5, 'X1'], [3.4, 'X1'], [4.3, 'D2'], [4.6, 'D2'], [5.1, 'F3'], [5.35, 'F3'], [5.75, 0, 89.5]],
-  but: 5.75,
+  // F3 dégage, X1 ramasse, contourne la rondelle le long de la bande (dans le coin), D2 l'intercepte, passe à F3, tir
+  rondelle: [[0, 'F3'], [0.2, 'F3'], [1.2, -30, 92], [1.45, 'X1'], [3.6, 'X1'], [3.75, 27.7, 94.9], [3.9, 37.4, 85.2], [4.05, 41, 72], [4.2, 'D2'], [4.7, 'D2'], [5.15, 'F3'], [5.35, 'F3'], [5.65, 0, 89.5]],
+  but: 5.65,
   etapes: [
-    [0, 'F3 dégage la rondelle dans le coin ; F1 part aussitôt en chasse.'],
-    [1.5, 'F1 arrive du côté fort et pousse le défenseur derrière son filet.'],
-    [2.6, 'F2 surgit de l\'autre côté et lui coupe la sortie : deux joueurs sur la rondelle.'],
-    [3.4, 'Pressé, le défenseur contourne la rondelle le long de la bande.'],
-    [4.3, 'D2 pinche à la bande, l\'intercepte et garde la rondelle dans la zone.'],
-    [5.1, 'F3, resté au haut de l\'enclave, reçoit la passe et tire.'],
+    [0, 'F3 dégage la rondelle dans le coin ; F1 et F2 partent aussitôt en chasse.'],
+    [1.45, 'Le défenseur X1 la ramasse ; F1 arrive du côté fort et le pousse derrière son filet.'],
+    [2.8, 'F2 surgit de l\'autre côté et lui coupe la sortie : deux joueurs sur la rondelle.'],
+    [3.6, 'Pressé, X1 contourne la rondelle le long de la bande.'],
+    [4.2, 'D2 a pinché à la bande : il l\'intercepte et garde la rondelle dans la zone.'],
+    [4.7, 'F3, resté au haut de l\'enclave, reçoit la passe et tire, avec F1 et F2 devant le filet.'],
   ],
 };
 
 const SCENE_ROUE = {
   duree: 6.8, zone: 'bas',
   acteurs: {
-    D1: { camp: 'n', pts: [[0, 18, -55], [1.2, 30, -84], [1.9, 17, -94], [2.4, 0, -97], [2.9, -18, -93], [3.6, -30, -72], [4.4, -29, -46], [6.8, -24, -20]] },
-    D2: { camp: 'n', pts: [[0, -12, -60], [1.5, -4, -80], [6.8, -6, -78]] },
+    D1: { camp: 'n', pts: [[0, 16, -55], [1.25, 29, -82], [1.9, 17, -94], [2.4, 0, -97], [2.9, -18, -93], [3.6, -30, -72], [4.4, -29, -46], [6.8, -24, -20]] },
+    D2: { camp: 'n', pts: [[0, -12, -60], [1.5, -8, -79], [6.8, -9, -77]] },
     F1: { camp: 'n', pts: [[0, 6, -32], [1.6, 10, -66], [3, -10, -72], [4.2, -22, -52], [6.8, -14, -12]] },
     F2: { camp: 'n', pts: [[0, -4, -44], [1.6, 0, -56], [3.4, 2, -38], [4.6, 0, -16], [6.8, -2, 22]] },
     F3: { camp: 'n', pts: [[0, -30, -30], [2.4, -37, -50], [4.4, -37, -30], [6.8, -32, 4]] },
@@ -96,7 +97,7 @@ const SCENE_ROUE = {
     X5: { camp: 'a', pts: [[0, 22, 20], [4, 18, 8], [6.8, 12, 18]] },
     G: { camp: 'gn', pts: [[0, 0, -87]] },
   },
-  rondelle: [[0, 26, -12], [1.05, 33, -86], [1.25, 'D1'], [4.4, 'D1'], [4.85, 'F2'], [6.8, 'F2']],
+  rondelle: [[0, 26, -12], [0.9, 33, -87], [1.25, 'D1'], [4.4, 'D1'], [4.85, 'F2'], [6.8, 'F2']],
   etapes: [
     [0, 'L\'adversaire dégage la rondelle dans notre coin, son ailier X1 la poursuit.'],
     [1.2, 'D1 la récupère avec un pas d\'avance sur l\'échec avant.'],
@@ -107,27 +108,27 @@ const SCENE_ROUE = {
 };
 
 const SCENE_131 = {
-  duree: 6.4, zone: 'haut',
+  duree: 6, zone: 'haut',
   acteurs: {
-    QB: { camp: 'n', pts: [[0, 0, 31], [3, 3, 32], [6.4, 2, 32]] },
-    Fd: { camp: 'n', pts: [[0, 33, 59], [6.4, 33, 59]] },
-    Fg: { camp: 'n', pts: [[0, -33, 59], [3.4, -31, 61], [6.4, -31, 61]] },
-    E: { camp: 'n', pts: [[0, 0, 64], [2, 3, 65], [2.7, 0, 63], [6.4, 0, 63]] },
-    Fi: { camp: 'n', pts: [[0, -2, 82], [1.6, 9, 87], [2.4, 8, 86], [3.5, -4, 82], [6.4, -4, 82]] },
-    X1: { camp: 'a', pts: [[0, -11, 55], [1, -4, 59], [2.2, -6, 60], [3, -5, 62], [3.7, -15, 60], [6.4, -15, 60]] },
-    X2: { camp: 'a', pts: [[0, 11, 55], [1, 23, 58], [2.2, 12, 61], [3, 6, 63], [6.4, 6, 63]] },
-    X3: { camp: 'a', pts: [[0, -9, 76], [1, -4, 79], [2.2, -3, 80], [3, -7, 76], [3.8, -11, 78], [6.4, -11, 78]] },
-    X4: { camp: 'a', pts: [[0, 9, 76], [1.1, 14, 79], [2.2, 13, 84], [3, 6, 78], [6.4, 5, 80]] },
+    QB: { camp: 'n', pts: [[0, 0, 31], [3, 3, 32], [6, 2, 32]] },
+    Fd: { camp: 'n', pts: [[0, 33, 59], [6, 33, 59]] },
+    Fg: { camp: 'n', pts: [[0, -33, 59], [6, -33, 59]] },
+    E: { camp: 'n', pts: [[0, 0, 64], [6, 0, 64]] },
+    Fi: { camp: 'n', pts: [[0, -4, 80], [0.9, 4, 80], [1.5, 12, 86], [2.4, 12, 87], [2.9, 4, 79], [3.4, -3, 80], [6, -3, 80]] },
+    X1: { camp: 'a', pts: [[0, -11, 55], [1.1, -4, 57], [2.6, -6, 57], [3.1, -8, 56], [3.8, -16, 58], [6, -16, 58]] },
+    X2: { camp: 'a', pts: [[0, 11, 55], [0.5, 12, 55], [1.3, 23, 56], [2.2, 16, 60], [3, 8, 62], [6, 8, 62]] },
+    X3: { camp: 'a', pts: [[0, -9, 74], [1.2, -4, 78], [2.4, -6, 78], [3, -12, 74], [3.6, -17, 68], [6, -17, 68]] },
+    X4: { camp: 'a', pts: [[0, 9, 74], [1.2, 14, 72], [2.4, 12, 73], [3, 8, 74], [6, 8, 74]] },
     G: { camp: 'ga', pts: [[0, 0, 87.5]] },
   },
-  rondelle: [[0, 'QB'], [0.3, 'QB'], [0.85, 'Fd'], [1.6, 'Fd'], [2.05, 'Fi'], [2.4, 'Fi'], [2.8, 'E'], [3.05, 'E'], [3.5, 'Fg'], [3.62, 'Fg'], [3.9, 0, 89.5]],
-  but: 3.9,
+  rondelle: [[0, 'QB'], [0.3, 'QB'], [0.8, 'Fd'], [1.6, 'Fd'], [2.0, 'Fi'], [2.3, 'Fi'], [2.7, 'E'], [3.0, 'E'], [3.4, 'Fg'], [3.5, 'Fg'], [3.8, 0, 89.5]],
+  but: 3.8,
   etapes: [
     [0, 'Un seul joueur à la pointe (QB), trois à la hauteur des cercles, un devant le filet : quatre triangles de passes.'],
     [0.3, 'Passe au flanc droit : la boîte se déplace vers la rondelle.'],
     [1.6, 'Le flanc droit trouve le joueur du filet, descendu à la ligne des buts.'],
-    [2.4, 'Remise à l\'enclave, au milieu : les quatre fautifs se resserrent sur lui.'],
-    [3.05, 'Le flanc gauche est seul : passe transversale et tir sur réception.'],
+    [2.3, 'Remise à l\'enclave, au milieu : les quatre se resserrent sur lui.'],
+    [3.0, 'Le flanc gauche est seul : passe transversale et tir sur réception, le joueur du filet devant le gardien.'],
   ],
 };
 
@@ -259,28 +260,57 @@ const PAR_ID = Object.fromEntries(STRATEGIES.map(s => [s.id, s]));
 // ---------- glace verticale et animation ----------
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const lisse = u => u * u * (3 - 2 * u);
+// trajectoire d'un joueur : courbe de Catmull-Rom qui passe par chaque point au bon moment, sans s'arrêter
+// (vitesse continue d'un point au suivant) ; départ et arrivée en douceur
 function position(pts, t) {
-  if (t <= pts[0][0]) return [pts[0][1], pts[0][2]];
-  for (let i = 1; i < pts.length; i++) if (t <= pts[i][0]) {
-    const [t0, x0, y0] = pts[i - 1], [t1, x1, y1] = pts[i], u = lisse((t - t0) / (t1 - t0 || 1));
-    return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u];
+  const n = pts.length;
+  if (t <= pts[0][0] || n === 1) return [pts[0][1], pts[0][2]];
+  if (t >= pts[n - 1][0]) return [pts[n - 1][1], pts[n - 1][2]];
+  let i = 1; while (t > pts[i][0]) i++;
+  const p0 = pts[Math.max(0, i - 2)], p1 = pts[i - 1], p2 = pts[i], p3 = pts[Math.min(n - 1, i + 1)];
+  let u = (t - p1[0]) / (p2[0] - p1[0] || 1);
+  if (i === 1) u = lisse(u) * 0.5 + u * 0.5;           // démarrage
+  if (i === n - 1) u = 1 - (1 - u) * (1 - u) * 0.5 - (1 - u) * 0.5 + (1 - u) * (1 - u) * 0; // arrivée
+  // tangentes : différences en tenant compte du temps entre les points (pas de dépassement aux changements de rythme)
+  const d = p2[0] - p1[0];
+  const tg = (a, b, c) => (c[0] - a[0]) > 0 ? [(c[1] - a[1]) / (c[0] - a[0]) * d, (c[2] - a[2]) / (c[0] - a[0]) * d] : [0, 0];
+  const m1 = i - 2 < 0 ? [0, 0] : tg(p0, p1, p2), m2 = i + 1 > n - 1 ? [0, 0] : tg(p1, p2, p3);
+  const u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+  return [h00 * p1[1] + h10 * m1[0] + h01 * p2[1] + h11 * m2[0], h00 * p1[2] + h10 * m1[1] + h01 * p2[2] + h11 * m2[1]];
+}
+// qui porte la rondelle à l'instant t (null pendant une passe, un tir ou une rondelle libre)
+function porteur(sc, t) {
+  const R = sc.rondelle;
+  if (t <= R[0][0]) return typeof R[0][1] === 'string' ? R[0][1] : null;
+  for (let i = 1; i < R.length; i++) if (t <= R[i][0]) return typeof R[i - 1][1] === 'string' && R[i - 1][1] === R[i][1] ? R[i][1] : null;
+  const l = R[R.length - 1]; return typeof l[1] === 'string' ? l[1] : null;
+}
+// la rondelle portée est devant le joueur, au bout de son bâton : dans le sens où il patine,
+// ou, s'il est presque arrêté, vers là où la rondelle ira ensuite (ou vers le filet adverse)
+function surJoueur(sc, id, t) {
+  const a = sc.acteurs[id], [x, y] = position(a.pts, t);
+  const [xa, ya] = position(a.pts, t - 0.08), [xb, yb] = position(a.pts, t + 0.08);
+  let dx = xb - xa, dy = yb - ya;
+  if (Math.hypot(dx, dy) < 0.6) {
+    const suite = sc.rondelle.find(k => k[0] > t + 1e-6 && k[1] !== id);
+    const cible = !suite ? null : typeof suite[1] === 'string' ? position(sc.acteurs[suite[1]].pts, suite[0]) : [suite[1], suite[2]];
+    [dx, dy] = cible ? [cible[0] - x, cible[1] - y] : [0, a.camp === 'a' ? -1 : 1];
   }
-  const p = pts[pts.length - 1]; return [p[1], p[2]];
+  const l = Math.hypot(dx, dy) || 1;
+  return [x + dx / l * 4.6, y + dy / l * 4.6];
 }
 function positionRondelle(sc, t) {
-  const R = sc.rondelle, pos = k => typeof k[1] === 'string' ? position(sc.acteurs[k[1]].pts, k[0]) : [k[1], k[2]];
-  const surJoueur = (id, tt) => { const [x, y] = position(sc.acteurs[id].pts, tt); return [x + 1.6, y + 2.6]; };
-  if (t <= R[0][0]) return typeof R[0][1] === 'string' ? surJoueur(R[0][1], t) : pos(R[0]);
+  const R = sc.rondelle, pos = k => typeof k[1] === 'string' ? surJoueur(sc, k[1], k[0]) : [k[1], k[2]];
+  if (t <= R[0][0]) return typeof R[0][1] === 'string' ? surJoueur(sc, R[0][1], t) : pos(R[0]);
   for (let i = 1; i < R.length; i++) if (t <= R[i][0]) {
     const a = R[i - 1], b = R[i];
-    if (typeof a[1] === 'string' && a[1] === b[1]) return surJoueur(a[1], t);     // portée
-    const pa = typeof a[1] === 'string' ? surJoueur(a[1], a[0]) : pos(a);
-    const pb = typeof b[1] === 'string' ? surJoueur(b[1], b[0]) : pos(b);
-    const u = (t - a[0]) / (b[0] - a[0] || 1);                                    // passe ou tir : en ligne droite
+    if (typeof a[1] === 'string' && a[1] === b[1]) return surJoueur(sc, a[1], t);   // portée
+    const pa = pos(a), pb = pos(b), u = (t - a[0]) / (b[0] - a[0] || 1);         // passe, tir, ricochet : en ligne droite
     return [pa[0] + (pb[0] - pa[0]) * u, pa[1] + (pb[1] - pa[1]) * u];
   }
-  const l = R[R.length - 1]; return typeof l[1] === 'string' ? surJoueur(l[1], t) : pos(l);
+  const l = R[R.length - 1]; return typeof l[1] === 'string' ? surJoueur(sc, l[1], t) : pos(l);
 }
+export const _outils = { position, positionRondelle, porteur };
 // les passes et tirs déjà faits, pour les laisser en pointillé
 function passesFaites(sc, t) {
   const R = sc.rondelle, out = [];
@@ -333,9 +363,9 @@ function animer(racine, sc) {
     const c = sc.acteurs[id].camp;
     const lbl = c[0] === 'g' ? 'G' : c === 'a' ? 'X' : id;
     return `<g class="joueur j-${c}" data-id="${id}"><circle r="${c[0] === 'g' ? 3.2 : 3.6}"/><text dy="1.25">${esc(lbl)}</text></g>`;
-  }).join('') + '<circle class="rondelle" r="1.15"/>';
+  }).join('') + '<circle class="anneau" r="5.2"/><polyline class="trainee" points=""/><circle class="rondelle" r="1.15"/>';
   const els = ids.map(id => [id, gA.querySelector(`[data-id="${id}"]`)]);
-  const rond = gA.querySelector('.rondelle');
+  const rond = gA.querySelector('.rondelle'), anneau = gA.querySelector('.anneau'), trainee = gA.querySelector('.trainee');
   const curseur = racine.querySelector('#st-temps'), btn = racine.querySelector('#st-lire'), etapes = [...racine.querySelectorAll('[data-t]')];
   let t = 0, joue = true, vitesse = 1, dernier = null, fin = false;
   function dessiner() {
@@ -349,10 +379,18 @@ function animer(racine, sc) {
     }
     const [sx, sy] = ecran(rx, ry);
     rond.setAttribute('cx', sx.toFixed(2)); rond.setAttribute('cy', sy.toFixed(2));
+    // le porteur de la rondelle est cerclé ; pendant une passe ou un tir, une courte traînée suit la rondelle
+    const p = porteur(sc, t);
+    if (p) { const el = els.find(e => e[0] === p)[1]; anneau.setAttribute('transform', el.getAttribute('transform')); anneau.style.opacity = 1; trainee.setAttribute('points', ''); }
+    else {
+      anneau.style.opacity = 0;
+      const pts = [0, 0.04, 0.08, 0.12].map(dt => ecran(...positionRondelle(sc, Math.max(0, t - dt))));
+      trainee.setAttribute('points', pts.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' '));
+    }
     gT.innerHTML = tracerChemins(sc, t);
     gP.innerHTML = passesFaites(sc, t).map(([a, b]) => { const [x1, y1] = ecran(...a), [x2, y2] = ecran(...b); return `<line class="passe" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"/>`; }).join('');
     const but = sc.but != null && t >= sc.but;
-    if (but !== gB.hasChildNodes()) gB.innerHTML = but ? `<text class="but-txt" x="0" y="${-(sc.zone === 'bas' ? -55 : 55)}">BUT !</text>` : '';
+    if (but !== gB.hasChildNodes()) gB.innerHTML = but ? `<text class="but-txt" x="0" y="${-(sc.zone === 'bas' ? -40 : 40)}">BUT !</text>` : '';
     curseur.value = (t / sc.duree * 1000).toFixed(0);
     let k = -1; etapes.forEach((e, i) => { if (+e.dataset.t <= t + 1e-6) k = i; });
     etapes.forEach((e, i) => e.classList.toggle('actif', i === k));
@@ -398,7 +436,7 @@ export function vueStrategies(app, id, glaceSVG) {
     const sc = s.scene;
     const cat = CATEGORIES.find(c => c[0] === s.cat)[1];
     const sources = s.src.length ? s.src.map(u => `<a href="${u}" target="_blank" rel="noopener">${esc(nomSource(u))}</a>`).join(' · ') : '<span class="petit">aucune source détaillée trouvée</span>';
-    const legende = sc ? `<p class="st-legende"><span class="pt-n"></span>notre équipe, qui attaque vers le haut <span class="pt-a"></span>adversaires <span class="pt-r"></span>rondelle</p>` : '';
+    const legende = sc ? `<p class="st-legende"><span class="pt-n"></span>notre équipe, qui attaque vers le haut <span class="pt-a"></span>adversaires <span class="pt-r"></span>rondelle <span class="pt-p"></span>porteur de la rondelle</p>` : '';
     detail = `<article class="st-detail" id="st-detail">
       <a class="st-retour" href="#strategies">← Toutes les stratégies</a>
       <p class="st-cat-t">${esc(cat)}${s.recherche ? ' · ajoutée par mes recherches' : ''}</p>

@@ -282,3 +282,6 @@ html.light .strat-glace .rondelle{stroke:#0b0d10;fill:#0b0d10}
 .st-txt{line-height:1.55}
 .st-src{font-size:13px;color:var(--muted)}
 .st-src a{color:var(--accent)}
+.strat-glace .anneau{fill:none;stroke:var(--but);stroke-width:.7;transition:opacity .15s}
+.strat-glace .trainee{fill:none;stroke:var(--text);stroke-width:1.1;stroke-linecap:round;opacity:.35}
+.st-legende .pt-p{background:none;border:2px solid var(--but)}

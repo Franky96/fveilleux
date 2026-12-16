@@ -656,7 +656,7 @@ async function route() {
     // page des stratégies : module chargé seulement quand on y va
     EQ = null;
     const dejaLa = !!$('.strat');
-    const { vueStrategies } = await import('./strategies.js?v=1');   // monter le numéro à chaque modification de strategies.js
+    const { vueStrategies } = await import('./strategies.js?v=2');   // monter le numéro à chaque modification de strategies.js
     vueStrategies(app, h[1], glaceSVG);
     if (!dejaLa) window.scrollTo(0, 0);
     return;
