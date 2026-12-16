@@ -1,0 +1,585 @@
+// Page Hockey (hockey.html, 16 décembre 2026) : les 32 équipes de la LNH (favoris en haut pour un compte connecté),
+// et pour chaque équipe : la glace de ses tirs et de ceux de ses adversaires, le temps passé dans chaque zone (en % et en
+// temps), ses statistiques avec leur rang dans la ligue, NHL EDGE, ses joueurs et ses matchs.
+// Données : hockey/donnees/*.json, compilées par hockey/outils/lnh.py (pipeline « Hockey · données LNH »).
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const app = $('#app');
+const V = '1';   // version des données en cache du navigateur
+
+const DIV = { Atlantic: 'Atlantique', Metropolitan: 'Métropolitaine', Central: 'Centrale', Pacific: 'Pacifique' };
+const CONF = { Eastern: 'Est', Western: 'Ouest' };
+const TYPES_FR = { wrist: 'lancer du poignet', snap: 'lancer sec', slap: 'lancer frappé', backhand: 'revers', 'tip-in': 'déviation', deflected: 'ricochet',
+  'wrap-around': 'tour du filet', poke: 'poussée', bat: 'frappé en l\'air', 'between-legs': 'entre les jambes', cradle: 'michigan' };
+const RES_FR = { G: 'But', S: 'Tir cadré', M: 'Tir raté', B: 'Tir bloqué' };
+const FORCE_FR = { EV: 'à forces égales', PP: 'en avantage numérique', SH: 'en désavantage numérique' };
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const dateFr = d => { const [y, m, j] = d.split('-').map(Number); return `${j} ${MOIS[m - 1]}`; };
+const nf = (v, d = 1) => v == null || isNaN(v) ? '–' : Number(v).toLocaleString('fr-CA', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (v, d = 1) => v == null || isNaN(v) ? '–' : nf(v * 100, d) + ' %';
+const ordinal = r => r == null ? '' : r === 1 ? '1er' : r + 'e';
+const mmss = s => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const heures = s => { const h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; };
+const logo = (abr, cls = '') => `<img class="${cls} l-sombre" src="hockey/logos/${abr}_dark.svg" alt="" loading="lazy"><img class="${cls} l-clair" src="hockey/logos/${abr}_light.svg" alt="" loading="lazy">`;
+const couleurRang = r => r == null ? 'var(--line2)' : r <= 8 ? 'var(--bon)' : r <= 24 ? 'var(--moyen)' : 'var(--mauvais)';
+
+async function json(url) {
+  const r = await fetch(url + '?v=' + V + '&t=' + Math.floor(Date.now() / 6e5), { cache: 'no-cache' });
+  if (!r.ok) throw new Error(url + ' : ' + r.status);
+  return r.json();
+}
+
+// ---------- favoris (compte connecté, pas l'invité) : api/prefs.php, copie locale en secours ----------
+const role = sessionStorage.getItem('userRole'), uid = sessionStorage.getItem('userId') || '';
+const CONNECTE = !!sessionStorage.getItem('loggedIn') && role !== 'guest' && uid !== 'guest';
+const cleFav = 'lnhFavoris.' + uid;
+let FAV = [];
+async function chargerFavoris() {
+  if (!CONNECTE) return;
+  try { FAV = JSON.parse(localStorage.getItem(cleFav)) || []; } catch (e) {}
+  try {
+    const r = await fetch('api/prefs.php', { credentials: 'same-origin', cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); if (Array.isArray(j.lnhFavoris)) FAV = j.lnhFavoris; }
+  } catch (e) { /* hors ligne : la copie locale */ }
+}
+let envoiFav = null;
+function basculerFavori(abr) {
+  FAV = FAV.includes(abr) ? FAV.filter(a => a !== abr) : [...FAV, abr];
+  try { localStorage.setItem(cleFav, JSON.stringify(FAV)); } catch (e) {}
+  clearTimeout(envoiFav);
+  envoiFav = setTimeout(() => fetch('api/prefs.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'lnhFavoris', lnhFavoris: FAV }) }).catch(() => {}), 300);
+}
+const boutonEtoile = abr => CONNECTE ? `<button type="button" class="etoile" data-fav="${abr}" aria-pressed="${FAV.includes(abr)}" title="${FAV.includes(abr) ? 'Retirer des favoris' : 'Ajouter aux favoris'}" aria-label="Favori : ${abr}">${FAV.includes(abr) ? '★' : '☆'}</button>` : '';
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fav]');
+  if (!b) return;
+  e.preventDefault();
+  basculerFavori(b.dataset.fav);
+  document.querySelectorAll(`[data-fav="${b.dataset.fav}"]`).forEach(x => {
+    const on = FAV.includes(x.dataset.fav);
+    x.setAttribute('aria-pressed', on); x.textContent = on ? '★' : '☆'; x.title = on ? 'Retirer des favoris' : 'Ajouter aux favoris';
+  });
+  if (!location.hash.slice(1)) listeEquipes();
+});
+
+// ---------- données ----------
+let E = null, PAR = {};
+const memo = {};
+const equipe = abr => memo[abr] || (memo[abr] = json(`hockey/donnees/${abr}.json`));
+
+// réglages de la liste (gardés pour la visite)
+const reg = { tri: 'classement', q: '' };
+try { Object.assign(reg, JSON.parse(sessionStorage.getItem('hockey.liste')) || {}); reg.q = ''; } catch (e) {}
+
+// ================= liste des équipes =================
+function ligneEquipe(e, rangAff) {
+  const [dv, dd, ddp] = e.dix;
+  const serie = e.serie ? `<b class="serie-${e.serie[0] === 'W' ? 'V' : e.serie[0] === 'L' ? 'D' : 'DP'}">${e.serie[0] === 'W' ? 'V' : e.serie[0] === 'L' ? 'D' : 'DP'}${e.serie.slice(1)}</b>` : '<b>–</b>';
+  return `<div class="eq">
+    <span class="rg">${rangAff ?? ''}</span>
+    ${boutonEtoile(e.abr) || '<span></span>'}
+    ${logo(e.abr, 'logo')}
+    <a class="nom" href="#${e.abr}"><b>${esc(e.nom)}</b><small>${e.v}-${e.d}-${e.dp} · ${esc(DIV[e.div] || e.div)}</small></a>
+    <span class="c"><b>${e.pts}</b><small>pts</small></span>
+    <span class="c"><b>${e.pj}</b><small>pj</small></span>
+    <span class="c op"><b class="num">${e.diff > 0 ? '+' : ''}${e.diff}</b><small>diff.</small></span>
+    <span class="c op"><b>${dv}-${dd}-${ddp}</b><small>10 der.</small></span>
+    <span class="c op">${serie}<small>série</small></span>
+  </div>`;
+}
+const parClassement = (a, b) => a.rang.ligue - b.rang.ligue;
+
+function listeEquipes() {
+  document.title = 'Hockey — Outils de Frank';
+  const q = reg.q.trim().toLowerCase();
+  const filtre = e => !q || (e.nom + ' ' + e.abr + ' ' + e.ville).toLowerCase().includes(q);
+  const toutes = E.equipes.filter(filtre);
+  const fav = toutes.filter(e => FAV.includes(e.abr)).sort(parClassement);
+  const autres = toutes.filter(e => !FAV.includes(e.abr));
+  let blocs = '';
+  if (fav.length) blocs += `<div class="groupe"><h3><span class="etoile-t">★</span>Mes favoris</h3><div class="liste">${fav.map(e => ligneEquipe(e, e.rang.ligue)).join('')}</div></div>`;
+  if (reg.tri === 'divisions') {
+    for (const conf of ['Eastern', 'Western']) for (const div of Object.keys(DIV)) {
+      const l = autres.filter(e => e.div === div && e.conf === conf).sort((a, b) => a.rang.div - b.rang.div);
+      if (l.length) blocs += `<div class="groupe"><h3>${DIV[div]} <span class="petit">· ${CONF[conf]}</span></h3><div class="liste">${l.map(e => ligneEquipe(e, e.rang.div)).join('')}</div></div>`;
+    }
+  } else {
+    const l = reg.tri === 'alpha' ? [...autres].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')) : [...autres].sort(parClassement);
+    if (l.length) blocs += `<div class="groupe">${fav.length ? '<h3>Toutes les équipes</h3>' : ''}<div class="liste">${l.map(e => ligneEquipe(e, reg.tri === 'alpha' ? '' : e.rang.ligue)).join('')}</div></div>`;
+  }
+  if (!fav.length && !autres.length) blocs = '<p class="vide">Aucune équipe ne correspond.</p>';
+  const saison = String(E.saison).slice(0, 4) + '-' + String(E.saison).slice(4);
+  const actif = document.activeElement && document.activeElement.id === 'q';
+  app.innerHTML = `
+    <div class="entete">
+      <div><h2>Les 32 équipes</h2><p>Saison ${saison} · classement du ${dateFr(E.maj)}${CONNECTE ? ' · ☆ pour garder une équipe en haut de la liste' : ''}</p></div>
+      <div class="outils">
+        <input id="q" class="cherche" type="search" placeholder="Chercher une équipe" value="${esc(reg.q)}" aria-label="Chercher une équipe">
+        <div class="seg" role="group" aria-label="Ordre">
+          ${[['classement', 'Classement'], ['divisions', 'Divisions'], ['alpha', 'A → Z']].map(([k, t]) => `<button type="button" data-tri="${k}" aria-pressed="${reg.tri === k}">${t}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+    ${blocs}
+    ${nuageLigue()}`;
+  const champ = $('#q');
+  champ.addEventListener('input', () => { reg.q = champ.value; listeEquipes(); });
+  if (actif) { champ.focus(); champ.setSelectionRange(champ.value.length, champ.value.length); }
+  app.querySelectorAll('[data-tri]').forEach(b => b.addEventListener('click', () => {
+    reg.tri = b.dataset.tri; try { sessionStorage.setItem('hockey.liste', JSON.stringify(reg)); } catch (e) {} listeEquipes();
+  }));
+}
+
+// la ligue en un coup d'œil : xG pour et contre par match, une équipe par logo
+function nuageLigue() {
+  const pts = E.equipes.map(e => ({ abr: e.abr, nom: e.nom, x: e.xg.pour / e.pj, y: e.xg.contre / e.pj }));
+  const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+  const pad = 0.15, x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  const W = 760, H = 430, m = { g: 46, d: 16, h: 14, b: 40 };
+  const X = v => m.g + (v - x0) / (x1 - x0) * (W - m.g - m.d);
+  const Y = v => m.h + (v - y0) / (y1 - y0) * (H - m.h - m.b);   // contre : moins, c'est mieux → en haut
+  const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
+  const graduations = (a, b) => { const r = []; for (let v = Math.ceil(a * 4) / 4; v <= b; v += 0.25) r.push(+v.toFixed(2)); return r; };
+  const tx = graduations(x0, x1), ty = graduations(y0, y1);
+  return `<section class="carte nuage" aria-label="Buts attendus par match, pour et contre">
+    <h3>La ligue en un coup d'œil</h3>
+    <p class="sous">Buts attendus (xG) par match : créés (vers la droite) et accordés (vers le haut, moins c'est mieux). En haut à droite, les équipes qui dominent le jeu.</p>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Nuage des 32 équipes">
+      ${tx.map(v => `<line class="axe" x1="${X(v)}" x2="${X(v)}" y1="${m.h}" y2="${H - m.b}" stroke-opacity=".35"/><text x="${X(v)}" y="${H - m.b + 16}" text-anchor="middle">${nf(v, 2)}</text>`).join('')}
+      ${ty.map(v => `<line class="axe" x1="${m.g}" x2="${W - m.d}" y1="${Y(v)}" y2="${Y(v)}" stroke-opacity=".35"/><text x="${m.g - 6}" y="${Y(v) + 4}" text-anchor="end">${nf(v, 2)}</text>`).join('')}
+      <line class="moy" x1="${X(mx)}" x2="${X(mx)}" y1="${m.h}" y2="${H - m.b}"/><line class="moy" x1="${m.g}" x2="${W - m.d}" y1="${Y(my)}" y2="${Y(my)}"/>
+      <text class="quad" x="${W - m.d - 6}" y="${m.h + 14}" text-anchor="end">Dominantes</text>
+      <text class="quad" x="${m.g + 6}" y="${H - m.b - 8}">En difficulté</text>
+      <text class="quad" x="${W - m.d - 6}" y="${H - m.b - 8}" text-anchor="end">Jeu ouvert</text>
+      <text class="quad" x="${m.g + 6}" y="${m.h + 14}">Jeu serré</text>
+      <text x="${(W + m.g) / 2}" y="${H - 6}" text-anchor="middle">xG pour par match →</text>
+      <text x="12" y="${(H - m.b) / 2}" text-anchor="middle" transform="rotate(-90 12 ${(H - m.b) / 2})">← xG contre par match</text>
+      ${pts.map(p => `<a href="#${p.abr}" aria-label="${esc(p.nom)}"><title>${esc(p.nom)} : ${nf(p.x, 2)} pour, ${nf(p.y, 2)} contre</title>
+        <image class="l-sombre" href="hockey/logos/${p.abr}_dark.svg" x="${X(p.x) - 15}" y="${Y(p.y) - 11}" width="30" height="22"/>
+        <image class="l-clair" href="hockey/logos/${p.abr}_light.svg" x="${X(p.x) - 15}" y="${Y(p.y) - 11}" width="30" height="22"/></a>`).join('')}
+    </svg>
+  </section>`;
+}
+
+// ================= fiche d'une équipe =================
+let D = null, EQ = null;
+const etat = { cote: 'pour', mode: 'points', res: new Set(['G', 'S', 'M']), force: 'tout', per: 'tout', match: 'saison', zf: 'all', triJ: 'pts', triSens: -1 };
+
+function xgTir(t) {
+  const M = E.xg;
+  if (t[5] === 'B') return 0;
+  if (t[7].endsWith('-EN')) return M.en;
+  const dx = 89 - t[3], dist = Math.hypot(dx, t[4]);
+  const ang = dx > 0 ? Math.atan2(Math.abs(t[4]), dx) * 180 / Math.PI : 90;
+  let p = M.da[Math.min(Math.floor(dist / 5), 13)][Math.min(Math.floor(ang / 15), 5)] * (M.ty[String(t[6])] ?? 1);
+  if (t[9]) p *= M.rb;
+  return Math.min(p, 0.95) * M.cal;
+}
+
+async function ficheEquipe(abr) {
+  EQ = PAR[abr];
+  if (!EQ) { location.hash = ''; return; }
+  document.title = EQ.nom + ' — Hockey';
+  app.innerHTML = `<a class="retour" href="#">← Toutes les équipes</a><p class="charge">Chargement des tirs…</p>`;
+  window.scrollTo(0, 0);
+  D = await equipe(abr);
+  if (location.hash.slice(1) !== abr) return;
+  for (const l of [D.pour, D.contre]) for (const t of l) if (t.xg == null) t.xg = xgTir(t);
+  etat.match = 'saison';
+  const e = EQ, [hv, hd, hdp] = e.dom, [ev, ed, edp] = e.ext, [dv, dd, ddp] = e.dix;
+  const serie = e.serie ? (e.serie[0] === 'W' ? 'V' : e.serie[0] === 'L' ? 'D' : 'DP') + e.serie.slice(1) : '–';
+  app.innerHTML = `
+    <a class="retour" href="#">← Toutes les équipes</a>
+    <header class="tete">
+      ${logo(e.abr, 'logo')}
+      <div>
+        <h2>${esc(e.nom)}</h2>
+        <div class="rangs">${ordinal(e.rang.div)} ${esc(DIV[e.div] || e.div)} · ${ordinal(e.rang.conf)} dans l'${esc(CONF[e.conf] || e.conf)} · ${ordinal(e.rang.ligue)} de la LNH</div>
+        <div class="fiche">
+          <span>Fiche <b>${e.v}-${e.d}-${e.dp}</b></span><span>Domicile <b>${hv}-${hd}-${hdp}</b></span><span>Extérieur <b>${ev}-${ed}-${edp}</b></span>
+          <span>10 derniers <b>${dv}-${dd}-${ddp}</b></span><span>Série <b>${serie}</b></span><span>Buts <b>${e.bp} - ${e.bc}</b></span>
+        </div>
+      </div>
+      <div class="gros">${boutonEtoile(e.abr)}<b>${e.pts}</b><small>points en ${e.pj} matchs · ${pct(e.pctPts, 1)}</small></div>
+    </header>
+    <nav class="onglets" aria-label="Sections">
+      <a href="#${abr}/glace" data-sec="glace">Glace des tirs</a><a href="#${abr}/zones" data-sec="zones">Temps par zone</a>
+      <a href="#${abr}/stats" data-sec="stats">Statistiques</a><a href="#${abr}/edge" data-sec="edge">NHL EDGE</a>
+      <a href="#${abr}/joueurs" data-sec="joueurs">Joueurs</a><a href="#${abr}/matchs" data-sec="matchs">Matchs</a>
+    </nav>
+    <section class="carte bloc" id="glace"></section>
+    <section class="carte bloc" id="zones"></section>
+    <section class="carte bloc" id="stats"></section>
+    <section class="carte bloc" id="edge"></section>
+    <section class="carte bloc" id="joueurs"></section>
+    <section class="carte bloc" id="matchs"></section>
+    <p class="note">Sources : API publique de la LNH (classement, statistiques, jeu par jeu de chaque match) et NHL EDGE (suivi des joueurs et de la rondelle). Buts attendus : modèle du site, calculé avec tous les tirs de la saison. Données du ${dateFr(D.maj)}.</p>`;
+  app.querySelectorAll('.onglets a').forEach(a => a.addEventListener('click', ev => {
+    ev.preventDefault(); $('#' + a.dataset.sec).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }));
+  blocGlace(); blocZones(); blocStats(); blocEdge(); blocJoueurs(); blocMatchs();
+  suivreOnglets();
+}
+
+function suivreOnglets() {
+  const liens = [...app.querySelectorAll('.onglets a')];
+  const obs = new IntersectionObserver(es => {
+    for (const en of es) if (en.isIntersecting) liens.forEach(a => a.classList.toggle('actif', a.dataset.sec === en.target.id));
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  app.querySelectorAll('section.bloc').forEach(s => obs.observe(s));
+}
+
+// ---------- glace des tirs ----------
+const seg = (nom, choix, val, cls = '') => `<div class="seg ${cls}" role="group" aria-label="${nom}">${choix.map(([k, t]) => `<button type="button" data-${nom}="${k}" aria-pressed="${val === k}">${t}</button>`).join('')}</div>`;
+
+function glaceSVG() {
+  // patinoire de la LNH : 200 × 85 pi, coins de 28 pi ; lignes de but à 89 pi du centre, lignes bleues à 25 pi
+  const cercle = (x, y) => `<circle class="lr-f" cx="${x}" cy="${y}" r="15"/><circle class="pt-r" cx="${x}" cy="${y}" r="1"/>
+      ${[-1, 1].map(sx => [-1, 1].map(sy => `<line class="lr" stroke-width=".35" x1="${x + sx * 2}" x2="${x + sx * 2}" y1="${y + sy * 14.6}" y2="${y + sy * 17}"/>`).join('')).join('')}`;
+  const yLigneBut = Math.sqrt(28 ** 2 - (89 - 72) ** 2) + 42.5 - 28;   // la ligne de but s'arrête à la bande arrondie
+  return `
+    <defs><clipPath id="pat"><rect x="-100" y="-42.5" width="200" height="85" rx="28" ry="28"/></clipPath>
+      <filter id="flou" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>
+    <rect class="surface" x="-100" y="-42.5" width="200" height="85" rx="28" ry="28"/>
+    <g clip-path="url(#pat)">
+      <g id="chaleur"></g>
+      <line class="lr" x1="0" x2="0" y1="-42.5" y2="42.5" stroke-width="1"/>
+      <line class="lb" x1="-25" x2="-25" y1="-42.5" y2="42.5"/><line class="lb" x1="25" x2="25" y1="-42.5" y2="42.5"/>
+      <circle class="lb-f" cx="0" cy="0" r="15"/><circle class="pt-b" cx="0" cy="0" r=".5"/>
+      ${[-89, 89].map(x => `<line class="lr" stroke-width=".35" x1="${x}" x2="${x}" y1="${-yLigneBut}" y2="${yLigneBut}"/>`).join('')}
+      ${[-69, 69].map(x => cercle(x, -22) + cercle(x, 22)).join('')}
+      ${[-20, 20].map(x => `<circle class="pt-r" cx="${x}" cy="-22" r="1"/><circle class="pt-r" cx="${x}" cy="22" r="1"/>`).join('')}
+      ${[-1, 1].map(s => `<path class="zone-but" d="M ${s * 89} -4 L ${s * (89 - 4.5)} -4 A 6 6 0 0 ${s > 0 ? 0 : 1} ${s * (89 - 4.5)} 4 L ${s * 89} 4 Z"/>
+        <path class="filet" d="M ${s * 89} -3 L ${s * 92.5} -3 Q ${s * 93.8} 0 ${s * 92.5} 3 L ${s * 89} 3"/>`).join('')}
+      <g id="tirs"></g>
+    </g>
+    <rect class="bande" x="-100" y="-42.5" width="200" height="85" rx="28" ry="28"/>`;
+}
+
+function blocGlace() {
+  const s = $('#glace');
+  const opts = ['<option value="saison">Toute la saison</option>', '<option value="d10">10 derniers matchs</option>', '<option value="d5">5 derniers matchs</option>']
+    .concat(D.matchs.map((m, i) => [m, i]).reverse().map(([m, i]) => `<option value="${i}">${dateFr(m.date)} · ${m.dom ? 'c.' : '@'} ${m.adv} (${m.res === 'V' ? 'V' : m.res === 'DP' ? 'DP' : 'D'} ${m.bp}-${m.bc})</option>`));
+  s.innerHTML = `
+    <h3>Glace des tirs</h3>
+    <p class="sous">Les tirs ${esc(EQ.nomCourt ? 'des ' + EQ.nomCourt : '')} attaquent vers la droite, ceux de leurs adversaires vers la gauche. Toucher un tir pour le détail.</p>
+    <div class="filtres">
+      ${seg('cote', [['pour', 'Leurs tirs'], ['contre', 'Tirs adverses'], ['deux', 'Les deux']], etat.cote)}
+      ${seg('mode', [['points', 'Tirs'], ['chaleur', 'Carte de chaleur']], etat.mode)}
+      <div class="seg pastilles" role="group" aria-label="Résultat">
+        ${[['G', 'Buts', 'var(--but)'], ['S', 'Cadrés', 'currentColor'], ['M', 'Ratés', 'transparent;box-shadow:inset 0 0 0 1.5px currentColor'], ['B', 'Bloqués', 'var(--muted)']]
+          .map(([k, t, c]) => `<button type="button" data-res="${k}" aria-pressed="${etat.res.has(k)}"><i class="pt" style="background:${c}"></i>${t}</button>`).join('')}
+      </div>
+    </div>
+    <div class="filtres">
+      ${seg('force', [['tout', 'Toutes forces'], ['EV', 'Égalité'], ['PP', 'Avantage'], ['SH', 'Désavantage']], etat.force)}
+      ${seg('per', [['tout', 'Toutes périodes'], ['1', '1re'], ['2', '2e'], ['3', '3e'], ['P', 'Prol.']], etat.per)}
+      <label class="selm">Matchs <select id="selMatch">${opts.join('')}</select></label>
+    </div>
+    <div class="glace" id="glaceBoite">
+      <svg viewBox="-101 -43.5 202 87" role="img" aria-label="Patinoire de la LNH avec les tirs">${glaceSVG()}</svg>
+      <div class="bulle" id="bulle" role="status"></div>
+    </div>
+    <div class="legende" id="legende"></div>
+    <div class="bilan" id="bilan"></div>`;
+  s.querySelectorAll('[data-cote]').forEach(b => b.onclick = () => { etat.cote = b.dataset.cote; majFiltres(); });
+  s.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { etat.mode = b.dataset.mode; majFiltres(); });
+  s.querySelectorAll('[data-force]').forEach(b => b.onclick = () => { etat.force = b.dataset.force; majFiltres(); });
+  s.querySelectorAll('[data-per]').forEach(b => b.onclick = () => { etat.per = b.dataset.per; majFiltres(); });
+  s.querySelectorAll('[data-res]').forEach(b => b.onclick = () => {
+    const k = b.dataset.res; etat.res.has(k) ? etat.res.delete(k) : etat.res.add(k);
+    if (!etat.res.size) etat.res.add(k);
+    majFiltres();
+  });
+  $('#selMatch').onchange = e => { etat.match = e.target.value; dessinerTirs(); };
+  // bulle : le tir le plus proche du doigt ou de la souris
+  const svg = s.querySelector('svg'), bulle = $('#bulle'), boite = $('#glaceBoite');
+  let choisi = null;
+  const montrer = ev => {
+    const pt = svg.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    let best = null, bd = 4.5;
+    for (const c of svg.querySelectorAll('#tirs [data-i]')) {
+      const d = Math.hypot(+c.dataset.x - p.x, +c.dataset.y - p.y);
+      if (d < bd) { bd = d; best = c; }
+    }
+    if (choisi) choisi.classList.remove('choisi');
+    choisi = best;
+    if (!best) { bulle.classList.remove('vu'); return; }
+    best.classList.add('choisi');
+    const t = (best.dataset.c === 'p' ? D.pour : D.contre)[+best.dataset.i];
+    const m = D.matchs[t[0]], qui = D.joueurs[t[8]] || '?';
+    const per = t[1] > 3 ? 'prol.' : t[1] + (t[1] === 1 ? 're' : 'e');
+    const adv = best.dataset.c === 'p' ? `contre ${m.adv}` : `par ${m.adv}`;
+    bulle.innerHTML = `<b>${RES_FR[t[5]]}${t[5] === 'G' ? ' !' : ''}</b> · ${esc(qui)}<br>${D.types[t[6]] ? esc(TYPES_FR[D.types[t[6]]] || D.types[t[6]]) + ' · ' : ''}${Math.round(Math.hypot(89 - t[3], t[4]))} pi du filet<br>
+      ${per} période, ${mmss(t[2])} · ${FORCE_FR[t[7].split('-')[0]] || ''}${t[7].endsWith('-EN') ? ', filet désert' : ''}${t[9] ? ', retour de lancer' : ''}<br>
+      <span class="muet">${dateFr(m.date)} · ${adv}${t[5] !== 'B' ? ` · xG ${nf(t.xg, 2)}` : ''}</span>`;
+    const r = boite.getBoundingClientRect(), rc = best.getBoundingClientRect();
+    const x = Math.min(Math.max(rc.left + rc.width / 2 - r.left, 120), r.width - 120);
+    bulle.style.left = x + 'px'; bulle.style.top = (rc.top - r.top) + 'px';
+    bulle.classList.add('vu');
+  };
+  svg.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse') montrer(ev); });
+  svg.addEventListener('pointerdown', montrer);
+  svg.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') { bulle.classList.remove('vu'); if (choisi) choisi.classList.remove('choisi'); } });
+  majFiltres();
+}
+
+function majFiltres() {
+  const s = $('#glace');
+  for (const k of ['cote', 'mode', 'force', 'per']) s.querySelectorAll(`[data-${k}]`).forEach(b => b.setAttribute('aria-pressed', b.dataset[k] === etat[k]));
+  s.querySelectorAll('[data-res]').forEach(b => b.setAttribute('aria-pressed', etat.res.has(b.dataset.res)));
+  dessinerTirs();
+}
+
+function garder(t) {
+  if (!etat.res.has(t[5])) return false;
+  if (etat.force !== 'tout' && t[7].split('-')[0] !== etat.force) return false;
+  if (etat.per !== 'tout' && (etat.per === 'P' ? t[1] <= 3 : t[1] !== +etat.per)) return false;
+  const n = D.matchs.length;
+  if (etat.match === 'd10' && t[0] < n - 10) return false;
+  if (etat.match === 'd5' && t[0] < n - 5) return false;
+  if (!isNaN(+etat.match) && etat.match !== '' && t[0] !== +etat.match) return false;
+  return true;
+}
+const filtreSansRes = t => { const r = etat.res; etat.res = new Set(['G', 'S', 'M', 'B']); const ok = garder(t); etat.res = r; return ok; };
+
+function dessinerTirs() {
+  const g = $('#tirs'), ch = $('#chaleur');
+  const listes = [];
+  if (etat.cote !== 'contre') listes.push(['p', D.pour]);
+  if (etat.cote !== 'pour') listes.push(['c', D.contre]);
+  // une seule équipe : la demi-glace où elle attaque, en plus grand
+  $('#glaceBoite svg').setAttribute('viewBox', etat.cote === 'pour' ? '-1 -43.5 102 87' : etat.cote === 'contre' ? '-101 -43.5 102 87' : '-101 -43.5 202 87');
+  $('#glaceBoite').classList.toggle('demi', etat.cote !== 'deux');
+  let html = '', chaleur = '';
+  for (const [c, l] of listes) {
+    const sgn = c === 'p' ? 1 : -1;   // adversaires : demi-tour (attaque vers la gauche)
+    const vus = l.map((t, i) => [t, i]).filter(([t]) => garder(t));
+    if (etat.mode === 'chaleur') {
+      // grille de 4 pi pondérée par le xG (les tirs bloqués comptent pour un peu), floutée
+      const P = 4, cel = new Map();
+      for (const [t] of vus) {
+        const x = sgn * t[3], y = -sgn * t[4];
+        const k = Math.floor(x / P) + ',' + Math.floor(y / P);
+        cel.set(k, (cel.get(k) || 0) + (t[5] === 'B' ? 0.02 : t.xg + 0.01));
+      }
+      // intensité relative au 97e centile (sinon la case devant le filet écrase tout le reste)
+      const tri = [...cel.values()].sort((a, b) => a - b);
+      const max = Math.max(0.001, tri[Math.floor(tri.length * 0.97)] || 0);
+      const coul = c === 'p' ? 'var(--pour)' : 'var(--contre)';
+      chaleur += `<g filter="url(#flou)">${[...cel].map(([k, v]) => { const [i, j] = k.split(',').map(Number);
+        return `<rect x="${i * P}" y="${j * P}" width="${P}" height="${P}" fill="${coul}" fill-opacity="${Math.min(1, Math.pow(v / max, 0.55))}"/>`; }).join('')}</g>`;
+      for (const [t, i] of vus) if (t[5] === 'G') {
+        const x = sgn * t[3], y = -sgn * t[4];
+        html += `<circle class="t-G${c === 'c' ? ' contre-g' : ''}" r="1.05" cx="${x}" cy="${y}" data-i="${i}" data-c="${c}" data-x="${x}" data-y="${y}"/>`;
+      }
+    } else {
+      // buts dessus, puis cadrés, ratés et bloqués dessous
+      const ordre = { B: 0, M: 1, S: 2, G: 3 };
+      vus.sort((a, b) => ordre[a[0][5]] - ordre[b[0][5]]);
+      for (const [t, i] of vus) {
+        const x = sgn * t[3], y = -sgn * t[4], k = t[5];
+        const att = `data-i="${i}" data-c="${c}" data-x="${x}" data-y="${y}"`;
+        if (k === 'B') html += `<g class="${c === 'p' ? 'pour' : 'contre'}" ${att}><path class="t-B" d="M${x - .6} ${y - .6}L${x + .6} ${y + .6}M${x - .6} ${y + .6}L${x + .6} ${y - .6}"/></g>`;
+        else if (k === 'G') html += `<circle class="t-G${c === 'c' ? ' contre-g' : ''}" r="1.15" cx="${x}" cy="${y}" ${att}/>`;
+        else html += `<circle class="t-${k} ${c === 'p' ? 'pour' : 'contre'}" r="${k === 'S' ? 0.72 : 0.62}" cx="${x}" cy="${y}" ${att}/>`;
+      }
+    }
+  }
+  ch.innerHTML = chaleur; g.innerHTML = html;
+  // légende et bilan (selon force, période et matchs choisis, tous résultats confondus)
+  $('#legende').innerHTML = etat.mode === 'chaleur'
+    ? `<span>Plus c'est intense, plus les tirs venaient d'endroits dangereux (somme des xG).</span><span><i style="background:var(--but)"></i>but</span>`
+    : `<span><i style="background:var(--but)"></i>but${etat.cote !== 'pour' ? ' (rouge : but adverse)' : ''}</span><span><i style="background:var(--pour);opacity:.6"></i>cadré</span><span><i style="border:1.5px solid var(--pour)"></i>raté</span><span>× bloqué</span>${etat.cote !== 'pour' ? '<span><i style="background:var(--contre);opacity:.7"></i>adversaires</span>' : ''}`;
+  const bilan = (l, cls, titre) => {
+    const v = l.filter(filtreSansRes), nb = k => v.filter(t => t[5] === k).length;
+    const b = nb('G'), cad = b + nb('S'), tent = v.length, xg = v.reduce((a, t) => a + t.xg, 0);
+    return `<div class="cote ${cls}"><h4>${titre}</h4><dl>
+      <div><dt>Tentatives</dt><dd>${tent}</dd></div><div><dt>Cadrés</dt><dd>${cad}</dd></div><div><dt>Buts</dt><dd>${b}</dd></div>
+      <div><dt>% tir</dt><dd>${cad ? nf(100 * b / cad, 1) : '–'}</dd></div><div><dt>xG</dt><dd>${nf(xg, 1)}</dd></div>
+      <div><dt>Buts − xG</dt><dd>${(b - xg > 0 ? '+' : '') + nf(b - xg, 1)}</dd></div></dl></div>`;
+  };
+  $('#bilan').innerHTML = bilan(D.pour, 'p', EQ.nomCourt || EQ.abr) + bilan(D.contre, 'c', 'Adversaires');
+}
+
+// ---------- temps par zone ----------
+function blocZones() {
+  const s = $('#zones');
+  const forces = [['all', 'Toutes situations'], ['es', 'Égalité numérique'], ['pp', 'Avantage numérique'], ['pk', 'Désavantage numérique']];
+  const z = EQ.zone[etat.zf], tps = EQ.temps[etat.zf], pj = EQ.temps.pj || EQ.pj;
+  if (!z) { s.innerHTML = '<h3>Temps par zone</h3><p class="muet">Pas encore de données NHL EDGE pour cette équipe.</p>'; return; }
+  const zs = [['d', 'Défensive', 'var(--zD)', 'rD', 'ligueD'], ['n', 'Neutre', 'var(--zN)', 'rN', 'ligueN'], ['o', 'Offensive', 'var(--zO)', 'rO', 'ligueO']];
+  // la glace partagée selon les vraies zones (lignes bleues à ±25 pi) ; l'intensité de chaque zone suit son %
+  const bornes = { d: [-100, -25], n: [-25, 25], o: [25, 100] };
+  s.innerHTML = `
+    <h3>Temps par zone</h3>
+    <p class="sous">Part du temps de jeu où la rondelle était dans chaque zone (NHL EDGE), et le temps que ça représente. Les ${esc(EQ.nomCourt || EQ.abr)} attaquent vers la droite.</p>
+    <div class="filtres">${seg('zf', forces, etat.zf)}</div>
+    <div class="zones">
+      <svg viewBox="-101 -43.5 202 87" role="img" aria-label="Temps par zone sur la patinoire">
+        <defs><clipPath id="patZ"><rect x="-100" y="-42.5" width="200" height="85" rx="28" ry="28"/></clipPath></defs>
+        <g clip-path="url(#patZ)">
+          ${zs.map(([k, nom, c]) => { const [a, b] = bornes[k], v = z[k];
+            return `<g class="z"><rect x="${a}" y="-42.5" width="${b - a}" height="85" fill="${c}" fill-opacity="${0.35 + 0.6 * Math.min(1, v / 0.6)}"/>
+              <text class="nomz" x="${(a + b) / 2}" y="-20">${nom}</text>
+              <text class="pct" x="${(a + b) / 2}" y="2">${nf(v * 100, 1)} %</text>
+              <text class="tps" x="${(a + b) / 2}" y="12">${mmss(v * tps / pj)} par match</text></g>`; }).join('')}
+          <line x1="-25" x2="-25" y1="-42.5" y2="42.5" stroke="var(--l-bleue)" stroke-width="1.2"/><line x1="25" x2="25" y1="-42.5" y2="42.5" stroke="var(--l-bleue)" stroke-width="1.2"/>
+          <line x1="0" x2="0" y1="-42.5" y2="42.5" stroke="var(--l-rouge)" stroke-width="1" stroke-opacity=".7"/>
+          <line x1="-89" x2="-89" y1="-40" y2="40" stroke="var(--l-rouge)" stroke-width=".4"/><line x1="89" x2="89" y1="-40" y2="40" stroke="var(--l-rouge)" stroke-width=".4"/>
+        </g>
+        <rect x="-100" y="-42.5" width="200" height="85" rx="28" ry="28" fill="none" stroke="var(--bande)" stroke-width=".9"/>
+      </svg>
+    </div>
+    <div class="defile"><table class="tab">
+      <thead><tr><th>Zone</th><th>Part</th><th>Moy. LNH</th><th>Rang</th><th>Par match</th><th>Saison</th></tr></thead>
+      <tbody>${zs.map(([k, nom, c, rk, lk]) => `<tr><td><span class="pastille-z" style="background:${c}"></span>${nom}</td>
+        <td class="num">${pct(z[k])}</td><td class="num muet">${pct(z[lk])}</td>
+        <td class="num" style="color:${couleurRang(k === 'd' ? 33 - z[rk] : k === 'o' ? z[rk] : null)}">${ordinal(z[rk])}</td>
+        <td class="num">${mmss(z[k] * tps / pj)}</td><td class="num">${heures(z[k] * tps)}</td></tr>`).join('')}
+        <tr><td class="muet">Total</td><td class="num muet">100 %</td><td></td><td></td><td class="num muet">${mmss(tps / pj)}</td><td class="num muet">${heures(tps)}</td></tr>
+      </tbody></table></div>
+    <p class="note">Rang : 1er = la plus grande part de la ligue (en zone défensive, être loin du 1er rang est une bonne chose). Temps : durée réelle des ${pj} matchs (prolongations comprises) ; en avantage et en désavantage numériques, le temps compté par la LNH ; à égalité numérique, le reste (filet désert compris).</p>`;
+  s.querySelectorAll('[data-zf]').forEach(b => b.onclick = () => { etat.zf = b.dataset.zf; blocZones(); });
+}
+
+// ---------- statistiques, rang dans la ligue ----------
+function rangDe(f, haut = true) {
+  const vals = E.equipes.map(f).filter(v => v != null && !isNaN(v)).sort((a, b) => haut ? b - a : a - b);
+  return v => v == null || isNaN(v) ? null : vals.findIndex(x => x === v) + 1;
+}
+function tuile(label, val, rang, sous = '') {
+  return `<div class="tuile"><span>${label}</span><b class="num">${val}</b><small>${rang ? ordinal(rang) + ' de la LNH' : ''}${sous ? (rang ? ' · ' : '') + sous : ''}</small>
+    ${rang ? `<div class="rangbar"><i style="width:${(33 - rang) / 32 * 100}%;background:${couleurRang(rang)}"></i></div>` : ''}</div>`;
+}
+function blocStats() {
+  const e = EQ, st = e.stats, r = e.rangs;
+  const xgPct = t => t.xg.pour / (t.xg.pour + t.xg.contre);
+  const fin = t => (t.bp - t.xg.pour) / t.pj;
+  const arr = t => 1 - t.bc / Math.max(1, t.stats.tcm * t.pj);
+  const pdo = t => t.bp / Math.max(1, t.stats.tpm * t.pj) + arr(t);
+  const rx = rangDe(xgPct), rf = rangDe(fin), ra = rangDe(arr), rp = rangDe(pdo), rxp = rangDe(t => t.xg.pour / t.pj), rxc = rangDe(t => t.xg.contre / t.pj, false);
+  $('#stats').innerHTML = `
+    <h3>Statistiques</h3>
+    <p class="sous">Rang dans la ligue : vert dans le top 8, rouge dans les 8 derniers.</p>
+    <div class="tuiles">
+      ${tuile('Buts pour / match', nf(st.bpm, 2), r.bpm)}
+      ${tuile('Buts contre / match', nf(st.bcm, 2), r.bcm)}
+      ${tuile('Tirs pour / match', nf(st.tpm, 1), r.tpm)}
+      ${tuile('Tirs contre / match', nf(st.tcm, 1), r.tcm)}
+      ${tuile('Avantage numérique', pct(st.an), r.an, `${st.anB} buts en ${st.anOcc} occasions`)}
+      ${tuile('Désavantage numérique', pct(st.dn), r.dn)}
+      ${tuile('xG pour / match', nf(e.xg.pour / e.pj, 2), rxp(e.xg.pour / e.pj))}
+      ${tuile('xG contre / match', nf(e.xg.contre / e.pj, 2), rxc(e.xg.contre / e.pj))}
+      ${tuile('Part des xG', pct(xgPct(e)), rx(xgPct(e)), 'domination du jeu')}
+      ${tuile('Finition', (fin(e) > 0 ? '+' : '') + nf(fin(e), 2), rf(fin(e)), 'buts − xG par match')}
+      ${tuile('% d\'arrêts', nf(arr(e), 3).replace(/^0/, ''), ra(arr(e)))}
+      ${tuile('PDO', nf(pdo(e) * 1000, 0), rp(pdo(e)), 'chance : 1000 = moyenne')}
+      ${tuile('Tentatives de tir (Corsi)', pct(st.corsi), r.corsi, 'part des tentatives')}
+      ${tuile('Mises en jeu', pct(st.mj), r.mj, `zone off. ${pct(st.mjO, 0)} · déf. ${pct(st.mjD, 0)}`)}
+      ${tuile('Mises en échec', st.mises, r.mises, nf(st.mises / e.pj, 1) + ' par match')}
+      ${tuile('Tirs bloqués', st.bloques, r.bloques, nf(st.bloques / e.pj, 1) + ' par match')}
+      ${tuile('Revirements provoqués', st.revirG, r.revirG)}
+      ${tuile('Revirements commis', st.revirP, r.revirP)}
+      ${tuile('Temps à 5 c. 5 / match', mmss(st.temps5c5), null)}
+      ${tuile('Blanchissages', st.blanch, r.blanch)}
+    </div>`;
+}
+
+// ---------- NHL EDGE ----------
+function blocEdge() {
+  const x = EQ.edge || {}, s = $('#edge');
+  const sect = [...(D.secteurs || [])].sort((a, b) => b.tirs - a.tirs);
+  const maxT = Math.max(1, ...sect.map(v => v.tirs));
+  const t = (label, v, unite, rang, sous) => `<div class="tuile edge-tuile"><span>${label}</span><b class="num">${v}<small> ${unite}</small></b><small>${rang ? ordinal(rang) + ' de la LNH · ' : ''}${sous || ''}</small>
+    ${rang ? `<div class="rangbar"><i style="width:${(33 - rang) / 32 * 100}%;background:${couleurRang(rang)}"></i></div>` : ''}</div>`;
+  s.innerHTML = `
+    <h3>NHL EDGE</h3>
+    <p class="sous">Le suivi des joueurs et de la rondelle de la LNH : vitesses, distances et secteurs de tir.</p>
+    <div class="tuiles">
+      ${x.tirMax ? t('Tir le plus puissant', nf(x.tirMax.kmh, 1), 'km/h', x.tirMax.rang, `${esc(x.tirMax.joueur)}${x.tirMax.date ? ', ' + dateFr(x.tirMax.date) : ''} · moy. ${nf(x.tirMax.ligue, 1)}`) : ''}
+      ${x.vitesseMax ? t('Patineur le plus rapide', nf(x.vitesseMax.kmh, 1), 'km/h', x.vitesseMax.rang, `${esc(x.vitesseMax.joueur)}${x.vitesseMax.date ? ', ' + dateFr(x.vitesseMax.date) : ''} · moy. ${nf(x.vitesseMax.ligue, 1)}`) : ''}
+      ${x.distance ? t('Distance patinée', nf(x.distance.km, 0), 'km', x.distance.rang, `toute l'équipe · moy. ${nf(x.distance.ligue, 0)} · ${nf(x.distance.km / EQ.pj, 1)} km par match`) : ''}
+      ${x.pointes20 ? t('Pointes à plus de 32 km/h', x.pointes20.n, '', x.pointes20.rang, nf(x.pointes20.n / EQ.pj, 1) + ' par match') : ''}
+      ${x.pointes22 ? t('Pointes à plus de 35 km/h', x.pointes22.n, '', x.pointes22.rang, '') : ''}
+      ${x.tirs90 ? t('Tirs à plus de 145 km/h', x.tirs90.n, '', x.tirs90.rang, '') : ''}
+      ${x.diffTirs ? t('Différentiel de tentatives', (x.diffTirs.tentatives > 0 ? '+' : '') + nf(x.diffTirs.tentatives, 1), '/ match', x.diffTirs.rangT, `tirs cadrés : ${(x.diffTirs.cadres > 0 ? '+' : '') + nf(x.diffTirs.cadres, 1)}`) : ''}
+    </div>
+    ${sect.length ? `<h3 style="margin-top:16px;font-size:18px">Tirs cadrés par secteur</h3>
+    <div class="defile"><table class="tab">
+      <thead><tr><th>Secteur</th><th>Tirs cadrés</th><th></th><th>Rang</th><th>Buts</th><th>% tir</th></tr></thead>
+      <tbody>${sect.map(v => `<tr><td>${esc(v.nom)}</td><td class="num">${v.tirs}</td><td><span class="barre-s" style="width:${Math.round(v.tirs / maxT * 120)}px"></span></td>
+        <td class="num" style="color:${couleurRang(v.rangT)}">${ordinal(v.rangT)}</td><td class="num">${v.b}</td><td class="num">${v.pct == null ? '–' : pct(v.pct)}</td></tr>`).join('')}</tbody>
+    </table></div>` : ''}`;
+}
+
+// ---------- joueurs ----------
+const COLS_J = [['nom', 'Joueur', 0], ['pos', 'Pos.', 0], ['pj', 'PJ', 1], ['b', 'B', 1], ['a', 'A', 1], ['pts', 'Pts', 1], ['pm', '+/-', 1], ['pun', 'Pun.', 1],
+  ['bAN', 'B AN', 1], ['tirs', 'Tirs', 1], ['pctTir', '% tir', 1], ['xg', 'xG', 1], ['temps', 'Temps', 1]];
+function blocJoueurs() {
+  const s = $('#joueurs');
+  const POS = { C: 'C', L: 'AG', R: 'AD', D: 'D' };
+  const l = [...(D.patineurs || [])].sort((a, b) => {
+    const k = etat.triJ, va = a[k] ?? -1e9, vb = b[k] ?? -1e9;
+    return typeof va === 'string' ? va.localeCompare(vb, 'fr') * -etat.triSens : (vb - va) * -etat.triSens || b.pts - a.pts;
+  });
+  const g = [...(D.gardiens || [])].sort((a, b) => b.pj - a.pj);
+  s.innerHTML = `
+    <h3>Joueurs</h3>
+    <p class="sous">Patineurs de la saison (toucher un titre pour trier) ; xG : buts attendus de leurs tirs, modèle du site.</p>
+    <div class="defile"><table class="tab"><thead><tr>${COLS_J.map(([k, t]) => `<th${etat.triJ === k ? ` aria-sort="${etat.triSens < 0 ? 'descending' : 'ascending'}"` : ''}><button type="button" data-tri="${k}">${t}</button></th>`).join('')}</tr></thead>
+      <tbody>${l.map(p => `<tr><td>${esc(p.nom)}</td><td>${POS[p.pos] || esc(p.pos)}</td><td class="num">${p.pj}</td><td class="num">${p.b}</td><td class="num">${p.a}</td><td class="num"><b>${p.pts}</b></td>
+        <td class="num">${p.pm > 0 ? '+' : ''}${p.pm}</td><td class="num">${p.pun}</td><td class="num">${p.bAN ?? '–'}</td><td class="num">${p.tirs ?? '–'}</td><td class="num">${p.tirs ? nf(p.pctTir * 100, 1) : '–'}</td>
+        <td class="num">${p.xg != null ? nf(p.xg, 1) : '–'}</td><td class="num">${p.temps ? mmss(p.temps) : '–'}</td></tr>`).join('')}</tbody></table></div>
+    ${g.length ? `<h3 style="margin-top:16px;font-size:18px">Gardiens</h3>
+    <div class="defile"><table class="tab"><thead><tr><th>Gardien</th><th>PJ</th><th>V</th><th>D</th><th>DP</th><th>Moy.</th><th>% arr.</th><th>Arrêts</th><th>Blanch.</th></tr></thead>
+      <tbody>${g.map(p => `<tr><td>${esc(p.nom)}</td><td class="num">${p.pj}</td><td class="num">${p.v ?? 0}</td><td class="num">${p.d ?? 0}</td><td class="num">${p.dp ?? 0}</td>
+        <td class="num">${nf(p.moy, 2)}</td><td class="num">${nf(p.pctArr, 3).replace(/^0/, '')}</td><td class="num">${p.arrets ?? '–'} / ${p.tirs ?? '–'}</td><td class="num">${p.bl ?? 0}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+  s.querySelectorAll('[data-tri]').forEach(b => b.onclick = () => {
+    const k = b.dataset.tri;
+    if (etat.triJ === k) etat.triSens = -etat.triSens; else { etat.triJ = k; etat.triSens = k === 'nom' || k === 'pos' ? 1 : -1; }
+    blocJoueurs();
+  });
+}
+
+// ---------- matchs ----------
+function blocMatchs() {
+  const s = $('#matchs');
+  const der = D.matchs.map((m, i) => [m, i]).slice(-12).reverse();
+  const heure = iso => new Date(iso).toLocaleString('fr-CA', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Toronto' });
+  s.innerHTML = `
+    <h3>Matchs</h3>
+    <p class="sous">Toucher un match pour voir ses tirs sur la glace.</p>
+    <div class="matchs">${der.map(([m, i]) => `<button type="button" class="match" data-m="${i}">
+      ${logo(m.adv)}<span><small>${dateFr(m.date)} · ${m.dom ? 'contre' : 'à'}</small>${esc(PAR[m.adv]?.nomCourt || m.adv)}</span>
+      <span class="sc res-${m.res}">${m.res === 'V' ? 'V' : m.res === 'DP' ? 'DP' : 'D'} ${m.bp}-${m.bc}${m.fin !== 'REG' ? ` <small>${m.fin === 'OT' ? 'prol.' : 'TB'}</small>` : ''}</span></button>`).join('')}</div>
+    ${D.prochains && D.prochains.length ? `<h3 style="margin-top:16px;font-size:18px">Prochains matchs</h3>
+    <div class="matchs">${D.prochains.map(m => `<div class="match a-venir">${logo(m.adv)}<span><small>${heure(m.heure)} (heure de l'Est)</small>${m.dom ? 'contre' : 'à'} ${esc(PAR[m.adv]?.nomCourt || m.adv)}</span><span></span></div>`).join('')}</div>` : ''}`;
+  s.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    etat.match = b.dataset.m; $('#selMatch').value = etat.match; dessinerTirs();
+    $('#glace').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+}
+
+// ================= routes =================
+async function route() {
+  const h = decodeURIComponent(location.hash.slice(1)).split('/');
+  if (h[0] && PAR[h[0]]) {
+    if (!EQ || EQ.abr !== h[0] || !$('#glace')) await ficheEquipe(h[0]);
+    if (h[1] && $('#' + h[1])) $('#' + h[1]).scrollIntoView({ block: 'start' });
+  } else { EQ = null; listeEquipes(); window.scrollTo(0, 0); }
+}
+
+(async () => {
+  try {
+    [E] = await Promise.all([json('hockey/donnees/equipes.json'), chargerFavoris()]);
+  } catch (e) {
+    app.innerHTML = `<p class="charge">Les données de la LNH n'ont pas pu être chargées. Réessaie dans un moment.</p>`;
+    return;
+  }
+  for (const e of E.equipes) PAR[e.abr] = e;
+  window.addEventListener('hashchange', route);
+  route();
+})();

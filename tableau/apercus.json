@@ -91,6 +91,12 @@
    "tableau/heure-ete-hiver.webm"
   ]
  },
+ "hockey.html": {
+  "img": "tableau/hockey.jpg",
+  "video": [
+   "tableau/hockey.webm"
+  ]
+ },
  "information-monde.html": {
   "img": "tableau/information-monde.jpg",
   "video": []

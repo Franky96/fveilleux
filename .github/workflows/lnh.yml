@@ -1,0 +1,51 @@
+# Page Hockey (hockey.html) : données de la saison de la LNH, compilées par hockey/outils/lnh.py depuis l'API publique
+# de la ligue (classement, statistiques, NHL EDGE, jeu par jeu de chaque match pour les tirs), puis poussées sur master
+# (Hostinger déploie alors le site). Seuls les matchs pas encore lus sont téléchargés ; un passage prend moins d'une minute.
+name: Hockey · données LNH
+
+on:
+  schedule:
+    # le matin (matchs de la veille terminés), le midi et le soir, heure du Québec ; GitHub retarde souvent ces déclenchements
+    - cron: "23 9,16,22 * * *"
+  workflow_dispatch:        # bouton « Run workflow » dans l'onglet Actions
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hockey-lnh
+  cancel-in-progress: false
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: master
+
+      - name: Données de la LNH
+        working-directory: hockey/outils
+        run: |
+          for essai in 1 2 3; do
+            timeout 600 python3 lnh.py && exit 0
+            echo "Essai $essai échoué, nouvel essai dans 60 s"; sleep 60
+          done
+          exit 1
+
+      - name: Publier
+        run: |
+          git add hockey/donnees hockey/logos
+          AUTRES=$(git status --porcelain --untracked-files=no | awk '{print $2}' | grep -v '^hockey/donnees/\|^hockey/logos/' || true)
+          if [ -n "$AUTRES" ]; then echo "Autres fichiers modifiés, rien n'est publié :"; echo "$AUTRES"; exit 1; fi
+          if git diff --cached --quiet; then echo "Rien de neuf."; exit 0; fi
+          MAJ=$(python3 -c "import json;print(json.load(open('hockey/donnees/equipes.json'))['maj'])")
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Hockey : données de la LNH du $MAJ (mise à jour automatique)"
+          for essai in 1 2 3 4; do
+            git push origin HEAD:master && exit 0
+            sleep $((2 ** essai)); git pull --rebase origin master
+          done
+          exit 1

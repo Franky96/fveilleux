@@ -111,9 +111,13 @@ const REGLAGES = {
   '7wonders.html': jeu(['Frank', 'Julie', 'Alex']), 'flip7.html': jeu(['Frank', 'Julie']), 'qwirkle.html': jeu(['Frank', 'Julie']),
   'ladamepique.html': jeu(['Frank', 'Julie', 'Alex', 'Sam']), 'tickettoride.html': jeu(['Frank', 'Julie']),
   'tickettoride-rs.html': jeu(['Frank', 'Julie']), 'compteurgeneral.html': jeu(['Frank', 'Julie']),
+  // Hockey : la glace des tirs du Canadien, points puis carte de chaleur
+  'hockey.html': { attente: 800, defile: 0, cadre: ['#glaceBoite'],
+    avant: async pg => { await pg.evaluate(() => { location.hash = 'MTL'; }); await pg.waitForTimeout(2500); await clic(pg, '[data-cote="deux"]'); await pg.evaluate(() => document.getElementById('glaceBoite').scrollIntoView({ block: 'center' })); await pg.waitForTimeout(400); },
+    pendant: async pg => { await pg.waitForTimeout(2300); await clic(pg, '[data-mode="chaleur"]'); } },
 };
 // pages archivées : pas d'aperçu (elles ne sont plus sur le tableau de bord)
-const ARCHIVEES = new Set(['aviation.html', 'aeronefs.html', 'ena.html', 'distant.html', 'osint.html', 'films.html', 'hockey.html', 'bieres.html', 'scifi.html', 'pageTest.html']);
+const ARCHIVEES = new Set(['aviation.html', 'aeronefs.html', 'ena.html', 'distant.html', 'osint.html', 'films.html', 'bieres.html', 'scifi.html', 'pageTest.html']);
 
 function pagesDuTableau() {
   const s = fs.readFileSync(path.join(RACINE, 'dashboard.js'), 'utf8');
