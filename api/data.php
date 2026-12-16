@@ -98,6 +98,18 @@ if ($method === 'POST') {
   if ($col === '') errOut('Collection manquante');
   if (!is_array($data)) errOut('Données invalides');
 
+  // fusion comme Firestore (setDoc avec merge) : les objets sont fusionnés clé par clé, mais une liste remplace
+  // l'ancienne au complet. array_replace_recursive fusionnait aussi les listes par position : en retirant le dernier
+  // élément d'une liste (ex. décocher la dernière section archivée), l'ancien restait (16 décembre 2026).
+  function estListe(array $a): bool { return $a === [] || array_keys($a) === range(0, count($a) - 1); }
+  function fusionner(array $avant, array $apres): array {
+    foreach ($apres as $k => $v) {
+      if (is_array($v) && !estListe($v) && isset($avant[$k]) && is_array($avant[$k]) && !estListe($avant[$k])) $avant[$k] = fusionner($avant[$k], $v);
+      else $avant[$k] = $v;
+    }
+    return $avant;
+  }
+
   $pdo = getPDO();
 
   switch ($action) {
@@ -116,7 +128,7 @@ if ($method === 'POST') {
       $stmt->execute([$col, $id]);
       $row     = $stmt->fetch();
       $current = $row ? json_decode($row['data'], true) : [];
-      $merged  = array_replace_recursive($current, $data);
+      $merged  = fusionner(is_array($current) ? $current : [], $data);
       $pdo->prepare('INSERT INTO documents (collection_name,doc_id,data) VALUES(?,?,?) ON DUPLICATE KEY UPDATE data=VALUES(data),updated_at=NOW()')
           ->execute([$col, $id, json_encode($merged)]);
       jsonOut(['ok' => true]);
