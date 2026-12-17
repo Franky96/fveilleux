@@ -434,6 +434,7 @@ button.rq-eq{width:100%;border:0;font:inherit;text-align:left;cursor:pointer;bac
 .rq-tot{display:grid;text-align:right;line-height:1.15}
 .rq-tot small{color:var(--muted);font-size:11.5px;white-space:nowrap}
 /* Contrats */
+.sal-tab + .ct-info,.defile + .ct-info{margin-top:12px}
 .ct-info{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
 .ct-info summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:14.5px;list-style:none;display:flex;align-items:center;gap:8px}
 .ct-info summary::-webkit-details-marker{display:none}

@@ -664,6 +664,24 @@ const GR_SAL = [['att', 'Attaquants'], ['def', 'Défenseurs'], ['gar', 'Gardiens
 const CLAUSE_FR = { NMC: ['CNM', 'clause de non-mouvement'], NTC: ['CNE', 'clause de non-échange'], 'M-NTC': ['CNE partielle', 'clause de non-échange partielle (liste d\'équipes)'] };
 const POS_SAL = { C: 'C', LW: 'AG', RW: 'AD', L: 'AG', R: 'AD', D: 'D', G: 'G', F: 'A' };
 
+// encadré « Sans ou avec compensation » : vue de la ligue (Contrats) et fiche d'équipe (Les contrats)
+const infoCompensation = ouvert => `
+  <details class="ct-info"${ouvert ? ' open' : ''}>
+        <summary>Sans ou avec compensation : c'est quoi ?</summary>
+        <div class="ct-info-g">
+          <div><h4><span class="jas">JAS</span> Joueur autonome sans compensation</h4>
+            <p>Un joueur de 27 ans ou plus au 30 juin, ou qui a joué 7 saisons dans la LNH. À la fin de son contrat, il signe où il veut le 1er juillet, et son équipe ne reçoit rien en retour.</p>
+            <p class="muet">Cas particulier, le « groupe 6 » : 25 ans ou plus, 3 saisons professionnelles et moins de 80 matchs dans la LNH (28 pour un gardien).</p></div>
+          <div><h4><span class="jac">JAC</span> Joueur autonome avec compensation</h4>
+            <p>Un joueur plus jeune, qui ne remplit pas ces conditions. Son équipe garde ses droits si elle lui fait une <b>offre qualificative</b> avant la fin juin ; sinon, il devient JAS.</p>
+            <ul>
+              <li><b>Offre hostile :</b> une autre équipe peut lui offrir un contrat. Son équipe a 7 jours pour égaler l'offre et le garder.</li>
+              <li><b>La compensation :</b> si elle ne l'égale pas, le joueur part et son ancienne équipe reçoit des choix au repêchage de l'équipe qui l'a signé, d'autant plus nombreux que le salaire offert est élevé (jusqu'à quatre choix de 1re ronde).</li>
+              <li><b>Arbitrage :</b> un JAC qui a quelques saisons d'expérience peut demander l'arbitrage salarial ; un arbitre fixe alors son salaire. Une fois en arbitrage, il ne peut plus recevoir d'offre hostile.</li>
+            </ul></div>
+        </div>
+      </details>`;
+let infoFiche = false;   // encadré de la fiche : fermé au départ, gardé ouvert d'une équipe à l'autre
 const SAL_EQ = {};
 const salEquipe = abr => SAL_EQ[abr] || (SAL_EQ[abr] = json(`hockey/donnees/salaires/${abr}.json`).catch(e => { delete SAL_EQ[abr]; throw e; }));
 async function blocSalaire(abr) {
@@ -741,12 +759,14 @@ async function blocSalaire(abr) {
       <div class="sal-col"><span class="sal-pl" style="bottom:${e.p / maxE * 100}%"></span><i style="height:${e.v / maxE * 100}%"></i></div>
       <b class="num">${M$(e.v)}</b><small>${saisonFr(e.s)}</small><small class="muet">${e.nb} joueurs · ${e.v <= e.p ? 'libre ' + M$(e.p - e.v) : 'dépasse de ' + M$(e.v - e.p)}</small></div>`).join('')}</div>
     <h3 style="margin-top:18px;font-size:18px">Les contrats</h3>
-    <p class="sous" style="margin:0 0 10px">Impact sur la masse salariale, par saison. JAS : joueur autonome sans compensation ; JAC : avec compensation (<a href="#salaires/contrats">c'est quoi ?</a>). CNM, CNE : clauses de non-mouvement et de non-échange.</p>
+    <p class="sous" style="margin:0 0 10px">Impact sur la masse salariale, par saison. JAS : joueur autonome sans compensation ; JAC : avec compensation. CNM, CNE : clauses de non-mouvement et de non-échange.</p>
+    ${infoCompensation(infoFiche)}
     <div class="defile"><table class="tab sal-tab">
       <thead><tr><th>Joueur</th><th>Pos.</th><th>Âge</th>${T.saisons.map(x => `<th>${saisonFr(x)}</th>`).join('')}</tr></thead>
       ${corps}
     </table></div>
     <p class="note" style="margin-top:10px">Source : <a href="${esc(T.source)}" target="_blank" rel="noopener">CapWages</a> (mise à jour le ${dateFr(T.maj)}) ; les plafonds des saisons à venir sont ceux prévus par la ligue.</p>`;
+  const inf = s.querySelector('.ct-info'); if (inf) inf.ontoggle = () => { infoFiche = inf.open; };
   const b = s.querySelector('.sal-hors');
   if (b) b.onclick = () => { s.dataset.hors = s.dataset.hors === '1' ? '0' : '1'; b.closest('tbody').classList.toggle('replie'); b.setAttribute('aria-expanded', s.dataset.hors === '1'); };
 }
@@ -934,21 +954,7 @@ async function vueSalaires(sous) {
     const fin = j => listeCon === 'top' ? `jusqu'en ${saisonFr(j.fin)}` : /10\.2/.test(j.statut) ? 'pas d\'offre hostile' : /Arb/.test(j.statut) ? 'arbitrage possible' : /Group 6/.test(j.statut) ? 'groupe 6' : 'dernière saison';
     return `
       <div class="sv-outils">${seg('liste', [['top', 'Plus gros contrats'], ['jas', 'Sans compensation (JAS)'], ['jac', 'Avec compensation (JAC)']], listeCon)}</div>
-      <details class="ct-info"${infoCon ? ' open' : ''}>
-        <summary>Sans ou avec compensation : c'est quoi ?</summary>
-        <div class="ct-info-g">
-          <div><h4><span class="jas">JAS</span> Joueur autonome sans compensation</h4>
-            <p>Un joueur de 27 ans ou plus au 30 juin, ou qui a joué 7 saisons dans la LNH. À la fin de son contrat, il signe où il veut le 1er juillet, et son équipe ne reçoit rien en retour.</p>
-            <p class="muet">Cas particulier, le « groupe 6 » : 25 ans ou plus, 3 saisons professionnelles et moins de 80 matchs dans la LNH (28 pour un gardien).</p></div>
-          <div><h4><span class="jac">JAC</span> Joueur autonome avec compensation</h4>
-            <p>Un joueur plus jeune, qui ne remplit pas ces conditions. Son équipe garde ses droits si elle lui fait une <b>offre qualificative</b> avant la fin juin ; sinon, il devient JAS.</p>
-            <ul>
-              <li><b>Offre hostile :</b> une autre équipe peut lui offrir un contrat. Son équipe a 7 jours pour égaler l'offre et le garder.</li>
-              <li><b>La compensation :</b> si elle ne l'égale pas, le joueur part et son ancienne équipe reçoit des choix au repêchage de l'équipe qui l'a signé, d'autant plus nombreux que le salaire offert est élevé (jusqu'à quatre choix de 1re ronde).</li>
-              <li><b>Arbitrage :</b> un JAC qui a quelques saisons d'expérience peut demander l'arbitrage salarial ; un arbitre fixe alors son salaire. Une fois en arbitrage, il ne peut plus recevoir d'offre hostile.</li>
-            </ul></div>
-        </div>
-      </details>
+      ${infoCompensation(infoCon)}
       <p class="sous">${textes[listeCon]}</p>
       <ol class="ct-liste">${L.map((j, i) => `<li><a class="ct${fav(j.eq)}" href="#${j.eq}/salaire">
         <span class="sl-rang num">${i + 1}</span>${logo(j.eq, 'sl-logo')}
