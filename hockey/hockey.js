@@ -741,7 +741,7 @@ async function blocSalaire(abr) {
       <div class="sal-col"><span class="sal-pl" style="bottom:${e.p / maxE * 100}%"></span><i style="height:${e.v / maxE * 100}%"></i></div>
       <b class="num">${M$(e.v)}</b><small>${saisonFr(e.s)}</small><small class="muet">${e.nb} joueurs · ${e.v <= e.p ? 'libre ' + M$(e.p - e.v) : 'dépasse de ' + M$(e.v - e.p)}</small></div>`).join('')}</div>
     <h3 style="margin-top:18px;font-size:18px">Les contrats</h3>
-    <p class="sous" style="margin:0 0 10px">Impact sur la masse salariale, par saison. JAS : joueur autonome sans compensation ; JAC : avec compensation. CNM, CNE : clauses de non-mouvement et de non-échange.</p>
+    <p class="sous" style="margin:0 0 10px">Impact sur la masse salariale, par saison. JAS : joueur autonome sans compensation ; JAC : avec compensation (<a href="#salaires/contrats">c'est quoi ?</a>). CNM, CNE : clauses de non-mouvement et de non-échange.</p>
     <div class="defile"><table class="tab sal-tab">
       <thead><tr><th>Joueur</th><th>Pos.</th><th>Âge</th>${T.saisons.map(x => `<th>${saisonFr(x)}</th>`).join('')}</tr></thead>
       ${corps}
@@ -801,6 +801,7 @@ const SOUS_SAL = [['masse', 'Masse'], ['espace', 'Espace'], ['avenir', 'Avenir']
 const TRIS_SAL = [['masse', 'Masse'], ['att', 'Attaquants'], ['def', 'Défenseurs'], ['gar', 'Gardiens'], ['morte', 'Masse morte']];
 const TRIS_RP = [['total', 'Total'], ['r1', '1re ronde'], ['an1', '']];
 const rqOuverts = new Set();
+let infoCon = true;
 let sousSal = 'masse', triSal = 'masse', triAv = 1, triRp = 'total', listeCon = 'top';
 const nomEq = a => PAR[a]?.nomCourt || PAR[a]?.nom || a;
 const anCourt = s => s.replace(/^\d\d(\d\d)-(\d\d)$/, '$1-$2');
@@ -922,16 +923,37 @@ async function vueSalaires(sous) {
 
   // --- Contrats : les plus gros, et les joueurs autonomes de l'été qui vient ---
   function corpsContrats() {
-    const L = (listeCon === 'jas' ? SALL.jas : SALL.top) || [];
+    const L = SALL[listeCon] || [];
     const ete = +((SALL.saison || '').slice(0, 4)) + 1;
     if (!L.length) return '<p class="sous">Les contrats seront là au prochain passage des données.</p>';
+    const textes = {
+      top: 'Ce que chaque joueur compte sur la masse salariale cette saison (moyenne annuelle du contrat).',
+      jas: `Les joueurs dont le contrat finit cette saison et qui seront joueurs autonomes sans compensation (JAS) le 1er juillet ${ete}, par ce qu'ils comptent sur la masse.`,
+      jac: `Les joueurs dont le contrat finit cette saison et qui seront joueurs autonomes avec compensation (JAC) le 1er juillet ${ete}, par ce qu'ils comptent sur la masse. Leur équipe garde leurs droits si elle leur fait une offre qualificative.`,
+    };
+    const fin = j => listeCon === 'top' ? `jusqu'en ${saisonFr(j.fin)}` : /10\.2/.test(j.statut) ? 'pas d\'offre hostile' : /Arb/.test(j.statut) ? 'arbitrage possible' : /Group 6/.test(j.statut) ? 'groupe 6' : 'dernière saison';
     return `
-      <div class="sv-outils">${seg('liste', [['top', 'Plus gros contrats'], ['jas', `Autonomes à l'été ${ete}`]], listeCon)}</div>
-      <p class="sous">${listeCon === 'jas' ? `Les joueurs dont le contrat finit cette saison et qui seront joueurs autonomes sans compensation (JAS) le 1er juillet ${ete}, par ce qu'ils comptent sur la masse.` : 'Ce que chaque joueur compte sur la masse salariale cette saison (moyenne annuelle du contrat).'}</p>
+      <div class="sv-outils">${seg('liste', [['top', 'Plus gros contrats'], ['jas', 'Sans compensation (JAS)'], ['jac', 'Avec compensation (JAC)']], listeCon)}</div>
+      <details class="ct-info"${infoCon ? ' open' : ''}>
+        <summary>Sans ou avec compensation : c'est quoi ?</summary>
+        <div class="ct-info-g">
+          <div><h4><span class="jas">JAS</span> Joueur autonome sans compensation</h4>
+            <p>Un joueur de 27 ans ou plus au 30 juin, ou qui a joué 7 saisons dans la LNH. À la fin de son contrat, il signe où il veut le 1er juillet, et son équipe ne reçoit rien en retour.</p>
+            <p class="muet">Cas particulier, le « groupe 6 » : 25 ans ou plus, 3 saisons professionnelles et moins de 80 matchs dans la LNH (28 pour un gardien).</p></div>
+          <div><h4><span class="jac">JAC</span> Joueur autonome avec compensation</h4>
+            <p>Un joueur plus jeune, qui ne remplit pas ces conditions. Son équipe garde ses droits si elle lui fait une <b>offre qualificative</b> avant la fin juin ; sinon, il devient JAS.</p>
+            <ul>
+              <li><b>Offre hostile :</b> une autre équipe peut lui offrir un contrat. Son équipe a 7 jours pour égaler l'offre et le garder.</li>
+              <li><b>La compensation :</b> si elle ne l'égale pas, le joueur part et son ancienne équipe reçoit des choix au repêchage de l'équipe qui l'a signé, d'autant plus nombreux que le salaire offert est élevé (jusqu'à quatre choix de 1re ronde).</li>
+              <li><b>Arbitrage :</b> un JAC qui a quelques saisons d'expérience peut demander l'arbitrage salarial ; un arbitre fixe alors son salaire. Une fois en arbitrage, il ne peut plus recevoir d'offre hostile.</li>
+            </ul></div>
+        </div>
+      </details>
+      <p class="sous">${textes[listeCon]}</p>
       <ol class="ct-liste">${L.map((j, i) => `<li><a class="ct${fav(j.eq)}" href="#${j.eq}/salaire">
         <span class="sl-rang num">${i + 1}</span>${logo(j.eq, 'sl-logo')}
         <span class="ct-nom"><b>${esc(j.nom)}</b><small>${POS_SAL[j.pos] || j.pos || ''} · ${j.age ?? '–'} ans · ${esc(nomEq(j.eq))}</small></span>
-        <span class="sl-v num"><b>${M$(j.ch, 2)}</b><small>${listeCon === 'jas' ? 'dernière saison' : `jusqu'en ${saisonFr(j.fin)}`}</small></span></a></li>`).join('')}</ol>`;
+        <span class="sl-v num"><b>${M$(j.ch, 2)}</b><small>${fin(j)}</small></span></a></li>`).join('')}</ol>`;
   }
 
   // commandes
@@ -940,6 +962,7 @@ async function vueSalaires(sous) {
   app.querySelectorAll('[data-triav]').forEach(b => b.onclick = () => { triAv = +b.dataset.triav; vueSalaires(); });
   app.querySelectorAll('[data-trirp]').forEach(b => b.onclick = () => { triRp = b.dataset.trirp; vueSalaires(); });
   app.querySelectorAll('[data-liste]').forEach(b => b.onclick = () => { listeCon = b.dataset.liste; vueSalaires(); });
+  const info = $('.ct-info'); if (info) info.ontoggle = () => { infoCon = info.open; };
   // repêchage : déplier une équipe charge sa fiche et montre sa grille détaillée
   const remplirRq = async a => {
     const d = document.getElementById('rq-' + a);
@@ -960,8 +983,11 @@ async function vueSalaires(sous) {
   });
   rqOuverts.forEach(remplirRq);
   app.querySelectorAll('[data-lien]').forEach(tr => tr.onclick = ev => { if (!ev.target.closest('a')) location.hash = tr.dataset.lien; });
-  const nav = $('.sv-nav .seg'), actif = nav?.querySelector('[aria-pressed="true"]');
-  if (actif && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = actif.offsetLeft - (nav.clientWidth - actif.offsetWidth) / 2;
+  // sur téléphone, les rangées de boutons défilent : ramener le bouton choisi au milieu
+  app.querySelectorAll('.sv-nav .seg, .sv-outils .seg').forEach(nav => {
+    const actif = nav.querySelector('[aria-pressed="true"]');
+    if (actif && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = actif.offsetLeft - (nav.clientWidth - actif.offsetWidth) / 2;
+  });
   if (avant) jouerFlip(avant);
 }
 

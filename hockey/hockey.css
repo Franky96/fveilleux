@@ -337,9 +337,9 @@ html.light .strat-glace .rondelle{stroke:#0b0d10;fill:#0b0d10}
 .sal-tab tr.g-morte .sal-c{background:color-mix(in srgb,var(--contre) calc(var(--a) * 100%),transparent)}
 .sal-tab tr.g-hors{color:var(--muted)}
 .sal-fin{text-align:center!important}
-.sal-fin span{font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;border:1px solid var(--line2)}
-.sal-fin .jas{color:var(--bon);border-color:var(--bon)}
-.sal-fin .jac{color:var(--moyen);border-color:var(--moyen)}
+.sal-fin span,.ct-info h4 span{font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;border:1px solid var(--line2)}
+.sal-fin .jas,.ct-info .jas{color:var(--bon);border-color:var(--bon)}
+.sal-fin .jac,.ct-info .jac{color:var(--moyen);border-color:var(--moyen)}
 .bad{font-size:10.5px;font-weight:600;padding:1px 5px;border-radius:4px;background:var(--panel2);border:1px solid var(--line2);color:var(--muted);vertical-align:1px}
 .sal-nom{font-weight:500}
 .sal-tab td:first-child,.sal-tab .sal-titre th:first-child{position:sticky;left:0;z-index:1;background:var(--panel)}
@@ -434,6 +434,17 @@ button.rq-eq{width:100%;border:0;font:inherit;text-align:left;cursor:pointer;bac
 .rq-tot{display:grid;text-align:right;line-height:1.15}
 .rq-tot small{color:var(--muted);font-size:11.5px;white-space:nowrap}
 /* Contrats */
+.ct-info{margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.ct-info summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:14.5px;list-style:none;display:flex;align-items:center;gap:8px}
+.ct-info summary::-webkit-details-marker{display:none}
+.ct-info summary::before{content:"i";display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--bg);font:700 13px/1 Georgia,serif;font-style:italic;flex:none}
+.ct-info summary::after{content:"";margin-left:auto;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .2s}
+.ct-info[open] summary::after{transform:rotate(-135deg)}
+.ct-info-g{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;padding:0 14px 12px;font-size:13.5px;line-height:1.45}
+.ct-info h4{margin:4px 0 6px;font-size:14.5px;display:flex;align-items:center;gap:8px}
+.ct-info p{margin:0 0 6px}
+.ct-info ul{margin:0;padding-left:18px;display:grid;gap:4px}
+@media (max-width:640px){.ct-info-g{grid-template-columns:1fr}.ct-info summary{font-size:14px}}
 .ct-liste{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 @media (min-width:1000px){.ct-liste{grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(15,auto);column-gap:14px}}
 .ct{display:grid;grid-template-columns:24px 28px 1fr auto;gap:10px;align-items:center;padding:6px 6px;border-radius:8px;color:var(--text);text-decoration:none;background:var(--panel)}
