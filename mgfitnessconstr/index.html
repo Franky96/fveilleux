@@ -49,26 +49,19 @@
 
     main { width: min(100%, 680px); text-align: center; display: grid; justify-items: center; }
 
-    /* le logo, avec un reflet qui passe de temps en temps */
-    .logo { position: relative; width: min(620px, 88vw); aspect-ratio: 1087 / 348; animation: entre 1.1s var(--ease) both; }
+    /* le logo */
+    .logo { width: min(620px, 88vw); aspect-ratio: 1087 / 348; animation: entre 1.1s var(--ease) both; }
     .logo img { width: 100%; height: auto; display: block; filter: drop-shadow(0 10px 40px rgba(122, 26, 233, .35)); }
-    .logo::after {
-      content: ""; position: absolute; inset: 0;
-      -webkit-mask: url(mgf-logo-centre.png) center / contain no-repeat; mask: url(mgf-logo-centre.png) center / contain no-repeat;
-      background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .75) 50%, transparent 65%) -150% 0 / 250% 100% no-repeat;
-      animation: reflet 5s 1.4s ease-in-out infinite;
-    }
     @keyframes entre { from { opacity: 0; transform: translateY(18px) scale(.96); filter: blur(6px); } }
-    @keyframes reflet { 0% { background-position: -150% 0; } 30%, 100% { background-position: 250% 0; } }
 
+    /* « Site web en construction » : texte sobre entre deux fins traits */
     .etiquette {
-      display: inline-flex; align-items: center; gap: .65rem; margin-top: clamp(30px, 6vh, 48px);
-      padding: .55rem 1.1rem; border-radius: 999px; border: 1px solid rgba(154, 61, 255, .45); background: rgba(122, 26, 233, .12);
-      font-size: .8rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #d8bfff;
+      display: flex; align-items: center; justify-content: center; gap: 14px; width: min(100%, 460px); margin-top: clamp(30px, 6vh, 48px);
+      font-size: .8rem; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--gris); white-space: nowrap;
       animation: monte .9s .45s var(--ease) both;
     }
-    .etiquette .point { width: 8px; height: 8px; border-radius: 50%; background: var(--v1); animation: pouls 1.8s infinite; flex: none; }
-    @keyframes pouls { 0% { box-shadow: 0 0 0 0 rgba(154, 61, 255, .8); } 80%, 100% { box-shadow: 0 0 0 10px rgba(154, 61, 255, 0); } }
+    .etiquette::before, .etiquette::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .22)); }
+    .etiquette::after { background: linear-gradient(90deg, rgba(255, 255, 255, .22), transparent); }
 
     .demenage { margin-top: 22px; font-size: clamp(1.05rem, 3.6vw, 1.3rem); color: var(--gris); max-width: 32em; animation: monte .9s .6s var(--ease) both; }
     .demenage strong { color: var(--blanc); font-weight: 600; }
@@ -94,7 +87,7 @@
     @keyframes monte { from { opacity: 0; transform: translateY(16px); } }
 
     @media (max-width: 400px) {
-      .etiquette { white-space: nowrap; letter-spacing: .12em; font-size: .74rem; padding: .5rem .9rem; }
+      .etiquette { letter-spacing: .16em; font-size: .74rem; gap: 10px; }
       .adresse { font-size: 1.05rem; padding: .45rem .8rem; }
     }
     @media (min-width: 900px) {
@@ -110,7 +103,7 @@
   <div class="fond" aria-hidden="true"><div class="rayures"></div></div>
   <main>
     <h1 class="logo"><img src="mgf-logo-centre.png" alt="MGF — Centre d'entrainement" width="1087" height="348"></h1>
-    <p class="etiquette"><span class="point" aria-hidden="true"></span>Site web en construction</p>
+    <p class="etiquette">Site web en construction</p>
     <p class="demenage">Le centre d'entrainement <strong>MGFitness</strong> déménage au<br>
       <a class="adresse" href="https://www.google.com/maps/search/?api=1&amp;query=329+boulevard+du+Cur%C3%A9-Labelle%2C+Sainte-Th%C3%A9r%C3%A8se%2C+QC" target="_blank" rel="noopener">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
