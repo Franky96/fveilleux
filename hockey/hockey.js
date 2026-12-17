@@ -200,11 +200,19 @@ function listeEquipes(anime = false) {
   const saison = String(E.saison).slice(0, 4) + '-' + String(E.saison).slice(4);
   const actif = document.activeElement && document.activeElement.id === 'q';
   app.innerHTML = `
+    <nav class="raccourcis" aria-label="Autres sections">
+      <a class="racc racc-sal" href="#salaires">
+        <span class="racc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><ellipse cx="9" cy="6" rx="6" ry="2.6"/><path d="M3 6v4c0 1.4 2.7 2.6 6 2.6s6-1.2 6-2.6V6"/><path d="M3 10v4c0 1.4 2.7 2.6 6 2.6"/><path d="M3 14v4c0 1.4 2.7 2.6 6 2.6"/><ellipse cx="16" cy="14" rx="5.5" ry="2.4"/><path d="M10.5 14v4c0 1.3 2.5 2.4 5.5 2.4s5.5-1.1 5.5-2.4v-4"/></svg></span>
+        <span class="racc-t"><b>Masse salariale</b><small><span class="d-l">Plafond, espace, contrats et choix au repêchage des 32 équipes</span><span class="d-c">Plafond, espace, contrats, repêchage</span></small></span>
+        <span class="racc-fl" aria-hidden="true"></span></a>
+      <a class="racc racc-st" href="#strategies">
+        <span class="racc-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="3.5" width="19" height="17" rx="3"/><path d="M6 8l3 3M9 8l-3 3"/><circle cx="16.5" cy="15.5" r="2"/><path d="M8.5 15.5c2 0 4-1.5 5-5" stroke-dasharray="1.6 1.6"/><path d="M12 9.6l1.6.8.6-1.7"/></svg></span>
+        <span class="racc-t"><b>Stratégies</b><small><span class="d-l">Les systèmes de jeu, animés sur une glace</span><span class="d-c">Systèmes de jeu animés sur la glace</span></small></span>
+        <span class="racc-fl" aria-hidden="true"></span></a>
+    </nav>
     <div class="entete">
       <div><h2>Les 32 équipes</h2><p>Saison ${saison} · classement du ${dateFr(E.maj)} · <span class="legende-series">en position de séries</span>${CONNECTE && !favs.length ? ' · ☆ pour épingler une équipe ici' : ''}</p></div>
       <div class="outils">
-        <a class="st-btn st-lien" href="#salaires">Masse salariale</a>
-        <a class="st-btn st-lien" href="#strategies">Stratégies</a>
         <input id="q" class="cherche" type="search" placeholder="Chercher une équipe" value="${esc(reg.q)}" aria-label="Chercher une équipe">
         <div class="seg" role="group" aria-label="Ordre">
           ${VUES.map(([k, t]) => `<button type="button" data-tri="${k}" aria-pressed="${reg.tri === k}">${t}</button>`).join('')}
