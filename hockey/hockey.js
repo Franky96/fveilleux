@@ -197,6 +197,7 @@ function listeEquipes(anime = false) {
     <div class="entete">
       <div><h2>Les 32 équipes</h2><p>Saison ${saison} · classement du ${dateFr(E.maj)} · <span class="legende-series">en position de séries</span>${CONNECTE && !favs.length ? ' · ☆ pour épingler une équipe ici' : ''}</p></div>
       <div class="outils">
+        <a class="st-btn st-lien" href="#salaires">Masse salariale</a>
         <a class="st-btn st-lien" href="#strategies">Stratégies</a>
         <input id="q" class="cherche" type="search" placeholder="Chercher une équipe" value="${esc(reg.q)}" aria-label="Chercher une équipe">
         <div class="seg" role="group" aria-label="Ordre">
@@ -292,7 +293,7 @@ async function ficheEquipe(abr) {
     <nav class="onglets" aria-label="Sections">
       <a href="#${abr}/glace" data-sec="glace">Glace des tirs</a><a href="#${abr}/zones" data-sec="zones">Temps par zone</a>
       <a href="#${abr}/stats" data-sec="stats">Statistiques</a><a href="#${abr}/edge" data-sec="edge">NHL EDGE</a>
-      <a href="#${abr}/joueurs" data-sec="joueurs">Joueurs</a><a href="#${abr}/salaire" data-sec="salaire">Masse salariale</a><a href="#${abr}/matchs" data-sec="matchs">Matchs</a>
+      <a href="#${abr}/joueurs" data-sec="joueurs">Joueurs</a><a href="#${abr}/salaire" data-sec="salaire">Masse salariale</a><a href="#${abr}/repechage" data-sec="repechage">Repêchage</a><a href="#${abr}/matchs" data-sec="matchs">Matchs</a>
     </nav>
     <section class="carte bloc" id="glace"></section>
     <section class="carte bloc" id="zones"></section>
@@ -300,6 +301,7 @@ async function ficheEquipe(abr) {
     <section class="carte bloc" id="edge"></section>
     <section class="carte bloc" id="joueurs"></section>
     <section class="carte bloc" id="salaire"></section>
+    <section class="carte bloc" id="repechage"></section>
     <section class="carte bloc" id="matchs"></section>
     <p class="note">Sources : API publique de la LNH (classement, statistiques, jeu par jeu de chaque match) et NHL EDGE (suivi des joueurs et de la rondelle). Buts attendus : modèle du site, calculé avec tous les tirs de la saison. Données du ${dateFr(D.maj)}. Masse salariale : <a href="https://capwages.com" target="_blank" rel="noopener">CapWages</a>.</p>`;
   app.querySelectorAll('.onglets a').forEach(a => a.addEventListener('click', ev => {
@@ -653,6 +655,7 @@ async function blocSalaire(abr) {
     return;
   }
   if (!EQ || EQ.abr !== abr || !$('#salaire')) return;
+  blocRepechage(T, abr);
   const L = Object.values(SALL.equipes);
   const rang = (f, haut) => { const v = f(SALL.equipes[abr]); return v == null ? null : L.map(f).filter(x => x != null).sort((a, b) => haut ? b - a : a - b).indexOf(v) + 1; };
   const J = T.joueurs, n = T.saisons.length;
@@ -726,6 +729,94 @@ async function blocSalaire(abr) {
   if (b) b.onclick = () => { s.dataset.hors = s.dataset.hors === '1' ? '0' : '1'; b.closest('tbody').classList.toggle('replie'); b.setAttribute('aria-expanded', s.dataset.hors === '1'); };
 }
 
+// ---------- choix au repêchage (même fichier que la masse salariale) ----------
+const RONDES = ['1re', '2e', '3e', '4e', '5e', '6e', '7e'];
+const dateCap = d => { const m = /^([A-Za-z]{3})[a-z]*\.? (\d+) (\d{4})$/.exec(d || ''); const i = m && 'JanFebMarAprMayJunJulAugSepOctNovDec'.indexOf(m[1]) / 3; return m && i >= 0 ? `${+m[2]} ${MOIS[i]} ${m[3]}` : ''; };
+function blocRepechage(T, abr) {
+  const s = $('#repechage');
+  if (!s) return;
+  const C = T.choix || [];
+  if (!C.length) { s.innerHTML = '<h3>Repêchage</h3><p class="sous">Aucun choix connu.</p>'; return; }
+  const ans = [...new Set(C.map(c => c.an))].sort();
+  const nom = a => PAR[a]?.nomCourt || a;
+  const pastille = c => {
+    const tip = c.cede ? `Choix de ${RONDES[c.r - 1]} ronde ${c.an} cédé${c.a ? ' aux ' + nom(c.a) : ''}${c.date ? ' le ' + dateCap(c.date) : ''}`
+      : c.de === abr ? `Son propre choix de ${RONDES[c.r - 1]} ronde ${c.an}` : `Choix de ${RONDES[c.r - 1]} ronde ${c.an} obtenu des ${nom(c.de)}${c.date ? ' le ' + dateCap(c.date) : ''}`;
+    const cond = c.cond ? ` · condition : ${c.cond}` : '';
+    return `<span class="rp ${c.cede ? 'rp-cede' : c.de === abr ? 'rp-sien' : 'rp-obtenu'}${c.cond ? ' rp-cond' : ''}" title="${esc(tip + cond)}" tabindex="0">
+      ${logo(c.cede && c.a ? c.a : c.de, 'rp-logo')}${c.cede ? '<span class="rp-fl" aria-hidden="true">→</span>' : ''}${c.cond ? '<b class="rp-c" aria-hidden="true">*</b>' : ''}
+      <span class="visually-hidden">${esc(tip)}</span></span>`;
+  };
+  const tient = an => C.filter(c => c.an === an && !c.cede).length;
+  const premiere = an => C.filter(c => c.an === an && !c.cede && c.r === 1).length;
+  s.innerHTML = `
+    <h3>Repêchage</h3>
+    <p class="sous">Les choix de l'équipe, par année et par ronde : son propre choix (logo), ceux obtenus d'une autre équipe (cerclés), ceux cédés (pâles, avec le logo de l'équipe qui l'a maintenant) ; * : choix conditionnel. Toucher un choix pour le détail.</p>
+    <div class="defile"><table class="tab rp-tab">
+      <thead><tr><th>Année</th>${RONDES.map(r => `<th>${r} ronde</th>`).join('')}<th>Total</th></tr></thead>
+      <tbody>${ans.map(an => `<tr><th scope="row">${an}</th>${RONDES.map((_, i) => `<td><div class="rp-case">${C.filter(c => c.an === an && c.r === i + 1).map(pastille).join('')}</div></td>`).join('')}
+        <td class="num"><b>${tient(an)}</b>${premiere(an) !== 1 ? `<small class="muet"> · ${premiere(an) ? premiere(an) + ' en 1re' : 'aucun en 1re'}</small>` : ''}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="rp-detail muet petit" aria-live="polite"></p>
+    <p class="note" style="margin-top:6px">Source : CapWages. Les conditions des choix conditionnels sont en anglais, comme dans la source.</p>`;
+  const det = s.querySelector('.rp-detail');
+  s.querySelectorAll('.rp').forEach(el => {
+    const montrer = () => { s.querySelectorAll('.rp.actif').forEach(x => x.classList.remove('actif')); el.classList.add('actif'); det.textContent = el.title; };
+    el.addEventListener('click', montrer); el.addEventListener('focus', montrer);
+  });
+}
+
+// ---------- vue de la ligue : la masse salariale des 32 équipes ----------
+const PARTS_SAL = [['att', 'Attaquants', 'var(--pour)'], ['def', 'Défenseurs', '#8f7cf0'], ['gar', 'Gardiens', 'var(--but)'], ['bl', 'Blessés', '#5d7f95'],
+  ['morte', 'Masse morte', 'var(--contre)'], ['autres', 'Report de bonis et autres', 'var(--muted)']];
+const TRIS_SAL = [['masse', 'Masse'], ['espace', 'Espace'], ['morte', 'Masse morte'], ['prochaine', 'Engagé l\'an prochain'], ['choix', 'Choix au repêchage']];
+let triSal = 'masse';
+async function vueSalaires() {
+  document.title = 'Masse salariale — Hockey';
+  if (!SALL) {
+    app.innerHTML = '<a class="retour" href="#">← Toutes les équipes</a><p class="charge">Chargement de la masse salariale…</p>';
+    try { SALL = await json('hockey/donnees/salaires/ligue.json'); }
+    catch (e) { app.innerHTML = '<a class="retour" href="#">← Toutes les équipes</a><p class="charge">La masse salariale n\'a pas pu être chargée.</p>'; return; }
+  }
+  if (location.hash !== '#salaires') return;
+  const EQS = Object.entries(SALL.equipes).filter(([a]) => PAR[a]).map(([a, v]) => {
+    const p = v.parts || {}, connus = PARTS_SAL.slice(0, 5).reduce((t, [k]) => t + (p[k] || 0), 0);
+    return { a, ...v, p: { ...p, autres: Math.max(0, v.masse - connus) } };
+  });
+  const an1 = Object.keys(EQS[0].choix || {}).sort()[0];
+  const nbChoix = e => (e.choix?.[an1] || []).reduce((t, n) => t + n, 0);
+  const val = { masse: e => e.masse, espace: e => e.espace, morte: e => e.morte, prochaine: e => e.engages?.[1] ?? 0, choix: e => nbChoix(e) * 10 + (e.choix?.[an1]?.[0] || 0) };
+  const l = [...EQS].sort((x, y) => val[triSal](y) - val[triSal](x));
+  const pl = Math.max(...EQS.map(e => e.plafond)), haut = Math.max(pl, ...EQS.map(e => e.masse + (e.ltir || 0))) * 1.01;
+  const moy = EQS.reduce((t, e) => t + e.masse, 0) / EQS.length;
+  const w = v => (v / haut * 100).toFixed(2);
+  const ligne = (e, i) => {
+    const q = e.choix?.[an1] || [];
+    return `<a class="sl-eq" href="#${e.a}/salaire" data-flip="sal-${e.a}">
+      <span class="sl-rang num">${i + 1}</span>${logo(e.a, 'sl-logo')}<span class="sl-nom">${esc(PAR[e.a].nomCourt || PAR[e.a].nom)}</span>
+      <span class="sl-barre">${PARTS_SAL.map(([k, t, c]) => e.p[k] > 0 ? `<i style="width:${w(e.p[k])}%;background:${c}" title="${t} : ${M$(e.p[k], 2)}"></i>` : '').join('')}
+        ${e.ltir ? `<i class="sl-ltir" style="width:${w(e.ltir)}%" title="LTIR : ${M$(e.ltir, 2)}"></i>` : ''}</span>
+      <span class="sl-v num"><b>${M$(e.masse)}</b><small>${e.espace >= 0 ? 'espace ' : 'dépasse '}${M$(Math.abs(e.espace), 2)}</small></span>
+      <span class="sl-x num">${triSal === 'morte' ? `<b>${M$(e.morte, 2)}</b><small>masse morte</small>` : triSal === 'prochaine' ? `<b>${M$(e.engages?.[1])}</b><small>engagé ${saisonFr(SALL.saison ? nextSaison(SALL.saison) : '')}</small>`
+        : `<b>${nbChoix(e)}</b><small>choix en ${an1}${q[0] !== 1 ? ` · ${q[0] ? q[0] + ' en 1re' : 'aucun en 1re'}` : ''}</small>`}</span></a>`;
+  };
+  const avant = $('.sl-liste') ? photoFlip() : null;
+  app.innerHTML = `
+    <a class="retour" href="#">← Toutes les équipes</a>
+    <div class="entete"><div><h2>Masse salariale des 32 équipes</h2><p>Saison ${saisonFr(SALL.saison || '')} · plafond ${M$(pl)} · masse moyenne ${M$(moy)} · données CapWages du ${dateFr(SALL.maj)}</p></div>
+      <div class="outils">${seg('trisal', TRIS_SAL, triSal)}</div></div>
+    <section class="carte">
+      <div class="sal-leg" style="margin:0 0 12px">${PARTS_SAL.map(([k, t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}<span><i class="sl-ltir-leg"></i>Blessés à long terme (LTIR, au-delà du plafond)</span><span><i style="background:var(--text);width:3px"></i>Plafond</span></div>
+      <div class="sl-liste" style="--pl:${w(pl)}%">
+        ${l.map(ligne).join('')}
+      </div>
+    </section>
+    <p class="note">Toucher une équipe pour sa masse salariale détaillée et ses choix au repêchage. Source : <a href="https://capwages.com" target="_blank" rel="noopener">CapWages</a>.</p>`;
+  app.querySelectorAll('[data-trisal]').forEach(b => b.onclick = () => { triSal = b.dataset.trisal; vueSalaires(); });
+  if (avant) jouerFlip(avant);
+}
+const nextSaison = s => { const a = +s.slice(0, 4) + 1; return `${a}-${String(a + 1).slice(2)}`; };
+
 // ---------- matchs ----------
 function blocMatchs() {
   const s = $('#matchs');
@@ -757,6 +848,7 @@ async function route() {
     if (!dejaLa) window.scrollTo(0, 0);
     return;
   }
+  if (h[0] === 'salaires') { EQ = null; const deja = !!$('.sl-liste'); await vueSalaires(); if (!deja) window.scrollTo(0, 0); return; }
   if (h[0] && PAR[h[0]]) {
     if (!EQ || EQ.abr !== h[0] || !$('#glace')) await ficheEquipe(h[0]);
     if (h[1] && $('#' + h[1])) $('#' + h[1]).scrollIntoView({ block: 'start' });

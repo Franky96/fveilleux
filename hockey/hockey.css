@@ -325,3 +325,37 @@ html.light .strat-glace .rondelle{stroke:#0b0d10;fill:#0b0d10}
   .sal-tab .bad,.sal-tab .motif{display:none}
   .sal-tab td:first-child{max-width:128px;overflow:hidden;text-overflow:ellipsis;box-shadow:6px 0 8px -6px rgba(0,0,0,.5)}
 }
+
+/* ---------- repêchage ---------- */
+.rp-tab th[scope="row"]{font-family:var(--f-display);font-size:17px;color:var(--text);text-align:left}
+.rp-tab td{text-align:center}
+.rp-case{display:flex;gap:4px;justify-content:center;flex-wrap:wrap;min-height:34px;align-items:center}
+.rp{position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;cursor:pointer;background:var(--panel2)}
+.rp .rp-logo{width:26px;height:26px;object-fit:contain}
+.rp-obtenu{box-shadow:0 0 0 2px var(--bon)}
+.rp-cede{opacity:.38;filter:grayscale(.7);background:none;box-shadow:inset 0 0 0 1px var(--line2)}
+.rp-cede .rp-fl{position:absolute;left:-7px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--contre)}
+.rp-c{position:absolute;top:-4px;right:-3px;color:var(--but);font-size:14px;line-height:1}
+.rp.actif,.rp:hover{opacity:1;filter:none;box-shadow:0 0 0 2px var(--accent)}
+.rp-detail{min-height:1.4em;margin:8px 0 0}
+.visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- vue de la ligue : masse salariale ---------- */
+.sl-liste{position:relative;display:grid;gap:4px}
+.sl-eq{display:grid;grid-template-columns:24px 28px 140px 1fr 104px 180px;gap:10px;align-items:center;padding:5px 6px;border-radius:8px;color:var(--text);text-decoration:none;background:var(--panel)}
+.sl-eq:hover{background:var(--panel2)}
+.sl-rang{color:var(--muted);font-size:12.5px;text-align:right}
+.sl-logo{width:28px;height:28px;object-fit:contain}
+.sl-nom{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sl-barre{position:relative;display:flex;height:18px;border-radius:5px;background:var(--panel2);overflow:hidden}
+.sl-barre::after{content:"";position:absolute;top:0;bottom:0;left:var(--pl);width:2px;margin-left:-1px;background:var(--text);opacity:.8;z-index:1}
+.sl-barre i{display:block;height:100%;border-right:1px solid var(--bg);flex:none}
+.sl-barre i.sl-ltir{background:repeating-linear-gradient(135deg,#5d7f95 0 4px,transparent 4px 8px);opacity:.9}
+.sl-ltir-leg{background:repeating-linear-gradient(135deg,#5d7f95 0 3px,transparent 3px 6px)!important}
+.sl-v,.sl-x{display:grid;text-align:right;line-height:1.15}
+.sl-v small,.sl-x small{color:var(--muted);font-size:11.5px;white-space:nowrap}
+@media (max-width:760px){
+  .sl-eq{grid-template-columns:20px 24px 1fr 92px;grid-template-areas:"r l n v" "b b b b" "x x x x";gap:4px 8px;padding:8px 6px}
+  .sl-rang{grid-area:r}.sl-logo{grid-area:l;width:24px;height:24px}.sl-nom{grid-area:n}.sl-v{grid-area:v}
+  .sl-barre{grid-area:b}.sl-x{grid-area:x;display:flex;gap:6px;justify-content:flex-end;align-items:baseline}
+}

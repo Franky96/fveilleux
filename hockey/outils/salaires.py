@@ -4,6 +4,8 @@
 Source : CapWages (capwages.com), une page par équipe (/teams/<équipe>), dont on lit le bloc __NEXT_DATA__ :
 le sommaire de la masse salariale (plafond, plancher, masse, espace, LTIR, masse morte) et le contrat de chaque joueur.
 
+Aussi les choix au repêchage de chaque équipe (les siens, ceux qu'elle a obtenus, ceux qu'elle a cédés et à qui).
+
 Écrit hockey/donnees/salaires/<ABR>.json (une équipe) et hockey/donnees/salaires/ligue.json (les 32 sommaires).
 Une équipe dont la page ne se lit pas garde son fichier de la veille ; le script échoue si plus de 4 équipes manquent.
 
@@ -37,6 +39,13 @@ GROUPES = {
 }
 MOTIF_MORTE = {'retained salary': 'salaire retenu', 'buyout history': 'rachat', 'buried penalty': 'joueur envoyé dans les mineures',
                'LTIR overage': 'dépassement LTIR', 'terminated penalty': 'contrat résilié', 'recapture penalty': 'pénalité de récupération'}
+NOMS = {"Anaheim Ducks": "ANA", "Boston Bruins": "BOS", "Buffalo Sabres": "BUF", "Calgary Flames": "CGY", "Carolina Hurricanes": "CAR",
+        "Chicago Blackhawks": "CHI", "Colorado Avalanche": "COL", "Columbus Blue Jackets": "CBJ", "Dallas Stars": "DAL", "Detroit Red Wings": "DET",
+        "Edmonton Oilers": "EDM", "Florida Panthers": "FLA", "Los Angeles Kings": "LAK", "Minnesota Wild": "MIN", "Montreal Canadiens": "MTL",
+        "Nashville Predators": "NSH", "New Jersey Devils": "NJD", "New York Islanders": "NYI", "New York Rangers": "NYR", "Ottawa Senators": "OTT",
+        "Philadelphia Flyers": "PHI", "Pittsburgh Penguins": "PIT", "San Jose Sharks": "SJS", "Seattle Kraken": "SEA", "St. Louis Blues": "STL",
+        "Tampa Bay Lightning": "TBL", "Toronto Maple Leafs": "TOR", "Utah Mammoth": "UTA", "Vancouver Canucks": "VAN", "Vegas Golden Knights": "VGK",
+        "Washington Capitals": "WSH", "Winnipeg Jets": "WPG"}
 MOIS = {'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6, 'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12}
 
 
@@ -138,6 +147,30 @@ def joueur(p, equipe_nom, groupe, groupe_cw, saisons, auj):
     return j
 
 
+def abr_de(nom_eq):
+    import unicodedata
+    n = unicodedata.normalize('NFKD', nom_eq or '').encode('ascii', 'ignore').decode()
+    return NOMS.get(n)
+
+
+def choix(pp, abr):
+    """Les choix au repêchage tels que CapWages les liste : les siens (cédés ou non) et ceux obtenus d'autres équipes."""
+    l = []
+    for p in pp.get('draftPicks') or []:
+        de = abr_de(p.get('team'))
+        try:
+            an, r = int(p['year']), int(p['round'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if not de:
+            continue
+        c = p.get('conditions')
+        cond = '; '.join(x for x in c if x) if isinstance(c, list) else (c or '')
+        l.append({'an': an, 'r': r, 'de': de, 'cede': bool(p.get('isTradedAway')), 'cond': cond.strip(),
+                  'date': p.get('tradedDate') or None})
+    return l
+
+
 def equipe(html, auj):
     m = re.search(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', html, re.S)
     pp = json.loads(m.group(1))['props']['pageProps']
@@ -172,7 +205,8 @@ def equipe(html, auj):
         'morte': dollars(ch.get('deadCap')), 'report': dollars(som.get('carryover')),
         'contrats': som.get('totalContracts'), 'alignement': som.get('roster'),
         'engages': engages, 'sousContrat': n_sous,
-        'dg': meta.get('gm'), 'joueurs': joueurs,
+        'dg': meta.get('gm'), 'joueurs': joueurs, 'choix': choix(pp, meta.get('tricode')),
+        'parts': {g: sum(j['ch'][0] or 0 for j in joueurs if j['g'] == g) for g in ('att', 'def', 'gar', 'bl', 'ltir', 'morte')},
     }
 
 
@@ -180,7 +214,7 @@ def main():
     dossier = sys.argv[1] if len(sys.argv) > 1 else None
     auj = datetime.now(timezone.utc).date()
     os.makedirs(SORTIE, exist_ok=True)
-    ligue, manque = {}, []
+    eqs, manque = {}, []
     for i, e in enumerate(EQUIPES):
         html = lire(e, dossier)
         try:
@@ -191,12 +225,27 @@ def main():
         if not d or not d['joueurs'] or not d['masse']:
             manque.append(e)
             continue
-        with open(os.path.join(SORTIE, abr + '.json'), 'w', encoding='utf-8') as f:
-            json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
-        ligue[abr] = {k: d[k] for k in ('masse', 'espace', 'ltir', 'morte', 'contrats', 'plafond', 'plancher')}
-        ligue[abr]['engages'] = d['engages']
+        eqs[abr] = d
         if not dossier and i < len(EQUIPES) - 1:
             time.sleep(1.5)   # sans presse : 32 pages, une fois par passage
+    # choix cédés : qui les a maintenant (un choix obtenu par une autre équipe et pas recédé)
+    detenteur = {}
+    for abr, d in eqs.items():
+        for c in d['choix']:
+            if not c['cede'] and c['de'] != abr:
+                detenteur[(c['an'], c['r'], c['de'])] = abr
+    ligue = {}
+    for abr, d in eqs.items():
+        for c in d['choix']:
+            if c['cede'] and c['de'] == abr:
+                c['a'] = detenteur.get((c['an'], c['r'], abr))
+        d['choix'].sort(key=lambda c: (c['an'], c['r'], c['de'] != abr))
+        with open(os.path.join(SORTIE, abr + '.json'), 'w', encoding='utf-8') as f:
+            json.dump(d, f, ensure_ascii=False, separators=(',', ':'))
+        tient = [c for c in d['choix'] if not c['cede']]
+        ans = sorted({c['an'] for c in d['choix']})
+        ligue[abr] = {k: d[k] for k in ('masse', 'espace', 'ltir', 'morte', 'contrats', 'plafond', 'plancher', 'engages', 'parts', 'report')}
+        ligue[abr]['choix'] = {str(a): [sum(1 for c in tient if c['an'] == a and c['r'] == r) for r in range(1, 8)] for a in ans}
     # une équipe manquante garde son sommaire de la veille
     chemin = os.path.join(SORTIE, 'ligue.json')
     if manque and os.path.exists(chemin):
@@ -208,7 +257,8 @@ def main():
     if len(manque) > 4:
         sys.exit(1)
     with open(chemin, 'w', encoding='utf-8') as f:
-        json.dump({'maj': auj.isoformat(), 'source': 'CapWages', 'equipes': ligue}, f, ensure_ascii=False, separators=(',', ':'))
+        json.dump({'maj': auj.isoformat(), 'source': 'CapWages', 'saison': next(iter(eqs.values()))['saisons'][0],
+                   'equipes': ligue}, f, ensure_ascii=False, separators=(',', ':'))
 
 
 if __name__ == '__main__':
