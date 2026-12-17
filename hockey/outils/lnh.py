@@ -98,7 +98,13 @@ ID2ABR = {e["id"]: a for a, e in equipes.items()}
 def rapport(nom):
     q = f"{STATS}team/{nom}?limit=-1&cayenneExp=seasonId={SAISON}%20and%20gameTypeId=2"
     return {d["teamId"]: d for d in lire(q)["data"]}
-rap = {n: rapport(n) for n in ("summary", "powerplay", "penaltykill", "realtime", "faceoffpercentages")}
+try:
+    rap = {n: rapport(n) for n in ("summary", "powerplay", "penaltykill", "realtime", "faceoffpercentages")}
+except Exception as x:
+    # l'API des statistiques refuse parfois toutes les requêtes (« Unsupported request (SEASON) », 17 décembre 2026) :
+    # on garde alors les statistiques et les rangs du passage précédent, et le reste des données se met à jour
+    print(f"API des statistiques indisponible ({x}) : statistiques du passage précédent gardées", file=sys.stderr)
+    rap = None
 CHAMPS = {   # clé du site : (rapport, champ, plus grand = meilleur)
     "bpm": ("summary", "goalsForPerGame", True), "bcm": ("summary", "goalsAgainstPerGame", False),
     "tpm": ("summary", "shotsForPerGame", True), "tcm": ("summary", "shotsAgainstPerGame", False),
@@ -110,16 +116,23 @@ CHAMPS = {   # clé du site : (rapport, champ, plus grand = meilleur)
     "revirG": ("realtime", "takeaways", True), "corsi": ("realtime", "satPct", True), "temps5c5": ("realtime", "timeOnIcePerGame5v5", True),
     "mjO": ("faceoffpercentages", "offensiveZoneFaceoffPct", True), "mjD": ("faceoffpercentages", "defensiveZoneFaceoffPct", True),
 }
-for a, e in equipes.items():
-    e["stats"] = {}
-    for k, (r, c, _) in CHAMPS.items():
-        v = rap[r].get(e["id"], {}).get(c)
-        e["stats"][k] = None if v is None else round(v, 4)
-for k, (r, c, haut) in CHAMPS.items():
-    vals = sorted((e["stats"][k] for e in equipes.values() if e["stats"][k] is not None), reverse=haut)
-    for e in equipes.values():
-        v = e["stats"][k]
-        e.setdefault("rangs", {})[k] = None if v is None else vals.index(v) + 1
+if rap:
+    for a, e in equipes.items():
+        e["stats"] = {}
+        for k, (r, c, _) in CHAMPS.items():
+            v = rap[r].get(e["id"], {}).get(c)
+            e["stats"][k] = None if v is None else round(v, 4)
+    for k, (r, c, haut) in CHAMPS.items():
+        vals = sorted((e["stats"][k] for e in equipes.values() if e["stats"][k] is not None), reverse=haut)
+        for e in equipes.values():
+            v = e["stats"][k]
+            e.setdefault("rangs", {})[k] = None if v is None else vals.index(v) + 1
+else:
+    with open(os.path.join(DONNEES, "equipes.json"), encoding="utf-8") as f:
+        avant = {e["abr"]: e for e in json.load(f)["equipes"]}
+    for a, e in equipes.items():
+        e["stats"] = dict(avant.get(a, {}).get("stats") or {k: None for k in CHAMPS})
+        e.setdefault("rangs", {}).update({k: (avant.get(a, {}).get("rangs") or {}).get(k) for k in CHAMPS})
 
 # ---------- NHL EDGE : temps par zone, vitesses, distances, tirs par secteur ----------
 SECTEURS = {"Behind the Net": "Derrière le filet", "Beyond Red Line": "Derrière la ligne rouge", "Center Point": "Pointe, au centre",
