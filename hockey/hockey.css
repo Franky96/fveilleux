@@ -21,7 +21,7 @@ html.light{
 }
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--text)}
-body{margin:0;font:15px/1.5 var(--f-body);padding:0 16px 48px;overflow-x:hidden}
+body{margin:0;font:15px/1.5 var(--f-body);padding:0 max(16px, env(safe-area-inset-right)) calc(48px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));overflow-x:hidden;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:1180px;margin:0 auto}
 h2,h3{font-family:var(--f-display);font-weight:600;letter-spacing:.02em;margin:0;text-wrap:balance}
 button,input,select{font:inherit;color:inherit}
@@ -131,7 +131,8 @@ a{color:var(--accent)}
   .tete .gros{grid-column:1/-1;text-align:left;display:flex;align-items:baseline;gap:10px}
   .tete .gros b{font-size:34px}
 }
-.onglets{display:flex;gap:4px;overflow-x:auto;margin:0 0 14px;padding:3px;border-radius:999px;background:var(--panel);border:1px solid var(--line);scrollbar-width:none;position:sticky;top:0;z-index:5}
+.onglets{display:flex;gap:4px;overflow-x:auto;margin:0 0 14px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--panel) 92%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);scrollbar-width:none;position:sticky;top:calc(var(--tb2-h, 0px) + 6px);z-index:5}
+section.bloc{scroll-margin-top:calc(var(--tb2-h, 0px) + 60px)}
 .onglets::-webkit-scrollbar{display:none}
 .onglets a{padding:7px 14px;border-radius:999px;text-decoration:none;color:var(--muted);font-size:14px;white-space:nowrap}
 .onglets a:hover{color:var(--text);background:var(--panel2)}
@@ -358,4 +359,40 @@ html.light .strat-glace .rondelle{stroke:#0b0d10;fill:#0b0d10}
   .sl-eq{grid-template-columns:20px 24px 1fr 92px;grid-template-areas:"r l n v" "b b b b" "x x x x";gap:4px 8px;padding:8px 6px}
   .sl-rang{grid-area:r}.sl-logo{grid-area:l;width:24px;height:24px}.sl-nom{grid-area:n}.sl-v{grid-area:v}
   .sl-barre{grid-area:b}.sl-x{grid-area:x;display:flex;gap:6px;justify-content:flex-end;align-items:baseline}
+}
+
+/* ---------- iPhone et petits écrans ---------- */
+.eq .n-court{display:none}
+@container (max-width:460px){ .eq .n-long{display:none} .eq .n-court{display:inline} }
+@media (max-width:640px){
+  body{padding-left:max(12px, env(safe-area-inset-left));padding-right:max(12px, env(safe-area-inset-right))}
+  /* rangées de filtres : une seule ligne qui défile de côté, au lieu de trois lignes */
+  .seg{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .seg::-webkit-scrollbar{display:none}
+  .seg button{padding:8px 12px;min-height:36px}
+  .onglets a{padding:8px 14px}
+  /* tableaux larges : la première colonne reste en place quand on fait défiler de côté */
+  .defile{margin:0 -12px;padding:0 12px}
+  .defile .tab th:first-child,.defile .tab td:first-child{position:sticky;left:0;z-index:1;background:var(--panel)}
+  .defile .tab tbody tr:hover td:first-child{background:var(--panel2)}
+  .tab th,.tab td{padding:7px 6px}
+  /* temps par zone : textes lisibles dans la patinoire */
+  .zones .z .tps{font-size:7.4px}
+  .zones .z .nomz{font-size:6px}
+  .zones .z .pct{font-size:15px}
+  /* repêchage : les 7 rondes tiennent dans l'écran */
+  .rp-tab .lg{display:none}
+  .rp-tab th,.rp-tab td{padding:6px 2px}
+  .rp-tab th[scope="row"]{font-size:15px;padding-left:4px}
+  .rp{width:30px;height:30px}
+  .rp .rp-logo{width:22px;height:22px}
+  .rp-case{gap:3px;flex-direction:column}
+  .rp-tab td:last-child{white-space:normal;min-width:44px;max-width:56px}
+  .rp-tab td:last-child small{display:block;font-size:10.5px;line-height:1.2}
+  /* masse salariale */
+  .sal-an{font-size:11.5px}
+  .sal-an b{font-size:14px}
+  .sal-col{height:84px}
+  .tuile span{font-size:11px}
+  .carte > p.sous{font-size:13px}
 }

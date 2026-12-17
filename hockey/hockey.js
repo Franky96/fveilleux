@@ -29,6 +29,12 @@ async function json(url) {
   return r.json();
 }
 
+// hauteur de la barre du haut (topbar.js, collée en haut) : les onglets de la fiche se collent juste dessous
+const suivreBarre = () => { const b = document.querySelector('.tb2'); if (!b) return false;
+  const maj = () => document.documentElement.style.setProperty('--tb2-h', b.getBoundingClientRect().height + 'px');
+  maj(); new ResizeObserver(maj).observe(b); return true; };
+if (!suivreBarre()) { const o = new MutationObserver(() => { if (suivreBarre()) o.disconnect(); }); o.observe(document.documentElement, { childList: true, subtree: true }); }
+
 // ---------- favoris (compte connecté, pas l'invité) : api/prefs.php, copie locale en secours ----------
 const role = sessionStorage.getItem('userRole'), uid = sessionStorage.getItem('userId') || '';
 const CONNECTE = !!sessionStorage.getItem('loggedIn') && role !== 'guest' && uid !== 'guest';
@@ -82,7 +88,7 @@ function ligneEquipe(e, rangAff) {
     <span class="rg">${rangAff ?? ''}</span>
     ${boutonEtoile(e.abr) || '<span></span>'}
     ${logo(e.abr, 'logo')}
-    <a class="nom" href="#${e.abr}"><b>${esc(e.nom)}</b><small>${e.v}-${e.d}-${e.dp} · ${esc(DIV[e.div] || e.div)}</small></a>
+    <a class="nom" href="#${e.abr}"><b><span class="n-long">${esc(e.nom)}</span><span class="n-court">${esc(e.nomCourt || e.nom)}</span></b><small>${e.v}-${e.d}-${e.dp} · ${esc(DIV[e.div] || e.div)}</small></a>
     <span class="c"><b>${e.pts}</b><small>pts</small></span>
     <span class="c"><b>${e.pj}</b><small>pj</small></span>
     <span class="c op1"><b class="num">${e.diff > 0 ? '+' : ''}${e.diff}</b><small>diff.</small></span>
@@ -223,7 +229,8 @@ function nuageLigue() {
   const pts = E.equipes.map(e => ({ abr: e.abr, nom: e.nom, x: e.xg.pour / e.pj, y: e.xg.contre / e.pj }));
   const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
   const pad = 0.15, x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
-  const W = 760, H = 430, m = { g: 46, d: 16, h: 14, b: 40 };
+  const etroit = innerWidth < 600;
+  const W = etroit ? 420 : 760, H = etroit ? 400 : 430, m = { g: 46, d: 16, h: 14, b: 40 };
   const X = v => m.g + (v - x0) / (x1 - x0) * (W - m.g - m.d);
   const Y = v => m.h + (v - y0) / (y1 - y0) * (H - m.h - m.b);   // contre : moins, c'est mieux → en haut
   const mx = xs.reduce((a, b) => a + b) / xs.length, my = ys.reduce((a, b) => a + b) / ys.length;
@@ -315,7 +322,12 @@ async function ficheEquipe(abr) {
 function suivreOnglets() {
   const liens = [...app.querySelectorAll('.onglets a')];
   const obs = new IntersectionObserver(es => {
-    for (const en of es) if (en.isIntersecting) liens.forEach(a => a.classList.toggle('actif', a.dataset.sec === en.target.id));
+    for (const en of es) if (en.isIntersecting) {
+      liens.forEach(a => a.classList.toggle('actif', a.dataset.sec === en.target.id));
+      // sur téléphone, la barre des onglets défile de côté pour montrer l'onglet actif
+      const a = liens.find(x => x.dataset.sec === en.target.id), nav = a && a.parentElement;
+      if (nav && nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2, behavior: sansMouvement.matches ? 'auto' : 'smooth' });
+    }
   }, { rootMargin: '-40% 0px -55% 0px' });
   app.querySelectorAll('section.bloc').forEach(s => obs.observe(s));
 }
@@ -753,7 +765,7 @@ function blocRepechage(T, abr) {
     <h3>Repêchage</h3>
     <p class="sous">Les choix de l'équipe, par année et par ronde : son propre choix (logo), ceux obtenus d'une autre équipe (cerclés), ceux cédés (pâles, avec le logo de l'équipe qui l'a maintenant) ; * : choix conditionnel. Toucher un choix pour le détail.</p>
     <div class="defile"><table class="tab rp-tab">
-      <thead><tr><th>Année</th>${RONDES.map(r => `<th>${r} ronde</th>`).join('')}<th>Total</th></tr></thead>
+      <thead><tr><th>Année</th>${RONDES.map(r => `<th>${r}<span class="lg"> ronde</span></th>`).join('')}<th>Tot<span class="lg">al</span></th></tr></thead>
       <tbody>${ans.map(an => `<tr><th scope="row">${an}</th>${RONDES.map((_, i) => `<td><div class="rp-case">${C.filter(c => c.an === an && c.r === i + 1).map(pastille).join('')}</div></td>`).join('')}
         <td class="num"><b>${tient(an)}</b>${premiere(an) !== 1 ? `<small class="muet"> · ${premiere(an) ? premiere(an) + ' en 1re' : 'aucun en 1re'}</small>` : ''}</td></tr>`).join('')}</tbody>
     </table></div>
