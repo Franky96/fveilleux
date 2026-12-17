@@ -285,3 +285,43 @@ html.light .strat-glace .rondelle{stroke:#0b0d10;fill:#0b0d10}
 .strat-glace .anneau{fill:none;stroke:var(--but);stroke-width:.7;transition:opacity .15s}
 .strat-glace .trainee{fill:none;stroke:var(--text);stroke-width:1.1;stroke-linecap:round;opacity:.35}
 .st-legende .pt-p{background:none;border:2px solid var(--but)}
+
+/* ---------- masse salariale ---------- */
+.sal-jauge{margin-top:4px}
+.sal-barre{position:relative;display:flex;height:26px;border-radius:8px;overflow:hidden;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line)}
+.sal-barre i{display:block;height:100%;border-right:1px solid var(--bg)}
+.sal-plancher{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--text);opacity:.55}
+.sal-leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:13px;color:var(--muted)}
+.sal-leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.sal-leg i.esp{background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line2)}
+.sal-leg b{color:var(--text);font-weight:600}
+.sal-avenir{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+@media (max-width:640px){.sal-avenir{grid-template-columns:repeat(3,1fr)}}
+.sal-an{display:grid;gap:1px;text-align:center;font-size:12.5px}
+.sal-an b{font-size:15px}
+.sal-col{position:relative;height:110px;border-bottom:1px solid var(--line2);margin-bottom:4px}
+.sal-col i{position:absolute;left:22%;right:22%;bottom:0;border-radius:6px 6px 0 0;background:linear-gradient(var(--accent),color-mix(in srgb,var(--accent) 55%,transparent))}
+.sal-pl{position:absolute;left:8%;right:8%;border-top:2px dashed var(--contre);z-index:1}
+.sal-tab td,.sal-tab th{padding:6px 8px}
+.sal-tab .sal-titre th{background:var(--panel2);color:var(--text);text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;border-bottom:1px solid var(--line2)}
+.sal-tab .sal-titre th:first-child{text-align:left}
+.sal-hors{all:unset;cursor:pointer;color:var(--accent)}
+.sal-hors::before{content:"▸ ";}
+.sal-hors[aria-expanded="true"]::before{content:"▾ ";}
+.sal-tab tbody.replie tr:not(.sal-titre){display:none}
+.sal-c{background:color-mix(in srgb,var(--accent) calc(var(--a) * 100%),transparent)}
+.sal-tab tr.g-morte .sal-c{background:color-mix(in srgb,var(--contre) calc(var(--a) * 100%),transparent)}
+.sal-tab tr.g-hors{color:var(--muted)}
+.sal-fin{text-align:center!important}
+.sal-fin span{font-size:11px;font-weight:600;padding:1px 6px;border-radius:999px;border:1px solid var(--line2)}
+.sal-fin .jas{color:var(--bon);border-color:var(--bon)}
+.sal-fin .jac{color:var(--moyen);border-color:var(--moyen)}
+.bad{font-size:10.5px;font-weight:600;padding:1px 5px;border-radius:4px;background:var(--panel2);border:1px solid var(--line2);color:var(--muted);vertical-align:1px}
+.sal-nom{font-weight:500}
+.sal-tab td:first-child,.sal-tab .sal-titre th:first-child{position:sticky;left:0;z-index:1;background:var(--panel)}
+.sal-tab .sal-titre th:first-child{background:var(--panel2)}
+.sal-tab thead th:first-child{position:sticky;left:0;z-index:1;background:var(--panel)}
+@media (max-width:640px){
+  .sal-tab .bad,.sal-tab .motif{display:none}
+  .sal-tab td:first-child{max-width:128px;overflow:hidden;text-overflow:ellipsis;box-shadow:6px 0 8px -6px rgba(0,0,0,.5)}
+}

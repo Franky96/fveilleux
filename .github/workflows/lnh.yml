@@ -1,6 +1,7 @@
 # Page Hockey (hockey.html) : données de la saison de la LNH, compilées par hockey/outils/lnh.py depuis l'API publique
 # de la ligue (classement, statistiques, NHL EDGE, jeu par jeu de chaque match pour les tirs), puis poussées sur master
 # (Hostinger déploie alors le site). Seuls les matchs pas encore lus sont téléchargés ; un passage prend moins d'une minute.
+# La masse salariale de chaque équipe vient de CapWages (hockey/outils/salaires.py), lue au même passage.
 name: Hockey · données LNH
 
 on:
@@ -33,6 +34,12 @@ jobs:
             echo "Essai $essai échoué, nouvel essai dans 60 s"; sleep 60
           done
           exit 1
+
+      - name: Masse salariale (CapWages)
+        # une page par équipe ; si le site ne répond pas, les fichiers de la veille restent et les données de la LNH sont quand même publiées
+        continue-on-error: true
+        working-directory: hockey/outils
+        run: timeout 300 python3 salaires.py
 
       - name: Publier
         run: |

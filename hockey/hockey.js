@@ -270,7 +270,7 @@ async function ficheEquipe(abr) {
   app.innerHTML = `<a class="retour" href="#">← Toutes les équipes</a><p class="charge">Chargement des tirs…</p>`;
   window.scrollTo(0, 0);
   D = await equipe(abr);
-  if (location.hash.slice(1) !== abr) return;
+  if (decodeURIComponent(location.hash.slice(1)).split('/')[0] !== abr) return;
   for (const l of [D.pour, D.contre]) for (const t of l) if (t.xg == null) t.xg = xgTir(t);
   etat.match = 'saison';
   const e = EQ, [hv, hd, hdp] = e.dom, [ev, ed, edp] = e.ext, [dv, dd, ddp] = e.dix;
@@ -292,19 +292,21 @@ async function ficheEquipe(abr) {
     <nav class="onglets" aria-label="Sections">
       <a href="#${abr}/glace" data-sec="glace">Glace des tirs</a><a href="#${abr}/zones" data-sec="zones">Temps par zone</a>
       <a href="#${abr}/stats" data-sec="stats">Statistiques</a><a href="#${abr}/edge" data-sec="edge">NHL EDGE</a>
-      <a href="#${abr}/joueurs" data-sec="joueurs">Joueurs</a><a href="#${abr}/matchs" data-sec="matchs">Matchs</a>
+      <a href="#${abr}/joueurs" data-sec="joueurs">Joueurs</a><a href="#${abr}/salaire" data-sec="salaire">Masse salariale</a><a href="#${abr}/matchs" data-sec="matchs">Matchs</a>
     </nav>
     <section class="carte bloc" id="glace"></section>
     <section class="carte bloc" id="zones"></section>
     <section class="carte bloc" id="stats"></section>
     <section class="carte bloc" id="edge"></section>
     <section class="carte bloc" id="joueurs"></section>
+    <section class="carte bloc" id="salaire"></section>
     <section class="carte bloc" id="matchs"></section>
-    <p class="note">Sources : API publique de la LNH (classement, statistiques, jeu par jeu de chaque match) et NHL EDGE (suivi des joueurs et de la rondelle). Buts attendus : modèle du site, calculé avec tous les tirs de la saison. Données du ${dateFr(D.maj)}.</p>`;
+    <p class="note">Sources : API publique de la LNH (classement, statistiques, jeu par jeu de chaque match) et NHL EDGE (suivi des joueurs et de la rondelle). Buts attendus : modèle du site, calculé avec tous les tirs de la saison. Données du ${dateFr(D.maj)}. Masse salariale : <a href="https://capwages.com" target="_blank" rel="noopener">CapWages</a>.</p>`;
   app.querySelectorAll('.onglets a').forEach(a => a.addEventListener('click', ev => {
     ev.preventDefault(); $('#' + a.dataset.sec).scrollIntoView({ behavior: 'smooth', block: 'start' });
   }));
   blocGlace(); blocZones(); blocStats(); blocEdge(); blocJoueurs(); blocMatchs();
+  blocSalaire(abr);
   suivreOnglets();
 }
 
@@ -628,6 +630,100 @@ function blocJoueurs() {
     if (etat.triJ === k) etat.triSens = -etat.triSens; else { etat.triJ = k; etat.triSens = k === 'nom' || k === 'pos' ? 1 : -1; }
     blocJoueurs();
   });
+}
+
+// ---------- masse salariale (hockey/donnees/salaires/, compilées par hockey/outils/salaires.py depuis CapWages) ----------
+let SALL = null;   // sommaire des 32 équipes, chargé une fois
+const M$ = (v, d = 1) => v == null ? '–' : nf(v / 1e6, d) + ' M$';
+const ch$ = v => v == null ? '' : v >= 1e6 ? nf(v / 1e6, 2) + ' M$' : nf(v / 1e3, 0) + ' k$';
+const saisonFr = s => s.replace(/^(\d{4})-(\d{2})$/, (_, a, b) => `${a}-${a.slice(0, 2)}${b}`);
+const GR_SAL = [['att', 'Attaquants'], ['def', 'Défenseurs'], ['gar', 'Gardiens'], ['bl', 'Blessés'], ['ltir', 'Blessés à long terme (LTIR)'],
+  ['morte', 'Masse morte'], ['hors', 'Hors de l\'alignement (ne comptent pas)']];
+const CLAUSE_FR = { NMC: ['CNM', 'clause de non-mouvement'], NTC: ['CNE', 'clause de non-échange'], 'M-NTC': ['CNE partielle', 'clause de non-échange partielle (liste d\'équipes)'] };
+const POS_SAL = { C: 'C', LW: 'AG', RW: 'AD', L: 'AG', R: 'AD', D: 'D', G: 'G', F: 'A' };
+
+async function blocSalaire(abr) {
+  const s = $('#salaire');
+  s.innerHTML = '<h3>Masse salariale</h3><p class="charge">Chargement des contrats…</p>';
+  let T;
+  try {
+    [T, SALL] = await Promise.all([json(`hockey/donnees/salaires/${abr}.json`), SALL || json('hockey/donnees/salaires/ligue.json')]);
+  } catch (e) {
+    s.innerHTML = '<h3>Masse salariale</h3><p class="sous">Les données de la masse salariale ne sont pas encore disponibles pour cette équipe.</p>';
+    return;
+  }
+  if (!EQ || EQ.abr !== abr || !$('#salaire')) return;
+  const L = Object.values(SALL.equipes);
+  const rang = (f, haut) => { const v = f(SALL.equipes[abr]); return v == null ? null : L.map(f).filter(x => x != null).sort((a, b) => haut ? b - a : a - b).indexOf(v) + 1; };
+  const J = T.joueurs, n = T.saisons.length;
+  const somme = g => J.filter(j => j.g === g).reduce((t, j) => t + (j.ch[0] || 0), 0);
+  // la jauge : le plafond de la saison, partagé par position ; « autres » = ce que le sommaire compte en plus (report de bonis…)
+  const parts = [['att', 'Attaquants', somme('att'), 'var(--pour)'], ['def', 'Défenseurs', somme('def'), '#8f7cf0'], ['gar', 'Gardiens', somme('gar'), 'var(--but)'],
+    ['bl', 'Blessés', somme('bl'), '#5d7f95'], ['morte', 'Masse morte', somme('morte'), 'var(--contre)']];
+  const autres = T.masse - parts.reduce((t, p) => t + p[2], 0);
+  if (autres > 5e4) parts.push(['autres', T.report ? 'Report de bonis et autres' : 'Autres', autres, 'var(--muted)']);
+  const pl = T.plafond, w = v => Math.max(0, v / pl * 100);
+  const eng = T.engages.map((v, i) => ({ s: T.saisons[i], v, p: T.plafonds[i], nb: T.sousContrat[i] }));
+  const maxE = Math.max(...eng.map(e => Math.max(e.v, e.p)));
+  // le tableau des contrats
+  const etat_ = s.dataset.hors === '1';
+  const ligne = j => {
+    const cl = j.clause && CLAUSE_FR[j.clause.split(',')[0]] || (j.clause && j.clause.includes('NMC') ? CLAUSE_FR.NMC : null);
+    const finI = T.saisons.indexOf(j.fin);
+    const cel = j.ch.map((v, i) => {
+      if (v != null) {
+        const a = Math.min(1, v / 12e6);
+        return `<td class="num sal-c" style="--a:${(0.08 + a * 0.5).toFixed(2)}">${ch$(v)}</td>`;
+      }
+      if (i === finI + 1 && j.g !== 'morte' && j.statut) {
+        const rfa = /RFA/.test(j.statut);
+        return `<td class="sal-fin"><span class="${rfa ? 'jac' : 'jas'}" title="${rfa ? 'joueur autonome avec compensation' : 'joueur autonome sans compensation'}">${rfa ? 'JAC' : 'JAS'}</span></td>`;
+      }
+      return '<td></td>';
+    }).join('');
+    return `<tr class="g-${j.g}"><td><span class="sal-nom">${esc(j.nom)}</span>${j.elc ? ' <span class="bad" title="contrat de recrue (entrée dans la ligue)">Recrue</span>' : ''}${cl ? ` <span class="bad" title="${cl[1]}">${cl[0]}</span>` : ''}${j.retenu && j.g !== 'morte' ? ' <span class="bad" title="une autre équipe paie une partie de son salaire">retenu</span>' : ''}${j.motif ? ` <span class="muet petit motif">${esc(j.motif)}</span>` : ''}</td>
+      <td>${POS_SAL[j.pos] || esc(j.pos || '')}</td><td class="num">${j.age ?? ''}</td>${cel}</tr>`;
+  };
+  const corps = GR_SAL.map(([g, titre]) => {
+    const l = J.filter(j => j.g === g);
+    if (!l.length) return '';
+    const tot = l.reduce((t, j) => t + (j.ch[0] || 0), 0);
+    const cache = g === 'hors' && !etat_;
+    return `<tbody class="sal-gr${cache ? ' replie' : ''}"><tr class="sal-titre"><th colspan="3" scope="rowgroup">${g === 'hors' ? `<button type="button" class="sal-hors" aria-expanded="${!cache}">${titre} · ${l.length}</button>` : `${titre} · ${l.length}`}</th>
+      <th class="num" colspan="${n}">${g === 'hors' ? '' : M$(tot, 2)}</th></tr>${l.map(ligne).join('')}</tbody>`;
+  }).join('');
+  const rEsp = rang(e => e.espace, true), rMasse = rang(e => e.masse, true), rMorte = rang(e => e.morte, false), rEng = rang(e => e.engages[1], false);
+  s.innerHTML = `
+    <h3>Masse salariale</h3>
+    <p class="sous">Saison ${saisonFr(T.saisons[0])} · plafond ${M$(pl)} · plancher ${M$(T.plancher)}${T.dg ? ' · DG : ' + esc(T.dg) : ''}</p>
+    <div class="sal-jauge" role="img" aria-label="Masse salariale ${M$(T.masse)} sur un plafond de ${M$(pl)}">
+      <div class="sal-barre">${parts.filter(p => p[2] > 0).map(p => `<i style="width:${w(p[2])}%;background:${p[3]}" title="${p[1]} : ${M$(p[2], 2)}"></i>`).join('')}
+        <span class="sal-plancher" style="left:${w(T.plancher)}%" title="plancher ${M$(T.plancher)}"></span></div>
+      <div class="sal-leg">${parts.filter(p => p[2] > 0).map(p => `<span><i style="background:${p[3]}"></i>${p[1]} <b>${M$(p[2])}</b></span>`).join('')}
+        <span><i class="esp"></i>Espace <b>${M$(T.espace, 2)}</b></span></div>
+    </div>
+    <div class="tuiles" style="margin-top:14px">
+      ${tuile('Masse salariale', M$(T.masse), null, `${ordinal(rMasse)} plus élevée de la LNH`)}
+      ${tuile('Espace sous le plafond', M$(T.espace, 2), rEsp, T.espaceDate != null && T.espaceDate !== T.espace ? `à la date limite des échanges : ${M$(T.espaceDate, 2)}` : '')}
+      ${tuile('Blessés à long terme (LTIR)', M$(T.ltir, 2), null, T.ltir ? 'dépassement permis du plafond' : 'aucun joueur')}
+      ${tuile('Masse morte', M$(T.morte, 2), rMorte, 'rachats, salaires retenus, joueurs dans les mineures')}
+      ${tuile('Contrats', `${T.contrats}<small> / 50</small>`, null, `${T.alignement} joueurs dans l'alignement`)}
+      ${tuile('Engagés en ' + saisonFr(T.saisons[1]), M$(T.engages[1]), rEng, `${T.sousContrat[1]} joueurs sous contrat · plafond ${M$(T.plafonds[1])}`)}
+    </div>
+    <h3 style="margin-top:18px;font-size:18px">Les prochaines saisons</h3>
+    <p class="sous" style="margin:0 0 10px">Contrats déjà signés, par rapport au plafond prévu de chaque saison.</p>
+    <div class="sal-avenir">${eng.map(e => `<div class="sal-an">
+      <div class="sal-col"><span class="sal-pl" style="bottom:${e.p / maxE * 100}%"></span><i style="height:${e.v / maxE * 100}%"></i></div>
+      <b class="num">${M$(e.v)}</b><small>${saisonFr(e.s)}</small><small class="muet">${e.nb} joueurs · ${e.v <= e.p ? 'libre ' + M$(e.p - e.v) : 'dépasse de ' + M$(e.v - e.p)}</small></div>`).join('')}</div>
+    <h3 style="margin-top:18px;font-size:18px">Les contrats</h3>
+    <p class="sous" style="margin:0 0 10px">Impact sur la masse salariale, par saison. JAS : joueur autonome sans compensation ; JAC : avec compensation. CNM, CNE : clauses de non-mouvement et de non-échange.</p>
+    <div class="defile"><table class="tab sal-tab">
+      <thead><tr><th>Joueur</th><th>Pos.</th><th>Âge</th>${T.saisons.map(x => `<th>${saisonFr(x)}</th>`).join('')}</tr></thead>
+      ${corps}
+    </table></div>
+    <p class="note" style="margin-top:10px">Source : <a href="${esc(T.source)}" target="_blank" rel="noopener">CapWages</a> (mise à jour le ${dateFr(T.maj)}) ; les plafonds des saisons à venir sont ceux prévus par la ligue.</p>`;
+  const b = s.querySelector('.sal-hors');
+  if (b) b.onclick = () => { s.dataset.hors = s.dataset.hors === '1' ? '0' : '1'; b.closest('tbody').classList.toggle('replie'); b.setAttribute('aria-expanded', s.dataset.hors === '1'); };
 }
 
 // ---------- matchs ----------
