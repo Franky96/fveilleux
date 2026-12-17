@@ -656,12 +656,14 @@ const GR_SAL = [['att', 'Attaquants'], ['def', 'Défenseurs'], ['gar', 'Gardiens
 const CLAUSE_FR = { NMC: ['CNM', 'clause de non-mouvement'], NTC: ['CNE', 'clause de non-échange'], 'M-NTC': ['CNE partielle', 'clause de non-échange partielle (liste d\'équipes)'] };
 const POS_SAL = { C: 'C', LW: 'AG', RW: 'AD', L: 'AG', R: 'AD', D: 'D', G: 'G', F: 'A' };
 
+const SAL_EQ = {};
+const salEquipe = abr => SAL_EQ[abr] || (SAL_EQ[abr] = json(`hockey/donnees/salaires/${abr}.json`).catch(e => { delete SAL_EQ[abr]; throw e; }));
 async function blocSalaire(abr) {
   const s = $('#salaire');
   s.innerHTML = '<h3>Masse salariale</h3><p class="charge">Chargement des contrats…</p>';
   let T;
   try {
-    [T, SALL] = await Promise.all([json(`hockey/donnees/salaires/${abr}.json`), SALL || json('hockey/donnees/salaires/ligue.json')]);
+    [T, SALL] = await Promise.all([salEquipe(abr), SALL || json('hockey/donnees/salaires/ligue.json')]);
   } catch (e) {
     s.innerHTML = '<h3>Masse salariale</h3><p class="sous">Les données de la masse salariale ne sont pas encore disponibles pour cette équipe.</p>';
     return;
@@ -747,8 +749,12 @@ const dateCap = d => { const m = /^([A-Za-z]{3})[a-z]*\.? (\d+) (\d{4})$/.exec(d
 function blocRepechage(T, abr) {
   const s = $('#repechage');
   if (!s) return;
-  const C = T.choix || [];
-  if (!C.length) { s.innerHTML = '<h3>Repêchage</h3><p class="sous">Aucun choix connu.</p>'; return; }
+  s.innerHTML = `<h3>Repêchage</h3>${grilleRepechage(T.choix || [], abr, true)}`;
+  brancherRepechage(s);
+}
+// grille année × ronde des choix d'une équipe (fiche d'équipe et vue de la ligue)
+function grilleRepechage(C, abr, texte) {
+  if (!C.length) return '<p class="sous">Aucun choix connu.</p>';
   const ans = [...new Set(C.map(c => c.an))].sort();
   const nom = a => PAR[a]?.nomCourt || a;
   const pastille = c => {
@@ -761,16 +767,17 @@ function blocRepechage(T, abr) {
   };
   const tient = an => C.filter(c => c.an === an && !c.cede).length;
   const premiere = an => C.filter(c => c.an === an && !c.cede && c.r === 1).length;
-  s.innerHTML = `
-    <h3>Repêchage</h3>
-    <p class="sous">Les choix de l'équipe, par année et par ronde : son propre choix (logo), ceux obtenus d'une autre équipe (cerclés), ceux cédés (pâles, avec le logo de l'équipe qui l'a maintenant) ; * : choix conditionnel. Toucher un choix pour le détail.</p>
+  return `
+    ${texte ? `<p class="sous">Les choix de l'équipe, par année et par ronde : son propre choix (logo), ceux obtenus d'une autre équipe (cerclés), ceux cédés (pâles, avec le logo de l'équipe qui l'a maintenant) ; * : choix conditionnel. Toucher un choix pour le détail.</p>` : ''}
     <div class="defile"><table class="tab rp-tab">
       <thead><tr><th>Année</th>${RONDES.map(r => `<th>${r}<span class="lg"> ronde</span></th>`).join('')}<th>Tot<span class="lg">al</span></th></tr></thead>
       <tbody>${ans.map(an => `<tr><th scope="row">${an}</th>${RONDES.map((_, i) => `<td><div class="rp-case">${C.filter(c => c.an === an && c.r === i + 1).map(pastille).join('')}</div></td>`).join('')}
         <td class="num"><b>${tient(an)}</b>${premiere(an) !== 1 ? `<small class="muet"> · ${premiere(an) ? premiere(an) + ' en 1re' : 'aucun en 1re'}</small>` : ''}</td></tr>`).join('')}</tbody>
     </table></div>
-    <p class="rp-detail muet petit" aria-live="polite"></p>
-    <p class="note" style="margin-top:6px">Source : CapWages. Les conditions des choix conditionnels sont en anglais, comme dans la source.</p>`;
+    <p class="rp-detail muet petit" aria-live="polite">${texte ? '' : 'Toucher un choix pour le détail.'}</p>
+    ${texte ? '<p class="note" style="margin-top:6px">Source : CapWages. Les conditions des choix conditionnels sont en anglais, comme dans la source.</p>' : ''}`;
+}
+function brancherRepechage(s) {
   const det = s.querySelector('.rp-detail');
   s.querySelectorAll('.rp').forEach(el => {
     const montrer = () => { s.querySelectorAll('.rp.actif').forEach(x => x.classList.remove('actif')); el.classList.add('actif'); det.textContent = el.title; };
@@ -785,6 +792,7 @@ const PARTS_SAL = [['att', 'Attaquants', 'var(--pour)'], ['def', 'Défenseurs', 
 const SOUS_SAL = [['masse', 'Masse'], ['espace', 'Espace'], ['avenir', 'Avenir'], ['repechage', 'Repêchage'], ['contrats', 'Contrats']];
 const TRIS_SAL = [['masse', 'Masse'], ['att', 'Attaquants'], ['def', 'Défenseurs'], ['gar', 'Gardiens'], ['morte', 'Masse morte']];
 const TRIS_RP = [['total', 'Total'], ['r1', '1re ronde'], ['an1', '']];
+const rqOuverts = new Set();
 let sousSal = 'masse', triSal = 'masse', triAv = 1, triRp = 'total', listeCon = 'top';
 const nomEq = a => PAR[a]?.nomCourt || PAR[a]?.nom || a;
 const anCourt = s => s.replace(/^\d\d(\d\d)-(\d\d)$/, '$1-$2');
@@ -893,12 +901,14 @@ async function vueSalaires(sous) {
     const tris = TRIS_RP.map(([k, t]) => [k, k === 'an1' ? `En ${ans[0]}` : t]);
     return `
       <div class="sv-outils">${seg('trirp', tris, triRp)}</div>
-      <p class="sous">Les choix détenus de ${ans[0]} à ${ans[ans.length - 1]} : un carré par ronde, de la 1re à la 7e. Vide : choix cédé ; plein : un choix ; doré : deux choix ou plus dans la ronde.</p>
+      <p class="sous">Les choix détenus de ${ans[0]} à ${ans[ans.length - 1]} : un carré par ronde, de la 1re à la 7e. Vide : choix cédé ; plein : un choix ; doré : deux choix ou plus dans la ronde. Toucher une équipe pour le détail de ses choix (d'où ils viennent, à qui ils sont allés).</p>
       <div class="rq-liste">
         <div class="rq-eq rq-tete" aria-hidden="true"><span></span><span class="sl-nom"></span>${ans.map(a => `<span class="rq-an">${a}</span>`).join('')}<span class="num">Total</span></div>
-        ${l.map(e => `<a class="rq-eq${fav(e.a)}" href="#${e.a}/repechage" data-flip="sal-${e.a}">${logo(e.a, 'sl-logo')}<span class="sl-nom">${esc(nomEq(e.a))}</span>
+        ${l.map(e => { const ouv = rqOuverts.has(e.a); return `<div class="rq-bloc${ouv ? ' ouvert' : ''}" data-flip="sal-${e.a}">
+          <button type="button" class="rq-eq${fav(e.a)}" data-rq="${e.a}" aria-expanded="${ouv}" aria-controls="rq-${e.a}">${logo(e.a, 'sl-logo')}<span class="sl-nom">${esc(nomEq(e.a))}</span>
           ${ans.map(a => `<span class="rq-an" title="${a} : ${(e.choix?.[a] || []).map((n, r) => `${RONDES[r]} : ${n}`).join(' · ')}">${(e.choix?.[a] || []).map(n => `<i class="rq n${Math.min(n, 2)}"></i>`).join('')}</span>`).join('')}
-          <span class="num rq-tot"><b>${tot(e)}</b><small>${r1(e)} en 1re</small></span></a>`).join('')}
+          <span class="num rq-tot"><b>${tot(e)}</b><small>${r1(e)} en 1re</small></span><span class="rq-fl" aria-hidden="true"></span></button>
+          <div class="rq-det" id="rq-${e.a}"${ouv ? '' : ' hidden'}></div></div>`; }).join('')}
       </div>`;
   }
 
@@ -922,6 +932,25 @@ async function vueSalaires(sous) {
   app.querySelectorAll('[data-triav]').forEach(b => b.onclick = () => { triAv = +b.dataset.triav; vueSalaires(); });
   app.querySelectorAll('[data-trirp]').forEach(b => b.onclick = () => { triRp = b.dataset.trirp; vueSalaires(); });
   app.querySelectorAll('[data-liste]').forEach(b => b.onclick = () => { listeCon = b.dataset.liste; vueSalaires(); });
+  // repêchage : déplier une équipe charge sa fiche et montre sa grille détaillée
+  const remplirRq = async a => {
+    const d = document.getElementById('rq-' + a);
+    if (!d) return;
+    if (!d.innerHTML) d.innerHTML = '<p class="charge petit">Chargement des choix…</p>';
+    try {
+      const T = await salEquipe(a);
+      if (!d.isConnected) return;
+      d.innerHTML = `<div class="rq-det-tete">${logo(a, 'sl-logo')}<b>${esc(PAR[a]?.nom || a)}</b><a href="#${a}/repechage">Fiche de l'équipe →</a></div>${grilleRepechage(T.choix || [], a, false)}`;
+      brancherRepechage(d);
+    } catch (e) { d.innerHTML = '<p class="sous">Le détail des choix n\'a pas pu être chargé.</p>'; }
+  };
+  app.querySelectorAll('[data-rq]').forEach(b => b.onclick = () => {
+    const a = b.dataset.rq, d = document.getElementById('rq-' + a), ouv = !rqOuverts.has(a);
+    ouv ? rqOuverts.add(a) : rqOuverts.delete(a);
+    b.setAttribute('aria-expanded', ouv); b.parentElement.classList.toggle('ouvert', ouv); d.hidden = !ouv;
+    if (ouv) remplirRq(a);
+  });
+  rqOuverts.forEach(remplirRq);
   app.querySelectorAll('[data-lien]').forEach(tr => tr.onclick = ev => { if (!ev.target.closest('a')) location.hash = tr.dataset.lien; });
   const nav = $('.sv-nav .seg'), actif = nav?.querySelector('[aria-pressed="true"]');
   if (actif && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = actif.offsetLeft - (nav.clientWidth - actif.offsetWidth) / 2;
