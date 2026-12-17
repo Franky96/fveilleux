@@ -779,55 +779,154 @@ function blocRepechage(T, abr) {
 }
 
 // ---------- vue de la ligue : la masse salariale des 32 équipes ----------
+// cinq sections (#salaires/<section>) ; les rangées d'équipe portent data-flip="sal-ABR" pour glisser d'une section ou d'un tri à l'autre
 const PARTS_SAL = [['att', 'Attaquants', 'var(--pour)'], ['def', 'Défenseurs', '#8f7cf0'], ['gar', 'Gardiens', 'var(--but)'], ['bl', 'Blessés', '#5d7f95'],
   ['morte', 'Masse morte', 'var(--contre)'], ['autres', 'Report de bonis et autres', 'var(--muted)']];
-const TRIS_SAL = [['masse', 'Masse'], ['espace', 'Espace'], ['morte', 'Masse morte'], ['prochaine', 'Engagé l\'an prochain'], ['choix', 'Choix au repêchage']];
-let triSal = 'masse';
-async function vueSalaires() {
+const SOUS_SAL = [['masse', 'Masse'], ['espace', 'Espace'], ['avenir', 'Avenir'], ['repechage', 'Repêchage'], ['contrats', 'Contrats']];
+const TRIS_SAL = [['masse', 'Masse'], ['att', 'Attaquants'], ['def', 'Défenseurs'], ['gar', 'Gardiens'], ['morte', 'Masse morte']];
+const TRIS_RP = [['total', 'Total'], ['r1', '1re ronde'], ['an1', '']];
+let sousSal = 'masse', triSal = 'masse', triAv = 1, triRp = 'total', listeCon = 'top';
+const nomEq = a => PAR[a]?.nomCourt || PAR[a]?.nom || a;
+const anCourt = s => s.replace(/^\d\d(\d\d)-(\d\d)$/, '$1-$2');
+const nf1 = v => nf(v / 1e6, Math.abs(v) >= 1e7 ? 0 : 1);
+
+async function vueSalaires(sous) {
+  if (SOUS_SAL.some(([k]) => k === sous)) sousSal = sous;
   document.title = 'Masse salariale — Hockey';
   if (!SALL) {
     app.innerHTML = '<a class="retour" href="#">← Toutes les équipes</a><p class="charge">Chargement de la masse salariale…</p>';
     try { SALL = await json('hockey/donnees/salaires/ligue.json'); }
     catch (e) { app.innerHTML = '<a class="retour" href="#">← Toutes les équipes</a><p class="charge">La masse salariale n\'a pas pu être chargée.</p>'; return; }
   }
-  if (location.hash !== '#salaires') return;
+  if (!location.hash.startsWith('#salaires')) return;
   const EQS = Object.entries(SALL.equipes).filter(([a]) => PAR[a]).map(([a, v]) => {
     const p = v.parts || {}, connus = PARTS_SAL.slice(0, 5).reduce((t, [k]) => t + (p[k] || 0), 0);
     return { a, ...v, p: { ...p, autres: Math.max(0, v.masse - connus) } };
   });
-  const an1 = Object.keys(EQS[0].choix || {}).sort()[0];
-  const nbChoix = e => (e.choix?.[an1] || []).reduce((t, n) => t + n, 0);
-  const val = { masse: e => e.masse, espace: e => e.espace, morte: e => e.morte, prochaine: e => e.engages?.[1] ?? 0, choix: e => nbChoix(e) * 10 + (e.choix?.[an1]?.[0] || 0) };
-  const l = [...EQS].sort((x, y) => val[triSal](y) - val[triSal](x));
-  const pl = Math.max(...EQS.map(e => e.plafond)), haut = Math.max(pl, ...EQS.map(e => e.masse + (e.ltir || 0))) * 1.01;
-  const moy = EQS.reduce((t, e) => t + e.masse, 0) / EQS.length;
-  const w = v => (v / haut * 100).toFixed(2);
-  const ligne = (e, i) => {
-    const q = e.choix?.[an1] || [];
-    return `<a class="sl-eq" href="#${e.a}/salaire" data-flip="sal-${e.a}">
-      <span class="sl-rang num">${i + 1}</span>${logo(e.a, 'sl-logo')}<span class="sl-nom">${esc(PAR[e.a].nomCourt || PAR[e.a].nom)}</span>
-      <span class="sl-barre">${PARTS_SAL.map(([k, t, c]) => e.p[k] > 0 ? `<i style="width:${w(e.p[k])}%;background:${c}" title="${t} : ${M$(e.p[k], 2)}"></i>` : '').join('')}
-        ${e.ltir ? `<i class="sl-ltir" style="width:${w(e.ltir)}%" title="LTIR : ${M$(e.ltir, 2)}"></i>` : ''}</span>
-      <span class="sl-v num"><b>${M$(e.masse)}</b><small>${e.espace >= 0 ? 'espace ' : 'dépasse '}${M$(Math.abs(e.espace), 2)}</small></span>
-      <span class="sl-x num">${triSal === 'morte' ? `<b>${M$(e.morte, 2)}</b><small>masse morte</small>` : triSal === 'prochaine' ? `<b>${M$(e.engages?.[1])}</b><small>engagé ${saisonFr(SALL.saison ? nextSaison(SALL.saison) : '')}</small>`
-        : `<b>${nbChoix(e)}</b><small>choix en ${an1}${q[0] !== 1 ? ` · ${q[0] ? q[0] + ' en 1re' : 'aucun en 1re'}` : ''}</small>`}</span></a>`;
-  };
-  const avant = $('.sl-liste') ? photoFlip() : null;
+  const saisons = SALL.saisons || [SALL.saison], plafonds = SALL.plafonds || [EQS[0].plafond];
+  const pl = Math.max(...EQS.map(e => e.plafond)), moy = EQS.reduce((t, e) => t + e.masse, 0) / EQS.length;
+  const max = (f) => EQS.reduce((m, e) => f(e) > f(m) ? e : m);
+  const plusEsp = max(e => e.espace), plusMorte = max(e => e.morte);
+  const ltirT = EQS.reduce((t, e) => t + (e.ltir || 0), 0), ltirN = EQS.filter(e => e.ltir > 0).length;
+  const colles = EQS.filter(e => e.espace < 1e6).length;
+  const fav = a => FAV.includes(a) ? ' sv-fav' : '';
+  const avant = $('.sv') ? photoFlip() : null;
+
   app.innerHTML = `
     <a class="retour" href="#">← Toutes les équipes</a>
-    <div class="entete"><div><h2>Masse salariale des 32 équipes</h2><p>Saison ${saisonFr(SALL.saison || '')} · plafond ${M$(pl)} · masse moyenne ${M$(moy)} · données CapWages du ${dateFr(SALL.maj)}</p></div>
-      <div class="outils">${seg('trisal', TRIS_SAL, triSal)}</div></div>
-    <section class="carte">
-      <div class="sal-leg" style="margin:0 0 12px">${PARTS_SAL.map(([k, t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}<span><i class="sl-ltir-leg"></i>Blessés à long terme (LTIR, au-delà du plafond)</span><span><i style="background:var(--text);width:3px"></i>Plafond</span></div>
-      <div class="sl-liste" style="--pl:${w(pl)}%">
-        ${l.map(ligne).join('')}
-      </div>
-    </section>
+    <div class="entete"><div><h2>Masse salariale des 32 équipes</h2><p>Saison ${saisonFr(SALL.saison || '')} · données CapWages du ${dateFr(SALL.maj)}</p></div></div>
+    <div class="tuiles sv-tuiles">
+      <div class="tuile"><span>Plafond</span><b>${M$(pl)}</b><small>${saisons[1] ? `${saisonFr(saisons[1])} : ${M$(plafonds[1])}` : ''}</small></div>
+      <div class="tuile"><span>Masse moyenne</span><b>${M$(moy)}</b><small>plancher ${M$(EQS[0].plancher)}</small></div>
+      <div class="tuile"><span>Collées au plafond</span><b>${colles}</b><small>équipes à moins de 1 M$</small></div>
+      <div class="tuile"><span>Plus d'espace</span><b>${M$(plusEsp.espace)}</b><small>${esc(nomEq(plusEsp.a))}</small></div>
+      <div class="tuile"><span>Blessés (LTIR)</span><b>${M$(ltirT)}</b><small>${ltirN} équipes s'en servent</small></div>
+      <div class="tuile"><span>Plus de masse morte</span><b>${M$(plusMorte.morte)}</b><small>${esc(nomEq(plusMorte.a))}</small></div>
+    </div>
+    <nav class="sv-nav" aria-label="Sections">${seg('sous', SOUS_SAL, sousSal)}</nav>
+    <section class="carte sv sv-${sousSal}">${{ masse: corpsMasse, espace: corpsEspace, avenir: corpsAvenir, repechage: corpsRepechage, contrats: corpsContrats }[sousSal]()}</section>
     <p class="note">Toucher une équipe pour sa masse salariale détaillée et ses choix au repêchage. Source : <a href="https://capwages.com" target="_blank" rel="noopener">CapWages</a>.</p>`;
+
+  // --- Masse : la composition de chaque masse, triable ---
+  function corpsMasse() {
+    const val = k => e => k === 'masse' ? e.masse : e.p[k] || 0;
+    const l = [...EQS].sort((x, y) => val(triSal)(y) - val(triSal)(x));
+    const haut = Math.max(pl, ...EQS.map(e => e.masse + (e.ltir || 0))) * 1.01, w = v => (v / haut * 100).toFixed(2);
+    const detail = e => triSal === 'masse' ? `${e.espace >= 0 ? 'espace' : 'dépasse'} ${M$(Math.abs(e.espace), 2)}` : `${TRIS_SAL.find(t => t[0] === triSal)[1].toLowerCase()} ${M$(e.p[triSal] || 0, 1)}`;
+    return `
+      <div class="sv-outils">${seg('trisal', TRIS_SAL, triSal)}</div>
+      <div class="sal-leg sv-leg">${PARTS_SAL.map(([k, t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}<span><i class="sl-ltir-leg"></i>LTIR (au-delà du plafond)</span><span><i style="background:var(--text);width:3px"></i>Plafond</span></div>
+      <div class="sl-liste" style="--pl:${w(pl)}%">${l.map((e, i) => `
+        <a class="sl-eq${fav(e.a)}" href="#${e.a}/salaire" data-flip="sal-${e.a}">
+          <span class="sl-rang num">${i + 1}</span>${logo(e.a, 'sl-logo')}<span class="sl-nom">${esc(nomEq(e.a))}</span>
+          <span class="sl-barre">${PARTS_SAL.map(([k, t, c]) => e.p[k] > 0 ? `<i style="width:${w(e.p[k])}%;background:${c}" title="${t} : ${M$(e.p[k], 2)}"></i>` : '').join('')}
+            ${e.ltir ? `<i class="sl-ltir" style="width:${w(e.ltir)}%" title="LTIR : ${M$(e.ltir, 2)}"></i>` : ''}</span>
+          <span class="sl-v num"><b>${M$(triSal === 'masse' ? e.masse : e.p[triSal] || 0)}</b><small>${triSal === 'masse' ? detail(e) : `masse ${M$(e.masse)}`}</small></span></a>`).join('')}
+      </div>`;
+  }
+
+  // --- Espace : ce qui reste sous le plafond ---
+  function corpsEspace() {
+    const l = [...EQS].sort((x, y) => y.espace - x.espace);
+    const haut = Math.max(...l.map(e => e.espace), 1), w = v => Math.max(0, v / haut * 100).toFixed(2);
+    const moyE = EQS.reduce((t, e) => t + e.espace, 0) / EQS.length;
+    return `
+      <p class="sous">L'espace sous le plafond de ${M$(pl)}, en comptant le report de bonis et l'allègement des blessés à long terme (LTIR). Le trait marque l'espace moyen (${M$(moyE, 2)}).</p>
+      <div class="es-liste" style="--moy:${w(moyE)}%">${l.map((e, i) => `
+        <a class="es-eq${fav(e.a)}${e.espace < 1e6 ? ' serre' : ''}" href="#${e.a}/salaire" data-flip="sal-${e.a}">
+          <span class="sl-rang num">${i + 1}</span>${logo(e.a, 'sl-logo')}<span class="sl-nom">${esc(nomEq(e.a))}</span>
+          <span class="es-barre"><i style="width:${w(e.espace)}%"></i></span>
+          <span class="sl-v num"><b>${M$(e.espace, 2)}</b>${e.ltir ? `<small>LTIR ${M$(e.ltir, 1)}</small>` : ''}</span></a>`).join('')}
+      </div>`;
+  }
+
+  // --- Avenir : l'espace projeté des six prochaines saisons ---
+  function corpsAvenir() {
+    const esp = (e, i) => i === 0 ? e.espace : plafonds[i] - (e.engages?.[i] ?? 0);
+    const l = [...EQS].sort((x, y) => esp(y, triAv) - esp(x, triAv));
+    // couleur relative à la saison : du moins d'espace (pâle) au plus d'espace (vert franc)
+    const bornes = saisons.map((_, i) => { const v = EQS.map(e => esp(e, i)); return [Math.min(...v), Math.max(...v)]; });
+    const coul = (v, i) => {
+      if (v < 0) return 'background:color-mix(in srgb,var(--mauvais) 45%,transparent)';
+      const [a, b] = bornes[i], r = b > a ? (v - Math.max(0, a)) / (b - Math.max(0, a)) : 0;
+      return `background:color-mix(in srgb,var(--bon) ${Math.round(5 + Math.max(0, r) * 55)}%,transparent)`;
+    };
+    return `
+      <p class="sous">Ce qui restera sous le plafond prévu de chaque saison avec les contrats déjà signés, en M$ (plus c'est vert, plus l'équipe a de marge cette saison-là). Les équipes devront encore remplir leur alignement. Toucher une saison pour trier.</p>
+      <div class="av-defile"><table class="av-tab">
+        <thead><tr><th class="av-eq">Équipe</th>${saisons.map((s, i) => `<th><button type="button" data-triav="${i}" aria-pressed="${triAv === i}">${anCourt(s)}</button></th>`).join('')}</tr>
+          <tr class="av-pl"><th class="av-eq">Plafond</th>${plafonds.map(p => `<th class="num">${nf1(p)}</th>`).join('')}</tr></thead>
+        <tbody>${l.map(e => `<tr class="${fav(e.a)}" data-flip="sal-${e.a}" data-lien="${e.a}/salaire">
+          <th class="av-eq" scope="row"><a href="#${e.a}/salaire">${logo(e.a, 'sl-logo')}<span class="sl-nom">${esc(nomEq(e.a))}</span></a></th>
+          ${saisons.map((s, i) => { const v = esp(e, i); return `<td class="num${i === triAv ? ' tri' : ''}" style="${coul(v, i)}" title="${esc(nomEq(e.a))} ${saisonFr(s)} : ${M$(v, 2)} d'espace">${nf1(v)}</td>`; }).join('')}</tr>`).join('')}</tbody>
+      </table></div>`;
+  }
+
+  // --- Repêchage : les choix que chaque équipe détient ---
+  function corpsRepechage() {
+    const ans = Object.keys(EQS[0].choix || {}).sort();
+    const tot = e => ans.reduce((t, a) => t + (e.choix?.[a] || []).reduce((u, n) => u + n, 0), 0);
+    const r1 = e => ans.reduce((t, a) => t + (e.choix?.[a]?.[0] || 0), 0);
+    const an1 = e => (e.choix?.[ans[0]] || []).reduce((u, n) => u + n, 0);
+    const f = { total: e => tot(e) * 100 + r1(e), r1: e => r1(e) * 100 + tot(e), an1: e => an1(e) * 100 + (e.choix?.[ans[0]]?.[0] || 0) }[triRp];
+    const l = [...EQS].sort((x, y) => f(y) - f(x));
+    const tris = TRIS_RP.map(([k, t]) => [k, k === 'an1' ? `En ${ans[0]}` : t]);
+    return `
+      <div class="sv-outils">${seg('trirp', tris, triRp)}</div>
+      <p class="sous">Les choix détenus de ${ans[0]} à ${ans[ans.length - 1]} : un carré par ronde, de la 1re à la 7e. Vide : choix cédé ; plein : un choix ; doré : deux choix ou plus dans la ronde.</p>
+      <div class="rq-liste">
+        <div class="rq-eq rq-tete" aria-hidden="true"><span></span><span class="sl-nom"></span>${ans.map(a => `<span class="rq-an">${a}</span>`).join('')}<span class="num">Total</span></div>
+        ${l.map(e => `<a class="rq-eq${fav(e.a)}" href="#${e.a}/repechage" data-flip="sal-${e.a}">${logo(e.a, 'sl-logo')}<span class="sl-nom">${esc(nomEq(e.a))}</span>
+          ${ans.map(a => `<span class="rq-an" title="${a} : ${(e.choix?.[a] || []).map((n, r) => `${RONDES[r]} : ${n}`).join(' · ')}">${(e.choix?.[a] || []).map(n => `<i class="rq n${Math.min(n, 2)}"></i>`).join('')}</span>`).join('')}
+          <span class="num rq-tot"><b>${tot(e)}</b><small>${r1(e)} en 1re</small></span></a>`).join('')}
+      </div>`;
+  }
+
+  // --- Contrats : les plus gros, et les joueurs autonomes de l'été qui vient ---
+  function corpsContrats() {
+    const L = (listeCon === 'jas' ? SALL.jas : SALL.top) || [];
+    const ete = +((SALL.saison || '').slice(0, 4)) + 1;
+    if (!L.length) return '<p class="sous">Les contrats seront là au prochain passage des données.</p>';
+    return `
+      <div class="sv-outils">${seg('liste', [['top', 'Plus gros contrats'], ['jas', `Autonomes à l'été ${ete}`]], listeCon)}</div>
+      <p class="sous">${listeCon === 'jas' ? `Les joueurs dont le contrat finit cette saison et qui seront joueurs autonomes sans compensation (JAS) le 1er juillet ${ete}, par ce qu'ils comptent sur la masse.` : 'Ce que chaque joueur compte sur la masse salariale cette saison (moyenne annuelle du contrat).'}</p>
+      <ol class="ct-liste">${L.map((j, i) => `<li><a class="ct${fav(j.eq)}" href="#${j.eq}/salaire">
+        <span class="sl-rang num">${i + 1}</span>${logo(j.eq, 'sl-logo')}
+        <span class="ct-nom"><b>${esc(j.nom)}</b><small>${POS_SAL[j.pos] || j.pos || ''} · ${j.age ?? '–'} ans · ${esc(nomEq(j.eq))}</small></span>
+        <span class="sl-v num"><b>${M$(j.ch, 2)}</b><small>${listeCon === 'jas' ? 'dernière saison' : `jusqu'en ${saisonFr(j.fin)}`}</small></span></a></li>`).join('')}</ol>`;
+  }
+
+  // commandes
+  app.querySelectorAll('[data-sous]').forEach(b => b.onclick = () => { location.hash = 'salaires/' + b.dataset.sous; });
   app.querySelectorAll('[data-trisal]').forEach(b => b.onclick = () => { triSal = b.dataset.trisal; vueSalaires(); });
+  app.querySelectorAll('[data-triav]').forEach(b => b.onclick = () => { triAv = +b.dataset.triav; vueSalaires(); });
+  app.querySelectorAll('[data-trirp]').forEach(b => b.onclick = () => { triRp = b.dataset.trirp; vueSalaires(); });
+  app.querySelectorAll('[data-liste]').forEach(b => b.onclick = () => { listeCon = b.dataset.liste; vueSalaires(); });
+  app.querySelectorAll('[data-lien]').forEach(tr => tr.onclick = ev => { if (!ev.target.closest('a')) location.hash = tr.dataset.lien; });
+  const nav = $('.sv-nav .seg'), actif = nav?.querySelector('[aria-pressed="true"]');
+  if (actif && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = actif.offsetLeft - (nav.clientWidth - actif.offsetWidth) / 2;
   if (avant) jouerFlip(avant);
 }
-const nextSaison = s => { const a = +s.slice(0, 4) + 1; return `${a}-${String(a + 1).slice(2)}`; };
 
 // ---------- matchs ----------
 function blocMatchs() {
@@ -860,7 +959,7 @@ async function route() {
     if (!dejaLa) window.scrollTo(0, 0);
     return;
   }
-  if (h[0] === 'salaires') { EQ = null; const deja = !!$('.sl-liste'); await vueSalaires(); if (!deja) window.scrollTo(0, 0); return; }
+  if (h[0] === 'salaires') { EQ = null; const deja = !!$('.sv'); await vueSalaires(h[1]); if (!deja) window.scrollTo(0, 0); return; }
   if (h[0] && PAR[h[0]]) {
     if (!EQ || EQ.abr !== h[0] || !$('#glace')) await ficheEquipe(h[0]);
     if (h[1] && $('#' + h[1])) $('#' + h[1]).scrollIntoView({ block: 'start' });

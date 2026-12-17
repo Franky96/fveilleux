@@ -210,6 +210,28 @@ def equipe(html, auj):
     }
 
 
+def palmares(eqs, n=30):
+    """Pour la vue de la ligue : les plus gros contrats et les joueurs autonomes de l'été qui vient."""
+    tous = []
+    for abr, d in eqs.items():
+        for j in d['joueurs']:
+            if j['g'] in ('att', 'def', 'gar', 'bl', 'ltir') and j['ch'][0]:
+                tous.append({'nom': j['nom'], 'eq': abr, 'pos': j.get('pos'), 'age': j.get('age'), 'ch': j['ch'][0],
+                             'fin': j['fin'], 'statut': j.get('statut'), 'ans': sum(1 for c in j['ch'] if c)})
+    tous.sort(key=lambda j: -j['ch'])
+    s0 = next(iter(eqs.values()))['saisons'][0]
+    return tous[:n], [j for j in tous if j['fin'] == s0 and j['statut'].startswith('UFA')][:n]
+
+
+def ecrire_ligue(eqs, ligue, auj, chemin):
+    d0 = next(iter(eqs.values()))
+    top, jas = palmares(eqs)
+    with open(chemin, 'w', encoding='utf-8') as f:
+        json.dump({'maj': auj.isoformat(), 'source': 'CapWages', 'saison': d0['saisons'][0],
+                   'saisons': d0['saisons'], 'plafonds': d0['plafonds'], 'top': top, 'jas': jas,
+                   'equipes': ligue}, f, ensure_ascii=False, separators=(',', ':'))
+
+
 def main():
     dossier = sys.argv[1] if len(sys.argv) > 1 else None
     auj = datetime.now(timezone.utc).date()
@@ -256,9 +278,7 @@ def main():
     print(f'{len(ligue)} équipes ; illisibles : {", ".join(manque) or "aucune"}')
     if len(manque) > 4:
         sys.exit(1)
-    with open(chemin, 'w', encoding='utf-8') as f:
-        json.dump({'maj': auj.isoformat(), 'source': 'CapWages', 'saison': next(iter(eqs.values()))['saisons'][0],
-                   'equipes': ligue}, f, ensure_ascii=False, separators=(',', ':'))
+    ecrire_ligue(eqs, ligue, auj, chemin)
 
 
 if __name__ == '__main__':
