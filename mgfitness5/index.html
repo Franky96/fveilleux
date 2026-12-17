@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>MGFitness — Le gym en histoires</title>
+  <meta name="description" content="MGFitness, gym d'entraînement semi-privé et privé à Sainte-Thérèse. Découvre le gym en histoires, lance la séance du jour avec le minuteur d'intervalles et relève le défi 30 jours.">
+  <meta name="theme-color" content="#07060a">
+  <meta property="og:title" content="MGFitness — Le gym en histoires">
+  <meta property="og:description" content="Le gym en dix histoires, une séance du jour avec minuteur, un défi 30 jours et l'achalandage estimé. Propulsé par la performance.">
+  <meta property="og:image" content="mgf-interieur-800.jpg">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="mgf-logo.png">
+  <link rel="preload" href="mgf-logo.png" as="image">
+  <link rel="stylesheet" href="mg5.css?v=1">
+  <!-- mode « histoires » par défaut ; sans JavaScript ou au choix de la personne : version classique -->
+  <script>(function(){var r=document.documentElement,c=false;try{c=localStorage.getItem('mgf5-mode')==='classique'}catch(e){}if(/[?&]classique\b/.test(location.search))c=true;if(!c)r.classList.add('mode-histoires')})();</script>
+</head>
+<body>
+<a class="saut" href="#contenu" data-mode="classique">Passer à la version classique</a>
+
+<div class="ambiance" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<!-- en-tête de la version classique (caché en mode histoires) -->
+<header class="classique-tete">
+  <a class="classique-logo" href="#bienvenue" aria-label="MGFitness, haut de la page"><img src="mgf-logo.png" alt="MGFitness" width="817" height="202"></a>
+  <div class="classique-actions">
+    <button class="btn btn-ligne btn-petit" type="button" data-mode="histoires"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M9 6.5h6"/></svg>Voir en histoires</button>
+    <a class="btn btn-petit" href="inscription.html">Je m'inscris</a>
+  </div>
+</header>
+
+<div class="scene">
+  <!-- grand écran : les chapitres à gauche -->
+  <aside class="cote cote-g" aria-label="Chapitres">
+    <img class="cote-logo" src="mgf-logo.png" alt="MGFitness" width="817" height="202">
+    <p class="cote-slogan">Propulsé par la performance.</p>
+    <ol class="liste-chap" data-liste-chap></ol>
+    <button class="lien-mode" type="button" data-mode="classique"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Version classique</button>
+  </aside>
+
+  <div class="cadre">
+    <button class="fleche fleche-prec" type="button" data-nav="prec" aria-label="Histoire précédente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+
+    <main class="lecteur" id="contenu" aria-roledescription="lecteur d'histoires" aria-label="MGFitness en histoires">
+      <div class="chrome">
+        <div class="barres" data-barres aria-hidden="true"></div>
+        <div class="tete">
+          <span class="avatar" aria-hidden="true"><img src="mgf-logo.png" alt="" width="817" height="202"></span>
+          <p class="tete-texte"><b>MGFitness</b><span class="tete-chap" data-tete-chap>Bienvenue</span></p>
+          <span class="tete-compte" data-tete-compte aria-hidden="true">1/10</span>
+          <button class="rond" type="button" data-lecture aria-label="Mettre en pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M7.5 5h3v14h-3zM13.5 5h3v14h-3z"/><path class="ic-lecture" d="M8 5.2v13.6L19 12z"/></svg></button>
+          <button class="rond" type="button" data-sommaire aria-label="Chapitres" aria-expanded="false" aria-controls="sommaire"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg></button>
+        </div>
+      </div>
+
+      <div class="histoires">
+
+        <!-- 01 · Bienvenue -->
+        <section class="histoire h-bienvenue active" id="bienvenue" data-titre="Bienvenue" data-resume="Le gym en un coup d'œil" data-duree="7" aria-label="Bienvenue">
+          <p class="chap"><b>01</b>Bienvenue</p>
+          <div class="deco-vitesse" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="corps">
+            <p class="lieu a"><span class="point"></span>Sainte-Thérèse, QC</p>
+            <h1 class="logo-intro"><span class="logo-cadre"><img src="mgf-logo.png" alt="MGFitness" width="817" height="202"></span><span class="logo-balai" aria-hidden="true"></span></h1>
+            <p class="slogan" data-tape><span class="l1">Propulsé par</span> <span class="l2 grad">la performance.</span></p>
+            <p class="sous a">Gym d'entraînement semi-privé et privé. Petits groupes, coachs présents, programme bâti pour toi.</p>
+            <ul class="mode-emploi a" aria-label="Comment naviguer">
+              <li><span class="geste g-gauche" aria-hidden="true"></span><span><b>Touche à gauche</b>pour revenir</span></li>
+              <li><span class="geste g-tenir" aria-hidden="true"></span><span><b>Garde le doigt</b>pour mettre en pause</span></li>
+              <li><span class="geste g-droite" aria-hidden="true"></span><span><b>Touche à droite</b>pour avancer</span></li>
+            </ul>
+            <p class="clavier a"><kbd>←</kbd><kbd>→</kbd> pour naviguer · <kbd>Espace</kbd> pour la pause</p>
+          </div>
+        </section>
+
+        <!-- 02 · Le gym -->
+        <section class="histoire h-gym" id="le-gym" data-titre="Le gym" data-resume="Une salle à taille humaine" data-duree="8" aria-label="Le gym">
+          <p class="chap"><b>02</b>Le gym</p>
+          <div class="corps">
+            <figure class="photo"><img src="mgf-interieur-800.jpg" srcset="mgf-interieur-800.jpg 973w, mgf-interieur.jpg 1946w" sizes="(min-width: 760px) 900px, 200vw" alt="L'intérieur du gym MGFitness : haltères, racks, bancs et poulies, sous un éclairage blanc, avec des touches de violet." width="973" height="521" loading="lazy" decoding="async"></figure>
+            <ul class="autocollants" aria-label="En bref">
+              <li class="ac1">Semi-privé</li>
+              <li class="ac2">Privé</li>
+              <li class="ac3">Max 6 par groupe</li>
+              <li class="ac4">7 jours sur 7</li>
+            </ul>
+            <div class="gym-texte">
+              <span class="surtitre a">Le gym</span>
+              <h2 class="titre a">Un gym <span class="grad">à taille humaine.</span></h2>
+              <p class="a">Racks, haltères, poulies et bancs : tout ce qu'il faut pour progresser, dans une salle où ton coach te connaît par ton prénom.</p>
+              <p class="adresse a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>40 Rue Turgeon, Sainte-Thérèse</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 03 · Les formules -->
+        <section class="histoire h-formules" id="formules" data-titre="Les formules" data-resume="Semi-privé, privé ou autonome" data-duree="11" aria-label="Les formules">
+          <p class="chap"><b>03</b>Les formules</p>
+          <div class="corps">
+            <span class="surtitre a">Les formules</span>
+            <h2 class="titre a">Trois façons <span class="grad">de t'entraîner</span></h2>
+            <div class="carrousel a" data-carrousel tabindex="0" role="group" aria-label="Les trois formules : glisse ou utilise les flèches pour les parcourir">
+              <article class="formule" id="f-semi" aria-label="Semi-privé, 1 sur 3">
+                <span class="formule-num">01</span>
+                <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg></span>
+                <span class="formule-tag">Jusqu'à 6 personnes</span>
+                <h3>Semi-privé</h3>
+                <p>Le coach mène la séance et corrige chacun de tes mouvements. L'énergie du groupe, l'attention du privé.</p>
+                <ul class="puces"><li>Petit groupe</li><li>Horaire fixe</li><li>Motivation</li></ul>
+                <p class="ideal"><b>Idéal si</b> tu aimes l'énergie d'un groupe.</p>
+              </article>
+              <article class="formule" id="f-prive" aria-label="Privé, 2 sur 3">
+                <span class="formule-num">02</span>
+                <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.6"/><path d="M5 21a7 7 0 0 1 14 0"/></svg></span>
+                <span class="formule-tag">1 avec 1</span>
+                <h3>Privé</h3>
+                <p>Toi et ton coach, toute la séance : un plan bâti pour toi, au rythme qui te convient.</p>
+                <ul class="puces"><li>Sur mesure</li><li>Horaire flexible</li><li>Suivi serré</li></ul>
+                <p class="ideal"><b>Idéal si</b> tu veux un suivi à 100&nbsp;%.</p>
+              </article>
+              <article class="formule" id="f-perso" aria-label="Programme personnalisé, 3 sur 3">
+                <span class="formule-num">03</span>
+                <span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4M8.5 10h7M8.5 14h7M8.5 18h4"/></svg></span>
+                <span class="formule-tag">En autonomie</span>
+                <h3>Programme personnalisé</h3>
+                <p>Ton coach bâtit ton programme et le met à jour chaque mois. Tu t'entraînes quand tu veux, aux heures d'ouverture.</p>
+                <ul class="puces"><li>À ton rythme</li><li>7 jours sur 7</li><li>Suivi mensuel</li></ul>
+                <p class="ideal"><b>Idéal si</b> tu es déjà autonome au gym.</p>
+              </article>
+            </div>
+            <div class="carrousel-points a" data-points role="group" aria-label="Choisir une formule">
+              <button type="button" aria-label="Semi-privé" aria-current="true"></button>
+              <button type="button" aria-label="Privé"></button>
+              <button type="button" aria-label="Programme personnalisé"></button>
+            </div>
+            <p class="note a">Glisse les cartes pour comparer. Pas sûr ? Les coachs t'aident à choisir à ta première visite.</p>
+          </div>
+        </section>
+
+        <!-- 04 · Les coachs -->
+        <section class="histoire h-coachs" id="coachs" data-titre="Les coachs" data-resume="Deux coachs, deux styles" data-duree="10" aria-label="Les coachs">
+          <p class="chap"><b>04</b>Les coachs</p>
+          <div class="corps">
+            <span class="surtitre a">L'équipe</span>
+            <h2 class="titre a">Les <span class="grad">coachs</span></h2>
+            <p class="provisoire-ligne a"><span class="provisoire">Provisoire</span> Noms, photos et textes à venir.</p>
+            <article class="coach a" data-coach="0">
+              <div class="coach-tete">
+                <span class="coach-avatar" aria-hidden="true"><span>P1</span></span>
+                <div><h3>Prénom1 Nom1</h3><p class="role">Fondateur &amp; coach principal</p></div>
+              </div>
+              <ul class="puces"><li>Musculation</li><li>Force</li><li>Powerlifting</li></ul>
+              <p class="bio">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.</p>
+              <div class="coach-dispo">
+                <ol class="semaine-mini" aria-label="En salle du lundi au vendredi, de 6 h à 20 h">
+                  <li class="on" data-j="1">L</li><li class="on" data-j="2">M</li><li class="on" data-j="3">M</li><li class="on" data-j="4">J</li><li class="on" data-j="5">V</li><li data-j="6">S</li><li data-j="0">D</li>
+                </ol>
+                <span class="coach-heures">6 h – 20 h</span>
+              </div>
+              <p class="coach-etat" data-coach-etat><i></i><span>—</span></p>
+            </article>
+            <article class="coach a" data-coach="1">
+              <div class="coach-tete">
+                <span class="coach-avatar c2" aria-hidden="true"><span>P2</span></span>
+                <div><h3>Prénom2 Nom2</h3><p class="role">Coach certifié</p></div>
+              </div>
+              <ul class="puces"><li>Cardio</li><li>HIIT</li><li>Boot camp</li></ul>
+              <p class="bio">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut enim ad minim veniam, quis nostrud exercitation.</p>
+              <div class="coach-dispo">
+                <ol class="semaine-mini" aria-label="En salle du lundi au jeudi, de 9 h à 19 h">
+                  <li class="on" data-j="1">L</li><li class="on" data-j="2">M</li><li class="on" data-j="3">M</li><li class="on" data-j="4">J</li><li data-j="5">V</li><li data-j="6">S</li><li data-j="0">D</li>
+                </ol>
+                <span class="coach-heures">9 h – 19 h</span>
+              </div>
+              <p class="coach-etat" data-coach-etat><i></i><span>—</span></p>
+            </article>
+          </div>
+        </section>
+
+        <!-- 05 · La séance du jour -->
+        <section class="histoire h-seance" id="seance" data-titre="La séance du jour" data-resume="Avec minuteur d'intervalles" data-duree="12" aria-label="La séance du jour">
+          <p class="chap"><b>05</b>La séance du jour</p>
+          <div class="corps">
+            <span class="surtitre a">La séance du jour</span>
+            <h2 class="titre a" data-seance-titre>Séance <span class="grad">du jour</span></h2>
+            <div class="seance-meta a" data-seance-meta></div>
+            <ol class="seance-liste a" data-seance-liste><li>La séance du jour s'affiche ici.</li></ol>
+            <div class="seance-actions a">
+              <button class="btn btn-lancer" type="button" data-lancer><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>Lancer</button>
+              <button class="btn btn-ligne" type="button" data-perso><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>Mon intervalle</button>
+            </div>
+            <p class="note a">Séance générée selon la date, à titre d'exemple : la même pour tout le monde aujourd'hui. Adapte les charges ; en cas de doute, demande à un coach.</p>
+          </div>
+        </section>
+
+        <!-- 06 · Le défi -->
+        <section class="histoire h-defi" id="defi" data-titre="Le défi" data-resume="30 jours MGF" data-duree="11" aria-label="Le défi 30 jours">
+          <p class="chap"><b>06</b>Le défi</p>
+          <div class="corps">
+            <span class="surtitre a">Le défi</span>
+            <h2 class="titre a"><span class="grad">30 jours</span> MGF</h2>
+            <div class="defi-stats a">
+              <div class="defi-anneau"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="piste" cx="22" cy="22" r="19"/><circle class="prog" cx="22" cy="22" r="19" data-defi-anneau/></svg><b data-defi-faits>0</b></div>
+              <p><b data-defi-texte>0 / 30 jours</b><span data-defi-serie>Coche ta première journée</span></p>
+            </div>
+            <div class="defi-grille a" data-defi-grille role="group" aria-label="Les 30 journées du défi"></div>
+            <p class="defi-detail a" data-defi-detail aria-live="polite">Une petite tâche par jour. Touche une journée pour la cocher.</p>
+            <div class="defi-bas a">
+              <p class="note">Sauvegardé sur cet appareil seulement.</p>
+              <button class="lien-petit" type="button" data-defi-reset>Recommencer</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 07 · Achalandage -->
+        <section class="histoire h-achal" id="achalandage" data-titre="Achalandage" data-resume="Le meilleur moment pour venir" data-duree="11" aria-label="Achalandage estimé">
+          <p class="chap"><b>07</b>Achalandage</p>
+          <div class="corps">
+            <span class="surtitre a">Achalandage</span>
+            <h2 class="titre a">Quand <span class="grad">venir ?</span></h2>
+            <p class="estimation a"><span class="provisoire">Estimation</span>Courbe d'exemple, pas des données réelles.</p>
+            <div class="achal a" data-achal></div>
+            <p class="meilleur a" data-meilleur></p>
+          </div>
+        </section>
+
+        <!-- 08 · Horaires -->
+        <section class="histoire h-horaires" id="horaires" data-titre="Horaires" data-resume="Ouvert 7 jours sur 7" data-duree="8" aria-label="Horaires">
+          <p class="chap"><b>08</b>Horaires</p>
+          <div class="corps">
+            <span class="surtitre a">Horaires</span>
+            <h2 class="titre a">Ouvert <span class="grad">7 jours sur 7</span></h2>
+            <div class="statut-grand a" data-statut-grand>
+              <p class="statut"><i></i><span data-statut-texte>Heures d'ouverture</span></p>
+              <p class="compte"><span data-compte-label>Lundi au vendredi : 6 h – 22 h</span><b data-compte-val aria-hidden="true"></b></p>
+            </div>
+            <ul class="semaine a" data-semaine aria-label="Heures d'ouverture de la semaine">
+              <li data-j="1"><span class="j">Lundi</span><span class="piste" aria-hidden="true"><i style="--de:25%;--a:91.667%"></i></span><span class="h">6 h – 22 h</span></li>
+              <li data-j="2"><span class="j">Mardi</span><span class="piste" aria-hidden="true"><i style="--de:25%;--a:91.667%"></i></span><span class="h">6 h – 22 h</span></li>
+              <li data-j="3"><span class="j">Mercredi</span><span class="piste" aria-hidden="true"><i style="--de:25%;--a:91.667%"></i></span><span class="h">6 h – 22 h</span></li>
+              <li data-j="4"><span class="j">Jeudi</span><span class="piste" aria-hidden="true"><i style="--de:25%;--a:91.667%"></i></span><span class="h">6 h – 22 h</span></li>
+              <li data-j="5"><span class="j">Vendredi</span><span class="piste" aria-hidden="true"><i style="--de:25%;--a:91.667%"></i></span><span class="h">6 h – 22 h</span></li>
+              <li data-j="6"><span class="j">Samedi</span><span class="piste" aria-hidden="true"><i style="--de:33.333%;--a:83.333%"></i></span><span class="h">8 h – 20 h</span></li>
+              <li data-j="0"><span class="j">Dimanche</span><span class="piste" aria-hidden="true"><i style="--de:33.333%;--a:83.333%"></i></span><span class="h">8 h – 20 h</span></li>
+            </ul>
+            <p class="note a">Heure de Montréal. Jours fériés : horaire à confirmer.</p>
+          </div>
+        </section>
+
+        <!-- 09 · Nous joindre -->
+        <section class="histoire h-joindre" id="joindre" data-titre="Nous joindre" data-resume="Adresse, téléphone, carte" data-duree="9" aria-label="Nous joindre">
+          <p class="chap"><b>09</b>Nous joindre</p>
+          <div class="corps">
+            <span class="surtitre a">Nous joindre</span>
+            <h2 class="titre a">Viens nous <span class="grad">voir</span></h2>
+            <div class="carte-geo a"><iframe title="MGFitness sur la carte, 40 Rue Turgeon, Sainte-Thérèse" data-src="https://maps.google.com/maps?q=40+Rue+Turgeon%2C+Sainte-Th%C3%A9r%C3%A8se%2C+QC+J7E+3H2&amp;output=embed&amp;hl=fr&amp;z=16" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><span class="carte-repere" aria-hidden="true">40 Rue Turgeon</span></div>
+            <address class="a"><b>MGFitness</b>40 Rue Turgeon<br>Sainte-Thérèse, QC J7E 3H2</address>
+            <div class="contact a">
+              <a class="contact-btn" href="tel:+14500000000"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg><span>Appeler<small>(450) 000-0000</small></span></a>
+              <a class="contact-btn" href="mailto:info@mgfitness.ca"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span>Écrire<small>info@mgfitness.ca</small></span></a>
+              <a class="contact-btn" href="https://maps.google.com/?q=40+Rue+Turgeon,+Sainte-Th%C3%A9r%C3%A8se,+QC+J7E+3H2" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 21 3l-8.5 18-2-7.5z"/></svg><span>Itinéraire<small>Google Maps</small></span></a>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10 · Inscris-toi -->
+        <section class="histoire h-inscris" id="inscris-toi" data-titre="Inscris-toi" data-resume="Ta première séance t'attend" data-duree="8" aria-label="Inscris-toi">
+          <p class="chap"><b>10</b>Inscris-toi</p>
+          <div class="deco-vitesse" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="corps">
+            <img class="inscris-logo a" src="mgf-logo.png" alt="" width="817" height="202" loading="lazy">
+            <h2 class="titre-geant a">Ta première séance <span class="grad">t'attend.</span></h2>
+            <p class="a">Choisis ta formule, rencontre ton coach, on s'occupe du reste.</p>
+            <ol class="etapes a">
+              <li><b>1</b>Tu t'inscris</li>
+              <li><b>2</b>Évaluation avec ton coach</li>
+              <li><b>3</b>Tes séances commencent</li>
+            </ol>
+            <div class="inscris-boutons a">
+              <a class="btn btn-geant" href="inscription.html">Je m'inscris</a>
+              <a class="btn btn-ligne" href="tel:+14500000000">Appeler le gym</a>
+            </div>
+            <p class="inscris-liens a"><button class="lien-petit" type="button" data-aller="0">Revoir depuis le début</button><button class="lien-petit" type="button" data-mode="classique">Version classique</button></p>
+          </div>
+        </section>
+
+      </div>
+
+      <div class="bas"><a class="btn btn-bas" href="inscription.html">Je m'inscris</a></div>
+      <span class="appui" aria-hidden="true"><i></i>En pause</span>
+
+      <!-- sommaire des chapitres, par-dessus l'histoire -->
+      <div class="sommaire" id="sommaire" role="dialog" aria-modal="true" aria-label="Chapitres" hidden>
+        <div class="sommaire-tete">
+          <p>Chapitres</p>
+          <button class="rond" type="button" data-sommaire-fermer aria-label="Fermer les chapitres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+        <ol class="sommaire-liste" data-sommaire-liste></ol>
+        <button class="lien-mode" type="button" data-mode="classique"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9"/></svg>Lire en version classique</button>
+      </div>
+      <p class="visuellement-cache" data-annonce aria-live="polite"></p>
+    </main>
+
+    <button class="fleche fleche-suiv" type="button" data-nav="suiv" aria-label="Histoire suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+
+  <!-- grand écran : l'essentiel à droite -->
+  <aside class="cote cote-d" aria-label="En bref">
+    <div class="carte-cote">
+      <p class="statut"><i></i><span data-statut-texte>Heures d'ouverture</span></p>
+      <p class="cote-compte" data-statut-detail>Lundi au vendredi : 6 h – 22 h</p>
+    </div>
+    <div class="carte-cote carte-seance">
+      <p class="cote-etiquette">Séance du jour</p>
+      <p class="cote-seance" data-seance-court>—</p>
+      <button class="lien-mode" type="button" data-lancer><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>Lancer le minuteur</button>
+    </div>
+    <a class="btn btn-geant" href="inscription.html">Je m'inscris</a>
+    <p class="cote-adresse">40 Rue Turgeon, Sainte-Thérèse<br><a href="tel:+14500000000">(450) 000-0000</a></p>
+  </aside>
+</div>
+
+<!-- pied de la version classique -->
+<footer class="pied">
+  <img src="mgf-logo.png" alt="MGFitness" width="817" height="202" loading="lazy">
+  <p>Gym d'entraînement semi-privé et privé · 40 Rue Turgeon, Sainte-Thérèse, QC J7E 3H2</p>
+  <p class="pied-petit">&copy; <span data-annee>2026</span> MGFitness. Proposition de site (concept). Séance du jour, défi et achalandage : exemples et estimations.</p>
+</footer>
+
+<!-- minuteur d'intervalles, plein écran -->
+<div class="minuteur" id="minuteur" role="dialog" aria-modal="true" aria-labelledby="min-titre" hidden>
+  <div class="min-fond" aria-hidden="true"></div>
+  <div class="min-progres" aria-hidden="true"><i data-min-total></i></div>
+  <div class="min-haut">
+    <button class="rond" type="button" data-min-quitter aria-label="Quitter le minuteur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="min-titres"><p class="min-format" id="min-titre" data-min-format>Minuteur</p><p class="min-ronde" data-min-ronde></p></div>
+    <button class="rond" type="button" data-min-son aria-pressed="true" aria-label="Son"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="ic-ondes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="ic-muet" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+  </div>
+
+  <!-- configuration d'un intervalle personnalisé -->
+  <div class="min-config" data-min-config hidden>
+    <h2>Mon intervalle</h2>
+    <div class="prereglages" role="group" aria-label="Préréglages">
+      <button type="button" data-pre="20,10,8">Tabata 20/10 × 8</button>
+      <button type="button" data-pre="40,20,10">40/20 × 10</button>
+      <button type="button" data-pre="30,30,10">30/30 × 10</button>
+      <button type="button" data-pre="45,15,8">45/15 × 8</button>
+    </div>
+    <div class="reglage" data-reglage="effort" data-min="5" data-max="300" data-pas="5"><span class="reglage-nom">Effort</span><button type="button" class="pas" data-pas-moins aria-label="Moins d'effort">−</button><output aria-live="polite">40 s</output><button type="button" class="pas" data-pas-plus aria-label="Plus d'effort">+</button></div>
+    <div class="reglage" data-reglage="repos" data-min="0" data-max="300" data-pas="5"><span class="reglage-nom">Repos</span><button type="button" class="pas" data-pas-moins aria-label="Moins de repos">−</button><output aria-live="polite">20 s</output><button type="button" class="pas" data-pas-plus aria-label="Plus de repos">+</button></div>
+    <div class="reglage" data-reglage="rondes" data-min="1" data-max="50" data-pas="1"><span class="reglage-nom">Rondes</span><button type="button" class="pas" data-pas-moins aria-label="Moins de rondes">−</button><output aria-live="polite">10</output><button type="button" class="pas" data-pas-plus aria-label="Plus de rondes">+</button></div>
+    <p class="config-total" data-config-total>Durée totale : 10 min</p>
+    <button class="btn btn-geant" type="button" data-min-demarrer>Démarrer</button>
+  </div>
+
+  <!-- minuteur en marche -->
+  <div class="min-marche" data-min-marche>
+    <div class="min-cadran">
+      <svg class="min-anneau" viewBox="0 0 240 240" aria-hidden="true"><defs><linearGradient id="min-grad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d79bff"/><stop offset=".5" stop-color="#a23bff"/><stop offset="1" stop-color="#6a1fd1"/></linearGradient></defs><circle class="piste" cx="120" cy="120" r="108"/><circle class="prog" cx="120" cy="120" r="108" data-min-anneau/></svg>
+      <div class="min-milieu">
+        <p class="min-phase" data-min-phase>Prépare-toi</p>
+        <p class="min-chiffres" data-min-chiffres aria-hidden="true">10</p>
+        <p class="min-ex" data-min-ex></p>
+      </div>
+    </div>
+    <p class="min-suivant" data-min-suivant></p>
+    <button class="btn btn-ligne min-plus1" type="button" data-min-plus1 hidden>+1 ronde <b data-min-rondes>0</b></button>
+    <div class="min-commandes">
+      <button class="rond rond-grand" type="button" data-min-pause aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ic-pause" d="M7.5 5h3v14h-3zM13.5 5h3v14h-3z"/><path class="ic-lecture" d="M8 5.2v13.6L19 12z"/></svg></button>
+      <button class="rond" type="button" data-min-passer aria-label="Passer à l'étape suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13L15 12z"/><path d="M17.5 5.5v13"/></svg></button>
+      <button class="rond" type="button" data-min-vib aria-pressed="true" aria-label="Vibration"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 8.5v7M19.5 8.5v7"/></svg></button>
+    </div>
+  </div>
+
+  <!-- fin de séance -->
+  <div class="min-fin" data-min-fin hidden>
+    <p class="min-bravo">Bravo !</p>
+    <p class="min-bilan" data-min-bilan></p>
+    <div class="min-fin-boutons">
+      <button class="btn" type="button" data-min-defi>Cocher ma journée du défi</button>
+      <button class="btn btn-ligne" type="button" data-min-refaire>Recommencer</button>
+      <button class="lien-petit" type="button" data-min-fermer>Fermer</button>
+    </div>
+  </div>
+  <p class="visuellement-cache" data-min-annonce aria-live="assertive"></p>
+</div>
+
+<script src="mg5.js?v=1" defer></script>
+</body>
+</html>
