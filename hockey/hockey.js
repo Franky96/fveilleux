@@ -676,8 +676,27 @@ const infoCompensation = ouvert => `
             <p>Un joueur plus jeune, qui ne remplit pas ces conditions. Son équipe garde ses droits si elle lui fait une <b>offre qualificative</b> avant la fin juin ; sinon, il devient JAS.</p>
             <ul>
               <li><b>Offre hostile :</b> une autre équipe peut lui offrir un contrat. Son équipe a 7 jours pour égaler l'offre et le garder.</li>
-              <li><b>La compensation :</b> si elle ne l'égale pas, le joueur part et son ancienne équipe reçoit des choix au repêchage de l'équipe qui l'a signé, d'autant plus nombreux que le salaire offert est élevé (jusqu'à quatre choix de 1re ronde).</li>
+              <li><b>La compensation :</b> si elle ne l'égale pas, le joueur part et son ancienne équipe reçoit des choix au repêchage de l'équipe qui l'a signé (le barème est plus bas).</li>
               <li><b>Arbitrage :</b> un JAC qui a quelques saisons d'expérience peut demander l'arbitrage salarial ; un arbitre fixe alors son salaire. Une fois en arbitrage, il ne peut plus recevoir d'offre hostile.</li>
+            </ul></div>
+          <div class="ct-comp"><h4>Les compensations</h4>
+            <p>La compensation est le prix d'une offre hostile : l'équipe qui signe le joueur donne à son ancienne équipe ses propres choix au repêchage (pas des choix obtenus d'autres équipes). Plus le salaire annuel offert est élevé, plus elle donne de choix. Ce salaire annuel, c'est la valeur totale du contrat divisée par le nombre d'années, mais au plus par 5 : un contrat de 60 M$ sur 6 ans compte donc pour 12 M$.</p>
+            <div class="defile"><table class="tab comp-tab">
+              <caption>Barème des offres signées à l'été 2026</caption>
+              <thead><tr><th>Salaire annuel offert</th><th>Ce que l'ancienne équipe reçoit</th></tr></thead>
+              <tbody>
+                <tr><td class="num">jusqu'à 1,58 M$</td><td>Rien</td></tr>
+                <tr><td class="num">1,58 à 2,39 M$</td><td>Un choix de 3e ronde</td></tr>
+                <tr><td class="num">2,39 à 4,78 M$</td><td>Un choix de 2e ronde</td></tr>
+                <tr><td class="num">4,78 à 7,16 M$</td><td>Un choix de 1re ronde et un de 3e</td></tr>
+                <tr><td class="num">7,16 à 9,55 M$</td><td>Un choix de 1re, 2e et 3e ronde</td></tr>
+                <tr><td class="num">9,55 à 11,94 M$</td><td>Deux choix de 1re ronde, un de 2e et un de 3e</td></tr>
+                <tr><td class="num">plus de 11,94 M$</td><td>Quatre choix de 1re ronde</td></tr>
+              </tbody></table></div>
+            <ul>
+              <li><b>Quand :</b> les choix viennent du repêchage suivant ; quand il y a plusieurs choix de 1re ronde, ils s'étalent sur les années suivantes.</li>
+              <li><b>Chaque année :</b> les montants montent au même rythme que le salaire moyen de la ligue. Le barème de l'été ${new Date().getFullYear() + (new Date().getMonth() >= 6 ? 1 : 0)} sera un peu plus haut.</li>
+              <li><b>Exemple :</b> à l'été 2026, les Flyers ont offert 90 M$ sur 5 ans à Leo Carlsson, soit 18 M$ par année. S'il était parti, les Ducks auraient reçu quatre choix de 1re ronde ; ils ont égalé l'offre et l'ont gardé.</li>
             </ul></div>
         </div>
       </details>`;
