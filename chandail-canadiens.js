@@ -19,6 +19,8 @@ const LOGOS = {
     { src: 'chandail/1912-1913.svg', an: '1912-1913', nom: 'Feuille d’érable « CAC »' },
     { src: 'chandail/1913-1917.svg', an: '1913-1917', nom: '« CA », Club athlétique' },
     { src: 'chandail/1917-1918.svg', an: '1917-1918', nom: 'Premier « CH »' },
+    // le CH actuel : offert au devant seulement (jamais dans la rangée du dos, où il n'a jamais été)
+    { src: 'chandail/ch.svg', an: 'actuel', court: 'Actuel', nom: 'Le CH actuel', devantSeul: true },
   ],
 };
 /* Anciens logos : parties qu'on peut recolorer (couleur d'origine dans le SVG, nom), côté de la zone au devant (m), et les
@@ -29,6 +31,7 @@ const PARTIES = [
   { p: [['#fff', 'Feuille'], ['#ca2037', 'Bordure'], ['#263b81', 'Lettres']], devant: 0.29, num: [0, 1] },
   { p: [['#ca202b', 'Lettres'], ['#253c84', 'Liséré']], devant: 0.34, num: [0, 'b'] },
   { p: [['#c8102e', 'C'], ['#fff', 'Blanc'], ['#003087', 'H et liséré']], devant: 0.36, num: [0, 'b'] },
+  { p: [['#af1e2d', 'C'], ['#192168', 'H et liséré'], ['#fff', 'Blanc']], devant: 0.36, num: [0, 'b'] },
 ];
 const charger = src => new Promise(ok => { const i = new Image(); i.onload = () => ok(i.naturalWidth ? i : null); i.onerror = () => ok(null); i.src = src; });
 
@@ -47,7 +50,7 @@ const ZONES = {   // [x, y, l, h] en pixels, et hauteur réelle en m
 };
 const COUL = { noir: '#040505', bleu: '#192168', blanc: '#f2f2ee', rouge: '#af1e2d' };
 const COUL_NUM = { bleu: COUL.bleu, blanc: COUL.blanc, rouge: COUL.rouge, noir: '#030304' };   // anciens choix de couleur du numéro, enregistrés par nom
-const COULEURS_IDS = /^(corps|manches|epaules|cotes|basChandail|col|menton|poignets|ourlet|bande[HMB]|manche[HMB]|habs|nom|numFond|numBord|culottes|bas|gants|casque|patins|L[0-4]\.(\d|b))$/;
+const COULEURS_IDS = /^(corps|manches|epaules|cotes|basChandail|col|menton|poignets|ourlet|bande[HMB]|manche[HMB]|habs|nom|numFond|numBord|culottes|bas|gants|casque|patins|L[0-5]\.(\d|b))$/;
 const ATHL = 'Graduate, "Arial Black", sans-serif';
 
 function texte(g, txt, taille, cx, cy, sx) {
@@ -155,7 +158,7 @@ function dessinerAtlas(cv, rv, e) {
   // écusson de la LNH, au bas du V du col
   { const [x, y, l, h] = ZONES.lnh; if (img.lnh) imageDans(g, r, img.lnh, x, y, l, h, 110, 0.02, 0, 6); }
   // anciens logos : écussons brodés ; celui du devant n'est plus dans la rangée du dos
-  const rangee = e.imgs.map((im, k) => im && !(logoD && k === e.devant) ? k : -1).filter(k => k >= 0);
+  const rangee = e.imgs.map((im, k) => im && !LOGOS.anciens[k].devantSeul && !(logoD && k === e.devant) ? k : -1).filter(k => k >= 0);
   rangee.forEach((k, n) => { const [x, y, l, h] = ZONES['v' + n]; imageDans(g, r, e.imgs[k], x, y, l, h, 120, 0.05, 7, 14, e.bords[k]); });
   return rangee;
 }
@@ -771,7 +774,7 @@ document.querySelectorAll('.vues button').forEach(b => b.addEventListener('click
 cv.addEventListener('pointerdown', () => { if (ctl.autoRotate) { ctl.autoRotate = false; vueActive = ''; document.querySelector('[data-vue="tourne"]').setAttribute('aria-pressed', 'false'); } anim = null; });
 
 /* ---------- personnalisation ----------
-   perso.devant : 'habs', ou l'indice (0 à 4) de l'ancien logo mis au devant (il quitte alors la rangée du dos).
+   perso.devant : 'habs', ou l'indice (0 à 4) de l'ancien logo mis au devant (il quitte alors la rangée du dos), ou 5 : le CH actuel.
    perso.coul : { zone: '#rrggbb' }, les couleurs choisies. Zones fixes (COULEURS), et pour chaque ancien logo
    « L<i>.<j> » (partie j de PARTIES[i]) et « L<i>.b » (contour brodé). Une zone absente garde sa couleur d'origine. */
 const PREF = 'chandailHabs';
@@ -882,7 +885,7 @@ Object.keys(BASCULES).forEach(id => $(id).addEventListener('click', () => { basc
 
 /* ----- devant du chandail : HABS ou l'un des cinq anciens logos ----- */
 $('tuiles').innerHTML = `<button type="button" role="radio" data-d="habs" aria-checked="false"><b>HABS</b><span>Lettres</span></button>`
-  + LOGOS.anciens.map((l, i) => `<button type="button" role="radio" data-d="${i}" aria-checked="false" title="${l.nom}"><img src="${l.src}" alt=""><span>${l.an.slice(0, 4)}</span></button>`).join('');
+  + [5, 0, 1, 2, 3, 4].map(i => { const l = LOGOS.anciens[i]; return `<button type="button" role="radio" data-d="${i}" aria-checked="false" title="${l.nom}"><img src="${l.src}" alt=""><span>${l.court || l.an.slice(0, 4)}</span></button>`; }).join('');   // le CH actuel tout de suite après HABS
 $('tuiles').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; perso.devant = b.dataset.d === 'habs' ? 'habs' : +b.dataset.d; sauver(); redessiner(); });
 
 /* ----- couleurs : une puce par zone dans le panneau, et la palette, ouverte par une puce ou en touchant l'uniforme ----- */
@@ -1129,7 +1132,7 @@ async function construire() {
   IMG = { ch, lnh, base: anciens };
   dessinerRuban(ch);
   redessiner();
-  $('logos').innerHTML = LOGOS.anciens.map((l, i) => anciens[i] ? `<figure><img src="${l.src}" alt="Logo ${l.an}"><figcaption><b>${l.an}</b>${l.nom}</figcaption></figure>` : '').join('');
+  $('logos').innerHTML = LOGOS.anciens.map((l, i) => anciens[i] && !l.devantSeul ? `<figure><img src="${l.src}" alt="Logo ${l.an}"><figcaption><b>${l.an}</b>${l.nom}</figcaption></figure>` : '').join('');
   const { m, b, ms } = await calcul;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(m.pos, 3));
@@ -1169,7 +1172,7 @@ async function construire() {
   }
   const visiere = new THREE.Mesh(geoVisiere(), new THREE.MeshPhysicalMaterial({ color: 0xe4ecf2, roughness: 0.04, transparent: true, opacity: 0.17, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3, side: THREE.DoubleSide, depthWrite: false }));
   visiere.renderOrder = 2; tenue.add(visiere);
-  window.__chandail = { ms, sommets, triangles, pieces: tenue.children.length, logos: IMG.base.filter(Boolean).length + (ch ? 1 : 0) + (lnh ? 1 : 0) };
+  window.__chandail = { ms, sommets, triangles, pieces: tenue.children.length, logos: IMG.base.filter((im, i) => im && !LOGOS.anciens[i].devantSeul).length + (ch ? 1 : 0) + (lnh ? 1 : 0) };
   $('charge').classList.add('fini');
   document.documentElement.dataset.chandail = 'pret';
 }
