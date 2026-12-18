@@ -1,5 +1,5 @@
 {"saison":20262027,
-"maj":"2026-12-17",
+"maj":"2026-12-18",
 "abr":"SJS",
 "types":["wrist","snap","slap","backhand","tip-in","deflected","wrap-around","poke","bat","between-legs","cradle"],
 "colonnes":"match, période, seconde, x, y (pieds, attaque vers +x), résultat (G but, S cadré, M raté, B bloqué), type (indice de types), force (EV, PP, SH, -EN filet désert), tireur, retour de lancer",
