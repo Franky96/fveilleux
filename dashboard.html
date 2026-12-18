@@ -174,6 +174,7 @@ mark{background:color-mix(in srgb,var(--c-lois) 35%,transparent);color:inherit;b
 .vide{display:none;color:var(--muted);padding:20px 0;text-align:center}
 .pied{margin-top:26px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--faint);font-size:12.5px;border-top:1px solid var(--line);padding-top:14px}
 .pied a:hover{color:var(--text)}
+.pied-ia{flex-basis:100%;margin:2px 0 0;font-size:11px;line-height:1.4;opacity:.8}
 
 
 /* ---- raccourcis personnalisés ---- */
@@ -364,7 +365,8 @@ html:not(.vt-theme)::view-transition-new(root){animation:vt-entree .3s ease-out 
   <div class="groupes" id="groupes"></div>
   <p class="vide" id="vide">Aucune page ne correspond.</p>
 
-  <footer class="pied"><span>fveilleux.com</span><span id="pied-liens"></span></footer>
+  <footer class="pied"><span>fveilleux.com</span><span id="pied-liens"></span>
+    <p class="pied-ia">Ce site est conçu avec l'aide de l'intelligence artificielle.</p></footer>
 </div>
 
 <dialog class="choix" id="choix" aria-labelledby="choix-t">
